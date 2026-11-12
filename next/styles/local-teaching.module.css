@@ -1,0 +1,44 @@
+.app { height: 100vh; overflow-y: auto; color: #152b43; background: #f2f5f9; }
+.header { min-height: 88px; padding: 20px 36px; display: flex; gap: 20px; justify-content: space-between; align-items: center; color: white; background: #102e4b; }
+.header > div:first-child { display: flex; align-items: center; gap: 14px; }
+.header strong { display: block; font-size: 18px; letter-spacing: 1px; }
+.header small { display: block; margin-top: 4px; color: #9cc0da; }
+.brandMark { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 1px solid #64b7db; border-radius: 10px; font-size: 24px; color: #a0dbef; }
+.main { width:100%; height:100%; margin:0; padding:0; }
+.originalCourseTabs :global(.ant-tabs-nav) { display:none; }
+.originalCourseTabs :global(.ant-tabs-tabpane) { display:flex; flex-direction:column; }
+.originalCourseTabs :global(.ant-table-wrapper) { order:0; }
+.originalCourseTabs [class*=notice] { order:2; margin-top:12px; }
+.pageHeading, .workspaceHeader, .tableToolbar { display: flex; gap: 20px; justify-content: space-between; align-items: center; }
+.pageHeading h2 { margin: 8px 0 12px; }
+.statistics { margin: 16px 0 28px; }
+.contentCard { min-height: 360px; }
+.main :global(.ant-table-content) { overflow-x: auto; }
+.main :global(.ant-table-content) > table { min-width: 700px; }
+.tableToolbar { margin: 6px 0 20px; }
+.workspaceHeader { margin-bottom: 24px; flex-wrap: wrap; }
+.noMargin { margin: 0 !important; }
+.editorCard { margin-bottom: 18px; }
+.questionEditor { border: 1px solid #dbe5ed; border-left: 3px solid #76a8cf; padding: 18px; margin-bottom: 16px; border-radius: 7px; }
+.modalBody { max-height: 70vh; overflow-y: auto; padding: 8px 10px 8px 0; }
+.fullWidth { width: 100%; }
+.stageSteps { margin: 18px 0 24px; overflow-x: auto; }
+.removeMember { margin-top: 30px; }
+.reportToolbar { margin-bottom: 18px; flex-wrap: wrap; }
+.verticalOptions { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.verticalOptions label { white-space: normal; }
+.feedback { margin: 14px 0 0 !important; color: #5a6d80; }
+.gradeForm { margin-top: 20px; }
+.loading { min-height: 100vh; display: grid; place-items: center; background: #f2f5f9; }
+.login { height: 100vh; overflow-y: auto; padding: 60px; display: flex; align-items: center; justify-content: center; gap: 100px; background: linear-gradient(125deg, #102e4b 0%, #163d5c 54%, #eaf1f6 54%, #f6f8fb 100%); }
+.loginIntro { max-width: 500px; color: white; }
+.eyebrow { display: block; color: #9fd0e5; font-size: 16px; letter-spacing: 2px; }
+.loginIntro h1 { font-size: 44px; line-height: 1.5; font-weight: 600; margin: 24px 0; color: white; }
+.loginIntro p { color: #bdd0df; font-size: 16px; }
+.loginLine { height: 2px; width: 70px; background: #7cb8d4; margin: 44px 0 16px; }
+.loginNote { color: #9fc4db !important; }
+.loginCard { width: 420px; flex-shrink: 0; border: 0; box-shadow: 0 12px 60px #0e29471a; padding: 18px 12px; }
+.initialHint { margin-top: 24px !important; margin-bottom: 0 !important; font-size: 12px; }
+@media (max-width: 900px) { .login { padding: 32px 20px; gap: 36px; flex-direction: column; background: linear-gradient(160deg, #102e4b, #224d6c); } .loginIntro { text-align: center; } .loginIntro h1 { font-size: 30px; } .loginLine, .loginNote { display: none; } .loginCard { width: min(420px, 100%); } .header { padding: 18px; flex-wrap: wrap; } .header strong { font-size: 16px; } .main { padding:0; } .pageHeading, .tableToolbar { align-items: flex-start; flex-wrap: wrap; } }
+.draftReview :global(.ant-btn-link) {color:#7de2ee!important;height:auto!important;white-space:normal;text-align:left;line-height:1.7;}
+.draftReview :global(.ant-btn-link:hover) {color:#c4f8ff!important;}

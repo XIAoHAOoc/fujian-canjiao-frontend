@@ -1,0 +1,22 @@
+version: '3'
+services:
+  scet-fujian-canjiao:
+    container_name: scet-fujian-canjiao
+    image: scet-fujian-canjiao:0.0.1
+    ports:
+      - 8071:8083
+    environment:
+      # - mysql_host=host.docker.internal
+      - 'mysql_host=10.10.20.200'
+      - 'mysql_port=3306'
+      - 'mysql_username=scet'
+      - 'mysql_password=scetzlx123'
+      - 'mysql_database=fujian_canjiao'
+      - 'DATABASE_URL=mysql://scet:scetzlx123@10.10.20.200/fujian_canjiao'
+      - 'REDIS_URL=redis://10.10.20.200:6379'
+      - 'assetPrefix=https://dev.scet.com.cn/project/fjcj/app/'
+      - 'basePath=/project/fjcj/app'
+    volumes:
+      - /data/docker_prod_data/scet-fujian-canjiao/upload:/app/upload
+    network_mode: 'bridge'
+    restart: always

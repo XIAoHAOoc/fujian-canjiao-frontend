@@ -1,0 +1,64 @@
+.style-layout-card {
+  background: rgba(20, 36, 51, 0.6);
+  color: #e6fbff;
+  border: 1px solid #6f838a;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  @apply pointer-events-auto   m-[2px]  flex-col;
+}
+
+.style-layer-card-modal {
+  @apply absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[1000];
+}
+
+.title {
+}
+.title-underline {
+  width: 100%;
+  background: #1d5767;
+  position: absolute;
+  left: 48px;
+  bottom: 0;
+  @apply w-full  h-[2px];
+
+  &::before {
+    display: block;
+    background: #00d4ff;
+    position: absolute;
+    content: '';
+    left: -48px;
+    @apply w-[30px]  h-[2px];
+  }
+
+  &::after {
+    display: block;
+    background: #e6fbff;
+    position: absolute;
+    content: '';
+    @apply w-[6px] h-[2px] -left-[12px];
+  }
+}
+
+.body {
+  @apply p-7 pt-0 flex-auto max-h-full overflow-y-auto;
+}
+.close-icon {
+  background: linear-gradient(360deg, #1bd9ff 0%, rgba(51, 153, 255, 0.1) 100%);
+  border-image: linear-gradient(360deg, rgba(51, 153, 255, 0.1), rgba(27, 217, 255, 0.6)) 1 1;
+  @apply rounded-full flex justify-center items-center text-[10px] w-[16px] h-[16px] cursor-pointer absolute right-[10px];
+}
+.angle {
+  @apply absolute border-[#E6FBFF] border-[2px] shadow-emerald-100  w-[10px] h-[10px] pointer-events-none;
+}
+.angle:first-of-type {
+  @apply -top-[2px] -left-[2px] border-r-0 border-b-0;
+}
+.angle:nth-of-type(2) {
+  @apply -top-[2px] -right-[2px] border-l-0 border-b-0;
+}
+.angle:nth-of-type(3) {
+  @apply -bottom-[2px] -left-[2px] border-t-0 border-r-0;
+}
+.angle:last-of-type {
+  @apply -bottom-[2px] -right-[2px] border-t-0 border-l-0;
+}

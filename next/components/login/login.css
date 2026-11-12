@@ -1,0 +1,195 @@
+#login_page {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: url('https://dev.scet.com.cn/project/fjcj/auth/built-in/fujian-canjiao/背景@2x.png') no-repeat
+    center center / 100% 100%;
+}
+
+input[type='password']::-ms-reveal {
+  display: none;
+}
+
+#login_page .alert {
+  position: fixed;
+  min-width: 15.625vw;
+  top: 2.6042vw;
+  right: 1.0417vw;
+  padding: 1.0417vw;
+  border: 0.0521vw solid #f5c6cb;
+  border-radius: 0.5208vw;
+  font-size: 0.8333vw;
+  text-align: center;
+}
+
+#login_page .hidden {
+  transition: all 0.3s ease;
+  opacity: 0;
+}
+
+#login_page .show {
+  transition: all 0.3s ease;
+  opacity: 1;
+}
+
+.alert-danger {
+  color: #721c24;
+  background-color: #f8d7da;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 1.4583vw;
+  width: 62.5vw;
+  height: 3.0729vw;
+  background: url('https://dev.scet.com.cn/project/fjcj/auth/built-in/fujian-canjiao/标题-系统名称@2x.png')
+    no-repeat center center / 100% 100%;
+  margin: 2.5vw auto;
+}
+
+.header h1 {
+  font-size: 1.7708vw;
+  font-family: AlibabaPuHuiTiM;
+  color: #f5fdff;
+  line-height: 2.4479vw;
+  margin-top: 1.8229vw;
+  background: linear-gradient(180deg, #e6f2ff 0%, #4dc3ff 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.logo {
+  width: 2.6042vw;
+  height: 2.6042vw;
+  margin-right: 0.5729vw;
+}
+
+.container {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.card-box {
+  padding: 1.2083vw 3.3083vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 28.125vw;
+  height: 27.1354vw;
+  background: url('https://dev.scet.com.cn/project/fjcj/auth/built-in/fujian-canjiao/登录框@2x.png') no-repeat
+    center center / 100% 100%;
+}
+.card-box h2 {
+  font-size: 1.6667vw;
+  font-family: AlibabaPuHuiTiM;
+  color: #f0f6ff;
+  letter-spacing: 0.0521vw;
+  margin-bottom: 2.0833vw;
+}
+
+form {
+  transform-style: preserve-3d;
+  perspective: 26.0417vw;
+  width: 21.6666vw;
+}
+
+.form-title {
+  font-size: 1.25vw;
+  font-family: AlibabaPuHuiTiM;
+  color: #f5fdff;
+  line-height: 1.9791vw;
+  margin-bottom: 2.5vw;
+}
+
+.form-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 1.6667vw;
+  height: 2.5vw;
+  padding: 0 0.8333vw;
+  border-radius: 0.3125vw;
+  border: 0.052px solid rgba(0, 213, 255, 0.4);
+}
+
+.icon {
+  flex: 0 0 auto;
+  width: 1.25vw;
+  height: 1.25vw;
+  background: no-repeat center center/ 100% 100%;
+}
+.cursor {
+  cursor: pointer;
+}
+.icon-user {
+  background-image: url('https://dev.scet.com.cn/project/fjcj/auth/built-in/fujian-canjiao/账户@2x.png');
+}
+.icon-password {
+  background-image: url('https://dev.scet.com.cn/project/fjcj/auth/built-in/fujian-canjiao/密码@2x.png');
+}
+.icon-look {
+  background-image: url('https://dev.scet.com.cn/project/fjcj/auth/built-in/fujian-canjiao/查看@2x.png');
+}
+.form-item:nth-child(3) {
+  margin-bottom: 3.3333vw;
+}
+
+.form-item input {
+  background: transparent;
+  box-sizing: border-box;
+  margin: 0 0.9896vw;
+  width: 100%;
+  height: 100%;
+  font-size: 1.0417vw;
+  font-family: Roboto-Regular, Roboto;
+  font-weight: 400;
+  color: #b3f7ff;
+  outline: none;
+  border: none;
+}
+
+.captcha-box {
+  width: 10.4167vw;
+  height: 80%;
+}
+
+.captcha-box svg {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.login-btn {
+  width: 100%;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+  height: 2.5vw;
+  background: linear-gradient(180deg, #66ccff 0%, #00d4ff 100%);
+  color: #fff;
+  border-radius: 0.2083vw;
+  border: 0;
+}
+
+.login-btn:active {
+  transform: translateZ(-1.0417vw);
+}
+
+.login-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  background-color: #ccc;
+}
+
+.support-info {
+  font-size: 0.8333vw;
+}
+.support-info p:first-of-type {
+  margin-right: 1.5625vw;
+}
+.copyright {
+  font-size: 0.625vw;
+}

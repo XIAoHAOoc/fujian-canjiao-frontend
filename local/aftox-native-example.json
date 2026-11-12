@@ -1,0 +1,8 @@
+{
+  "chemicalId":25,"release":"instantaneous","output":"point","mass":10,
+  "lat":42,"lon":-72,"utcOffset":-5,"elevation":40,"windHeight":4,"roughness":10,
+  "temperature":25,"wind":2,"windFrom":270,"cloud":0,"cloudCategory":1,"inversion":0,"height":0,
+  "averageMinutes":1,"elapsedMinutes":1,"receptorX":100,"receptorY":0,"receptorZ":0,
+  "snow":false,"wet":false,"localTime":"2026-11-07T12:00",
+  "basis":"EPA原包站点和CO物性，虚构课堂输入；用于原DOS程序与源码兼容版复核，不代表实际事故。"
+}

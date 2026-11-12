@@ -1,0 +1,59 @@
+.container {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.tags {
+  max-width: 1000px;
+  padding: 0 20px;
+  margin: auto;
+  margin-bottom: 20px;
+}
+
+.form-container {
+  flex: 1;
+  width: 100%;
+  overflow: auto;
+}
+
+.form-content {
+  max-width: 1000px;
+  display: flex;
+  
+  margin: auto;
+}
+
+.form-item2 {
+  width: 100%;
+  padding: 0 20px;
+  box-sizing: border-box; 
+}
+
+.form-item {
+  width: 50%;
+  padding: 0 20px;
+  box-sizing: border-box; 
+}
+
+.wrap {
+  width: 100%;
+  height: 100%;
+}
+
+.action-btns {
+  width: 100%;
+  padding-bottom: 10px;
+}
+
+.action-btns > * {
+  margin-right: 10px;
+}
+
+.pagination {
+  padding-top: 10px;
+}

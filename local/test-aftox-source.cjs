@@ -1,0 +1,35 @@
+const assert=require('assert/strict'),aftox=require('./aftox-source-runtime.cjs');
+const intro=['','','N','1','Y','11-07-2026','1200','','2','25','25','270','2','','0','N','N','','','','0','2','10',''];
+const protocol=[...intro,'2','1','0','100','0','Q'];
+async function main(){
+ const manifest=await aftox.provenance();assert.equal(Object.keys(manifest.files).length,10);assert.equal(manifest.files['AFTOX.BAS'].modified,false);assert.equal(manifest.files['DSP3.BAS'].modified,true);
+ const sample=Buffer.from('40 DIM TW(4),CONCI(3),CONCP(3),B(40),NN(6,4)\r\n50 REM untouched arithmetic follows\r\n60 Q=EXP(1.5)*A^2\r\n');
+ assert.equal(aftox.compatibleSource('DSP2.BAS',sample).toString(),'40 DIM B(40),NN(6,4)\r\n50 REM\r\n60 Q=EXP(1.5)*A^2\r\n');
+ console.log('PASS EPA归档与每个运行文件哈希，兼容改动仅重复DIM与完整行注释，保留算术表达式');
+ const first=await aftox.runProtocol(protocol),second=await aftox.runProtocol(protocol);
+ assert.equal(first.report,second.report);assert.equal(first.reportSha256,second.reportSha256);
+ assert.ok(first.report.includes('THE CONCENTRATION IS 17.5 PPM( 20 MG M-3)'));
+ assert.ok(first.report.includes('TOTAL AMOUNT RELEASED IS 10 KG')&&first.report.includes('DOWNWIND DISTANCE IS 100 M'));
+ assert.equal(first.inputSha256,aftox.hash(first.input));assert.equal(first.reportSha256,aftox.hash(first.report));
+ console.log('PASS 全部原模块CHAIN、指定点求解完成与报告，重复运行一致，输入/输出来源可复核');
+ const cross=await aftox.runProtocol([...intro,'2','1','0','100','50','Q']);
+ const match=r=>Number(r.report.match(/THE CONCENTRATION IS\s+([\d.]+) PPM/)[1]);
+ assert.ok(match(cross)<match(first));
+ const concurrent=await Promise.all([aftox.runProtocol(protocol),aftox.runProtocol([...intro,'2','1','0','100','50','Q'])]);
+ assert.equal(concurrent[0].report,first.report);assert.equal(concurrent[1].report,cross.report);
+ console.log('PASS 横向距离改变后浓度降低，并发使用独立目录无输入输出串扰');
+ const maximum=await aftox.runProtocol([...intro,'3','10','0','Q']);
+ assert.ok(maximum.report.includes('THE MAXIMUM CONCENTRATION IS')&&maximum.report.includes('IT OCCURS AT X ='));
+ const continuousPrefix=intro.slice(0,23);continuousPrefix[8]='1';
+ const continuous=await aftox.runProtocol([...continuousPrefix,'N','5','1','2','1','0','100','0','Q']);
+ assert.ok(continuous.report.includes('CONTINUOUS RELEASE')&&continuous.report.includes('EMISSION RATE IS 10 KG/MIN')&&continuous.report.includes('THE CONCENTRATION IS'));
+ console.log('PASS 瞬时源指定高度最大值及有限时长连续气体源实际完成原源码求解');
+ const fs=require('fs/promises'),path=require('path');
+ await fs.writeFile(path.resolve('.local/aftox-source-proof.json'),JSON.stringify({status:'源码兼容验证，未完成DOS二进制对照',instantaneous:first,maximum,continuous},null,2));
+ await assert.rejects(aftox.runProtocol(['','','N']),/没有完成求解/);
+ await assert.rejects(aftox.runProtocol(['bad\rSYSTEM']),/ASCII/);
+ await assert.rejects(aftox.runProtocol(protocol,{timeout:1}),e=>e.killed===true);
+ console.log('PASS 提前耗尽输入或含控制字符不视为有效模型结果');
+ console.log('NOTE 17.5ppm/20mg·m⁻³为源码兼容运行复现证据，尚未完成原DOS二进制独立数值对照。');
+}
+main().catch(e=>{console.error(e);process.exitCode=1;});

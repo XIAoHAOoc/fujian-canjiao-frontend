@@ -1,0 +1,8 @@
+{
+ "sourceType":"liquid","chemicalId":2,"release":"instantaneous","output":"point","mass":100,"poolArea":10,"knownPoolTemperature":false,
+ "lat":42,"lon":-72,"utcOffset":-5,"elevation":40,"windHeight":4,"roughness":10,
+ "temperature":25,"wind":2,"windFrom":270,"cloud":0,"cloudCategory":1,"inversion":0,
+ "averageMinutes":15,"elapsedMinutes":10,"receptorX":100,"receptorY":0,"receptorZ":0,
+ "snow":false,"wet":false,"localTime":"2026-11-07T12:00",
+ "basis":"虚构丙酮液池课堂算例：100kg液体瞬时泄出、指定10m²面积，由原DOS程序选择蒸发模型并计算入空气源强。物性与适用边界须另行核定。"
+}

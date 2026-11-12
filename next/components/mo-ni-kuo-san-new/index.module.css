@@ -1,0 +1,171 @@
+.container {
+  /* width: 100%; */
+  height: 100%;
+  padding: 24px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  & .change-button {
+    pointer-events: auto;
+    display: flex;
+    & .dataLayers {
+      height: 40px;
+      text-align: center;
+      color: #fff;
+      cursor: pointer;
+      line-height: 30px;
+    }
+  }
+  & .change-content {
+    z-index: 10;
+    min-width: 225px;
+    background: rgba(23, 36, 46, 0.6);
+    border-top: 2px solid #00deff;
+    backdrop-filter: blur(4px);
+    padding: 9px 16px 16px 16px;
+    border-radius: 3px;
+    transition: height ease 0.2s;
+    width: 40%;
+    height: 800px;
+    display: flex;
+    flex-direction: column;
+    margin-top: 24px;
+    pointer-events: auto;
+
+    & .eventParams {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      & .eventInfo {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        & .info {
+          width: 100%;
+          display: flex;
+          margin-bottom: 20px;
+          font-size: 16px;
+          color: #00d4ff;
+          & .word {
+            width: 25%;
+            display: flex;
+            justify-content: flex-end;
+            color: #fff;
+          }
+          & .addBtn {
+            margin-left: 24px;
+          }
+        }
+      }
+      & .btnSubmit {
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        margin-top: 15px;
+        & .updateBtn {
+          margin-right: 15px;
+          & :global {
+          }
+        }
+      }
+    }
+
+    & :global {
+      & .ant-tabs-card.ant-tabs-top > .ant-tabs-nav .ant-tabs-tab + .ant-tabs-tab {
+        background: rgba(21, 182, 214, 0.2);
+        color: #fff;
+        border: 1px solid rgba(21, 182, 214, 0.2);
+      }
+      & .ant-tabs-card > .ant-tabs-nav .ant-tabs-tab {
+        background: rgba(21, 182, 214, 0.2);
+        color: #fff;
+        border: 1px solid rgba(21, 182, 214, 0.2);
+      }
+      & .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+        color: #16fffb;
+      }
+      & .ant-tabs-card.ant-tabs-top > .ant-tabs-nav .ant-tabs-tab-active {
+        border-bottom-color: rgba(21, 182, 214, 0.2);
+      }
+      & .ant-tabs-top > .ant-tabs-nav::before {
+        border-bottom-color: rgba(21, 182, 214, 0.2);
+      }
+      & .ant-tabs-tab-active {
+        color: #00d4ff !important;
+        background: rgb(69 209 238 / 50%) !important;
+        border: 1px solid rgba(21, 182, 214, 0.2) !important;
+      }
+      & .ant-select-single.ant-select-open .ant-select-selection-item {
+        color: #00d4ff;
+      }
+      & .ant-tabs-tab:hover {
+        color: #16fffb !important;
+      }
+      & .ant-select-selector {
+        color: #00d4ff;
+        background: transparent;
+        border: 1px solid #00d4ff;
+      }
+      & .ant-select-selector:hover {
+        color: #00d4ff;
+        border: 1px solid #00d4ff;
+      }
+      & .ant-select .ant-select-arrow {
+        color: #00d4ff;
+      }
+      & .ant-btn-default {
+        color: #00d4ff !important;
+        background: transparent !important;
+        border: 1px solid #00d4ff !important;
+      }
+      & .ant-btn-default:hover {
+        color: #00d4ff;
+        background: transparent;
+        border: 1px solid #00d4ff;
+      }
+      & .ant-input {
+        color: #00d4ff;
+        background: transparent;
+        border: 1px solid #00d4ff;
+        &::placeholder {
+          color: #fff;
+        }
+      }
+      & .ant-input:hover {
+        color: #00d4ff;
+        background: transparent;
+        border: 1px solid #00d4ff;
+      }
+      & .ant-input-affix-wrapper {
+        color: #00d4ff;
+        background: transparent;
+        border: 1px solid #00d4ff;
+      }
+      & .ant-table-wrapper .ant-table {
+        color: #00d4ff;
+        line-height: 0.8;
+        background: transparent;
+        border-bottom: 1px solid #00d4ff;
+      }
+      & .ant-table-wrapper .ant-table-thead > tr > th {
+        color: #00d4ff;
+        background: transparent;
+        border: 1px solid #00d4ff;
+      }
+      &
+        .ant-table-wrapper
+        .ant-table-thead
+        > tr
+        > th:not(:last-child):not(.ant-table-selection-column):not(.ant-table-row-expand-icon-cell):not([colspan])::before {
+        background-color: transparent;
+      }
+      & .ant-table-wrapper .ant-table-tbody > tr > td {
+        border: 1px solid #00d4ff;
+      }
+      & .ant-table-row:hover > td {
+        background: transparent !important;
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+CREATE TABLE IF NOT EXISTS teaching_template_draft (
+ id VARCHAR(36) PRIMARY KEY,
+ owner_id VARCHAR(36) NOT NULL,
+ name VARCHAR(200) NOT NULL,
+ definition_json LONGTEXT NOT NULL,
+ source_json LONGTEXT NOT NULL,
+ version INT NOT NULL DEFAULT 1,
+ archived BOOLEAN NOT NULL DEFAULT FALSE,
+ published_template_id VARCHAR(36) NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ FOREIGN KEY (owner_id) REFERENCES teaching_user(id),
+ FOREIGN KEY (published_template_id) REFERENCES teaching_template(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

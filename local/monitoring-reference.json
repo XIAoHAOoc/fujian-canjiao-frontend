@@ -1,0 +1,591 @@
+{
+  "source": "SCET 原站监测资料库",
+  "projects": [
+    {
+      "id": 1,
+      "pollutant": "锰渣",
+      "project": "Mn"
+    },
+    {
+      "id": 2,
+      "pollutant": "锰渣",
+      "project": "pH"
+    },
+    {
+      "id": 3,
+      "pollutant": "锰渣",
+      "project": "溶解氧"
+    },
+    {
+      "id": 4,
+      "pollutant": "锰渣",
+      "project": "总氮"
+    },
+    {
+      "id": 5,
+      "pollutant": "二硫化碳",
+      "project": "硫化氢",
+      "cas": "75-15-0"
+    },
+    {
+      "id": 6,
+      "pollutant": "二硫化碳",
+      "project": "二硫化碳",
+      "cas": "75-15-0"
+    },
+    {
+      "id": 7,
+      "pollutant": "煤焦油",
+      "project": "COD"
+    },
+    {
+      "id": 8,
+      "pollutant": "煤焦油",
+      "project": "氨氮"
+    },
+    {
+      "id": 9,
+      "pollutant": "煤焦油",
+      "project": "挥发酚"
+    },
+    {
+      "id": 10,
+      "pollutant": "煤焦油",
+      "project": "石油类"
+    },
+    {
+      "id": 11,
+      "pollutant": "煤焦油",
+      "project": "苯系物"
+    },
+    {
+      "id": 12,
+      "pollutant": "煤焦油",
+      "project": "六价铬"
+    },
+    {
+      "id": 13,
+      "pollutant": "煤焦油",
+      "project": "氟化物"
+    },
+    {
+      "id": 14,
+      "pollutant": "煤焦油",
+      "project": "铅"
+    },
+    {
+      "id": 15,
+      "pollutant": "煤焦油",
+      "project": "镉"
+    },
+    {
+      "id": 16,
+      "pollutant": "煤焦油",
+      "project": "汞"
+    },
+    {
+      "id": 17,
+      "pollutant": "煤焦油",
+      "project": "砷"
+    }
+  ],
+  "methods": [
+    {
+      "id": 1,
+      "project": "Mn",
+      "method": "现场快速监测车载电感耦合等离子体质谱法"
+    },
+    {
+      "id": 2,
+      "project": "pH",
+      "method": "pH试纸"
+    },
+    {
+      "id": 3,
+      "project": "pH",
+      "method": "pH计"
+    },
+    {
+      "id": 4,
+      "project": "溶解氧",
+      "method": "溶解氧电极"
+    },
+    {
+      "id": 5,
+      "project": "溶解氧",
+      "method": "氧气传感器"
+    },
+    {
+      "id": 6,
+      "project": "总氮",
+      "method": "水质检测管法"
+    },
+    {
+      "id": 7,
+      "project": "总氮",
+      "method": "便携式比色计/光度计法"
+    },
+    {
+      "id": 8,
+      "project": "硫化氢",
+      "method": "气相色谱法"
+    },
+    {
+      "id": 9,
+      "project": "硫化氢",
+      "method": "检测试纸法"
+    },
+    {
+      "id": 10,
+      "project": "硫化氢",
+      "method": "比长式检测管法"
+    },
+    {
+      "id": 11,
+      "project": "硫化氢",
+      "method": "电化学传感器法"
+    },
+    {
+      "id": 12,
+      "project": "硫化氢",
+      "method": "便携式光学检测器法"
+    },
+    {
+      "id": 13,
+      "project": "硫化氢",
+      "method": "便携式分光光度法"
+    },
+    {
+      "id": 14,
+      "project": "硫化氢",
+      "method": "便携式离子色谱法"
+    },
+    {
+      "id": 15,
+      "project": "二硫化碳",
+      "method": "二乙胺分光度法"
+    },
+    {
+      "id": 16,
+      "project": "二硫化碳",
+      "method": "二乙胺乙酸铜分光光度法"
+    },
+    {
+      "id": 17,
+      "project": "二硫化碳",
+      "method": "现场吹脱捕集-检测管法"
+    },
+    {
+      "id": 18,
+      "project": "二硫化碳",
+      "method": "便携式气相色谱法"
+    },
+    {
+      "id": 19,
+      "project": "二硫化碳",
+      "method": "化学测试组件法"
+    },
+    {
+      "id": 20,
+      "project": "COD",
+      "method": "快速消解分光光度法"
+    },
+    {
+      "id": 21,
+      "project": "COD",
+      "method": "水质检测管法"
+    },
+    {
+      "id": 22,
+      "project": "COD",
+      "method": "快速回流法"
+    },
+    {
+      "id": 23,
+      "project": "COD",
+      "method": "便携式比色计/光度计法"
+    },
+    {
+      "id": 24,
+      "project": "COD",
+      "method": "重铬酸盐法"
+    },
+    {
+      "id": 25,
+      "project": "氨氮",
+      "method": "气相分子吸收光谱法"
+    },
+    {
+      "id": 26,
+      "project": "氨氮",
+      "method": "蒸馏-中和滴定法"
+    },
+    {
+      "id": 27,
+      "project": "氨氮",
+      "method": "水杨酸分光光度法"
+    },
+    {
+      "id": 28,
+      "project": "氨氮",
+      "method": "纳氏试剂分光光度法"
+    },
+    {
+      "id": 29,
+      "project": "氨氮",
+      "method": "连续流动-水杨酸分光光度法"
+    },
+    {
+      "id": 30,
+      "project": "氨氮",
+      "method": "流动注射-水杨酸分光光度法"
+    },
+    {
+      "id": 31,
+      "project": "挥发酚",
+      "method": "便携式气相色谱法"
+    },
+    {
+      "id": 32,
+      "project": "挥发酚",
+      "method": "溴化容量法"
+    },
+    {
+      "id": 33,
+      "project": "挥发酚",
+      "method": "流动注射-4-氨基安替比林分光光度法"
+    },
+    {
+      "id": 34,
+      "project": "挥发酚",
+      "method": "4-氨基安替比林分光光度法"
+    },
+    {
+      "id": 35,
+      "project": "石油类",
+      "method": "红外分光光度法"
+    },
+    {
+      "id": 36,
+      "project": "石油类",
+      "method": "4-紫外分光光度法"
+    },
+    {
+      "id": 37,
+      "project": "石油类",
+      "method": "气相色谱法"
+    },
+    {
+      "id": 38,
+      "project": "苯系物",
+      "method": "气相色谱法"
+    },
+    {
+      "id": 39,
+      "project": "苯系物",
+      "method": "顶空/气相色谱法"
+    },
+    {
+      "id": 40,
+      "project": "苯系物",
+      "method": "固体吸附/热脱附-气相色谱法"
+    },
+    {
+      "id": 41,
+      "project": "苯系物",
+      "method": "活性炭吸附/二硫化碳解吸-气相色谱法"
+    },
+    {
+      "id": 42,
+      "project": "苯系物",
+      "method": "顶空/气相色谱-质谱法"
+    },
+    {
+      "id": 43,
+      "project": "苯系物",
+      "method": "气袋采样/直接进样-气相色谱法"
+    },
+    {
+      "id": 44,
+      "project": "六价铬",
+      "method": "二苯碳酰二肼分光光度法"
+    },
+    {
+      "id": 45,
+      "project": "六价铬",
+      "method": "流动注射-二苯碳酰二肼光度法"
+    },
+    {
+      "id": 46,
+      "project": "六价铬",
+      "method": "碱溶液提取-火焰原子吸收分光光度法"
+    },
+    {
+      "id": 47,
+      "project": "六价铬",
+      "method": "柱后衍生离子色谱法"
+    },
+    {
+      "id": 48,
+      "project": "六价铬",
+      "method": "碱消解/火焰原子吸收分光光度法"
+    },
+    {
+      "id": 49,
+      "project": "氟化物",
+      "method": "离子选择电极法"
+    },
+    {
+      "id": 50,
+      "project": "氟化物",
+      "method": "氟试剂分光光度法"
+    },
+    {
+      "id": 51,
+      "project": "氟化物",
+      "method": "茜素磺酸锆目视比色法"
+    },
+    {
+      "id": 52,
+      "project": "氟化物",
+      "method": "滤膜采样氟离子选择电极法"
+    },
+    {
+      "id": 53,
+      "project": "氟化物",
+      "method": "石灰滤纸采样氟离子选择电极法"
+    },
+    {
+      "id": 54,
+      "project": "铅",
+      "method": "示波极谱法"
+    },
+    {
+      "id": 55,
+      "project": "铅",
+      "method": "双硫腙分光光度法"
+    },
+    {
+      "id": 56,
+      "project": "铅",
+      "method": "火焰原子吸收分光光度法"
+    },
+    {
+      "id": 57,
+      "project": "铅",
+      "method": "石墨炉原子吸收分光光度法"
+    },
+    {
+      "id": 58,
+      "project": "镉",
+      "method": "双硫腙分光光度法"
+    },
+    {
+      "id": 59,
+      "project": "镉",
+      "method": "石墨炉原子吸收分光光度法"
+    },
+    {
+      "id": 60,
+      "project": "镉",
+      "method": "火焰原子吸收分光光度法"
+    },
+    {
+      "id": 61,
+      "project": "镉",
+      "method": "原子吸收分光光度法"
+    },
+    {
+      "id": 62,
+      "project": "镉",
+      "method": "KI-MIBK萃取火焰原子吸收分光光度法"
+    },
+    {
+      "id": 63,
+      "project": "镉",
+      "method": "对-偶氮苯重氮氨基偶氮苯磺酸分光光度法"
+    },
+    {
+      "id": 64,
+      "project": "汞",
+      "method": "冷原子荧光法"
+    },
+    {
+      "id": 65,
+      "project": "汞",
+      "method": "冷原子吸收分光光度法"
+    },
+    {
+      "id": 66,
+      "project": "汞",
+      "method": "巯基棉富集-冷原子荧光分光光度法"
+    },
+    {
+      "id": 67,
+      "project": "汞",
+      "method": "高锰酸钾-过硫酸钾消解法 双硫腙分光光度法"
+    },
+    {
+      "id": 68,
+      "project": "砷",
+      "method": "硼氢化钾-硝酸银分光光度法"
+    },
+    {
+      "id": 69,
+      "project": "砷",
+      "method": "二乙基二硫代氨基甲酸银分光光度法"
+    },
+    {
+      "id": 70,
+      "project": "砷",
+      "method": "微波消解/原子荧光法"
+    },
+    {
+      "id": 71,
+      "project": "砷",
+      "method": "原子荧光法"
+    },
+    {
+      "id": 72,
+      "project": "pH",
+      "method": "PH检测试剂"
+    }
+  ],
+  "containers": [
+    {
+      "id": 1,
+      "project": "pH",
+      "container": "P或G"
+    },
+    {
+      "id": 2,
+      "project": "色度",
+      "container": "P或G"
+    },
+    {
+      "id": 3,
+      "project": "浊度",
+      "container": "P或G"
+    },
+    {
+      "id": 4,
+      "project": "气味",
+      "container": "G"
+    },
+    {
+      "id": 5,
+      "project": "电导率",
+      "container": "P或BG"
+    },
+    {
+      "id": 6,
+      "project": "悬浮物",
+      "container": "P或G"
+    },
+    {
+      "id": 7,
+      "project": "酸度",
+      "container": "P或G"
+    },
+    {
+      "id": 8,
+      "project": "碱度",
+      "container": "P或G"
+    },
+    {
+      "id": 9,
+      "project": "二氧化碳",
+      "container": "P或G"
+    },
+    {
+      "id": 10,
+      "project": "COD",
+      "container": "P或G"
+    },
+    {
+      "id": 11,
+      "project": "高锰酸钾指数",
+      "container": "P或G"
+    },
+    {
+      "id": 12,
+      "project": "BOD5",
+      "container": "溶解氧瓶或P"
+    },
+    {
+      "id": 13,
+      "project": "TOC",
+      "container": "P或G"
+    },
+    {
+      "id": 14,
+      "project": "DO",
+      "container": "溶解氧瓶"
+    },
+    {
+      "id": 15,
+      "project": "TP",
+      "container": "P或G"
+    },
+    {
+      "id": 16,
+      "project": "TN",
+      "container": "P或G"
+    },
+    {
+      "id": 17,
+      "project": "硫化物",
+      "container": "P或G"
+    },
+    {
+      "id": 18,
+      "project": "硼",
+      "container": "P"
+    },
+    {
+      "id": 19,
+      "project": "总氰化物",
+      "container": "P或G"
+    },
+    {
+      "id": 20,
+      "project": "易释放氰化物",
+      "container": "P"
+    },
+    {
+      "id": 21,
+      "project": "二氧化硫",
+      "container": "气泡吸收管、多孔玻板吸收管或冲击式吸收管"
+    },
+    {
+      "id": 22,
+      "project": "二氧化氮",
+      "container": "气泡吸收管、多孔玻板吸收管或冲击式吸收管"
+    },
+    {
+      "id": 23,
+      "project": "氮氧化物",
+      "container": "气泡吸收管、多孔玻板吸收管或冲击式吸收管"
+    },
+    {
+      "id": 24,
+      "project": "臭氧",
+      "container": "气泡吸收管、多孔玻板吸收管或冲击式吸收管"
+    },
+    {
+      "id": 25,
+      "project": "汞",
+      "container": "活性炭吸附管或高分子材料吸附管"
+    },
+    {
+      "id": 26,
+      "project": "一氧化碳",
+      "container": "真空罐、真空瓶、气袋或注射器"
+    },
+    {
+      "id": 27,
+      "project": "VOC",
+      "container": "真空罐、真空瓶、气袋或注射器"
+    }
+  ]
+}

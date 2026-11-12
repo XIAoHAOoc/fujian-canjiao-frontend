@@ -1,0 +1,2444 @@
+[
+  {
+    "key": "yjfz-event-type",
+    "name": "事件类型",
+    "group": "字典配置",
+    "source": "YjfzEventType",
+    "fields": [
+      {
+        "key": "name",
+        "label": "事件类型",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      }
+    ]
+  },
+  {
+    "key": "chemical",
+    "name": "环境风险物质",
+    "group": "基础资料",
+    "source": "Chemical",
+    "fields": [
+      {
+        "key": "name",
+        "label": "中文名称",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "casNo",
+        "label": "CAS号",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "ecNo",
+        "label": "EINECS号",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "synonyms",
+        "label": "中文别名",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "nameEn",
+        "label": "英文名称",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "mf",
+        "label": "分子式",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "mw",
+        "label": "分子量",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "form",
+        "label": "外观与性状",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "physicalState",
+        "label": "物理状态",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "color",
+        "label": "颜色",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "odour",
+        "label": "气味",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "ph",
+        "label": "pH值",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "meltingPoint",
+        "label": "熔点",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "boilingPoint",
+        "label": "沸点",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "relativeDensity",
+        "label": "相对密度",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "relativeVapourDensity",
+        "label": "相对蒸汽密度",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "vapourPressure",
+        "label": "饱和蒸汽压",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "criticalTemp",
+        "label": "临界温度(℃)",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "criticalPressure",
+        "label": "临界压力(MPa)",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "logp",
+        "label": "LogP",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "flashPoint",
+        "label": "闪点(℃)",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "autoignitionTemp",
+        "label": "引燃温度(℃)",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "combustionHeat",
+        "label": "燃烧热(kJ/mol)",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "lel",
+        "label": "爆炸下限(%)",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "uel",
+        "label": "爆炸上限(%)",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "solubility",
+        "label": "溶解性",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "maxQuantity",
+        "label": "风险物质的最大存在量",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "thresholdQuantity",
+        "label": "风险物质的临界量",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "quantityRatio",
+        "label": "风险物质的最大存在量与临界值的比值",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "lc50",
+        "label": "半致死浓度(mg/m3)",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "idlh",
+        "label": "立即威胁生命和健康浓度(mg/m3)",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "oelMac",
+        "label": "职业接触限值-最高容许浓度(mg/m3)",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "oelPcStel",
+        "label": "职业接触限值-短时间接触容许浓度(mg/m3)",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "oelPcTwa",
+        "label": "职业接触限值-时间加权平均容许浓度(mg/m3)",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "oelCahe",
+        "label": "职业接触限值-临界不良健康效应(mg/m3)",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "odorThreshold",
+        "label": "嗅阈值(ppm)",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "fugitiveEmissionLimit",
+        "label": "厂界大气污染物无组织排放限值",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "mir",
+        "label": "最大增量反应活性MIR",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "hazardClass",
+        "label": "危险性分类",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "iarc",
+        "label": "致癌物类别IARC",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "synonymsEn",
+        "label": "英文别名",
+        "type": "text",
+        "required": false,
+        "maxLength": 10000
+      },
+      {
+        "key": "pac1",
+        "label": "PAC-1(mg/m3)",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "pac2",
+        "label": "PAC-2(mg/m3)",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "pac3",
+        "label": "PAC-3(mg/m3)",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "odorIntensityType",
+        "label": "臭气强度公式类型",
+        "type": "text",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "constantK",
+        "label": "k常数",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "constantA",
+        "label": "a常数",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      }
+    ]
+  },
+  {
+    "key": "yjfz-event-features",
+    "name": "事件特征",
+    "group": "字典配置",
+    "source": "YjfzEventFeatures",
+    "fields": [
+      {
+        "key": "name",
+        "label": "事故特征",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      }
+    ]
+  },
+  {
+    "key": "emulation",
+    "name": "事故案例",
+    "group": "基础资料",
+    "source": "Emulation",
+    "fields": [
+      {
+        "key": "eventLink",
+        "label": "事件环节",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "eventAction",
+        "label": "事件动作",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "effectImage",
+        "label": "效果动态图",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "effectLocation",
+        "label": "效果动态图经纬度坐标",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "actionValue",
+        "label": "该动作正下方文本内容",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "actionImageA",
+        "label": "该动作提供的图片a",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "imageLocationA",
+        "label": "该动作提供的图片a经纬度坐标",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "actionImageB",
+        "label": "该动作提供的图片b",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "imageLocationB",
+        "label": "该动作提供的图片b经纬度坐标",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "actionImageC",
+        "label": "该动作提供的图片c",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "imageLocationC",
+        "label": "该动作提供的图片c经纬度坐标",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "actionImageD",
+        "label": "该动作提供的图片d",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "imageLocationD",
+        "label": "该动作提供的图片d经纬度坐标",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "actionDetailsA",
+        "label": "该动作文字细节描述a（如隔离区距离数字）",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "actionDetailsB",
+        "label": "该动作文字细节描述b（如隔离区距离数字）",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      }
+    ]
+  },
+  {
+    "key": "environmental-law",
+    "name": "法律法规标准",
+    "group": "基础资料",
+    "source": "EnvironmentalLaw",
+    "fields": [
+      {
+        "key": "name",
+        "label": "标准名称",
+        "type": "text",
+        "required": false,
+        "maxLength": 64
+      },
+      {
+        "key": "standardNum",
+        "label": "标准号",
+        "type": "text",
+        "required": false,
+        "maxLength": 64
+      },
+      {
+        "key": "standardCategory",
+        "label": "标准类别",
+        "type": "text",
+        "required": false,
+        "maxLength": 32
+      },
+      {
+        "key": "environment",
+        "label": "环境对象",
+        "type": "text",
+        "required": false,
+        "maxLength": 64
+      },
+      {
+        "key": "publishingUnit",
+        "label": "发布单位",
+        "type": "text",
+        "required": false,
+        "maxLength": 128
+      },
+      {
+        "key": "publishingTime",
+        "label": "发布时间",
+        "type": "datetime",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "uploadFileUrl",
+        "label": "上传附件",
+        "type": "text",
+        "required": false,
+        "maxLength": 128
+      }
+    ]
+  },
+  {
+    "key": "emergency-plan",
+    "name": "应急预案",
+    "group": "基础资料",
+    "source": "EmergencyPlan",
+    "fields": [
+      {
+        "key": "planLevel",
+        "label": "预案级别",
+        "type": "text",
+        "required": false,
+        "maxLength": 32
+      },
+      {
+        "key": "planType",
+        "label": "预案类型",
+        "type": "text",
+        "required": false,
+        "maxLength": 32
+      },
+      {
+        "key": "name",
+        "label": "预案名称",
+        "type": "text",
+        "required": false,
+        "maxLength": 32
+      },
+      {
+        "key": "subordinateUnit",
+        "label": "所属单位",
+        "type": "text",
+        "required": false,
+        "maxLength": 64
+      },
+      {
+        "key": "establishmentUnit",
+        "label": "编制单位",
+        "type": "text",
+        "required": false,
+        "maxLength": 64
+      },
+      {
+        "key": "uploadFileUrl",
+        "label": "上传附件的地址",
+        "type": "text",
+        "required": false,
+        "maxLength": 128
+      }
+    ]
+  },
+  {
+    "key": "event",
+    "name": "污染典型情景",
+    "group": "基础资料",
+    "source": "Event",
+    "fields": [
+      {
+        "key": "eventType",
+        "label": "事故类型",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "pollutantType",
+        "label": "典型污染物类别",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "sceneObject",
+        "label": "情景对象",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "pollutionType",
+        "label": "环境污染类别",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "eventName",
+        "label": "情景模拟名称",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "pollutantName",
+        "label": "污染物名称",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "cas",
+        "label": "cas编号",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "eventCharacteristic",
+        "label": "事故特征",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "eventTime",
+        "label": "事故时间",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "eventLocation",
+        "label": "事故位置",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "eventBackground",
+        "label": "事件背景",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "consequence",
+        "label": "造成后果",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      }
+    ]
+  },
+  {
+    "key": "fzjx-teaching-information-card",
+    "name": "教学信息卡",
+    "group": "基础资料",
+    "source": "FzjxTeachingInformationCard",
+    "fields": [
+      {
+        "key": "eventId",
+        "label": "事件id",
+        "type": "integer",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "eventLink",
+        "label": "事件环节",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "eventAction",
+        "label": "事件动作",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "cardTitle",
+        "label": "教学信息卡标题",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "cardValue",
+        "label": "教学信息卡内容",
+        "type": "text",
+        "required": false,
+        "maxLength": 2048
+      }
+    ]
+  },
+  {
+    "key": "scjx-monitoring-substances-colour",
+    "name": "颜色特征",
+    "group": "监测字典",
+    "source": "ScjxMonitoringSubstancesColour",
+    "fields": [
+      {
+        "key": "characteristic",
+        "label": "颜色",
+        "type": "text",
+        "required": false,
+        "maxLength": 64
+      },
+      {
+        "key": "conformingSubstance",
+        "label": "符合物质",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      }
+    ]
+  },
+  {
+    "key": "scjx-monitoring-substances",
+    "name": "监测物质",
+    "group": "监测字典",
+    "source": "ScjxMonitoringSubstances",
+    "fields": [
+      {
+        "key": "pollutantName",
+        "label": "污染物名称",
+        "type": "text",
+        "required": false,
+        "maxLength": 64
+      },
+      {
+        "key": "cas",
+        "label": "CAS",
+        "type": "text",
+        "required": false,
+        "maxLength": 32
+      },
+      {
+        "key": "monitoringProject",
+        "label": "监测对象",
+        "type": "text",
+        "required": false,
+        "maxLength": 64
+      }
+    ]
+  },
+  {
+    "key": "scjx-monitoring-substances-sampling",
+    "name": "采样方法",
+    "group": "监测字典",
+    "source": "ScjxMonitoringSubstancesSampling",
+    "fields": [
+      {
+        "key": "monitoringWay",
+        "label": "监测项目",
+        "type": "text",
+        "required": false,
+        "maxLength": 32
+      },
+      {
+        "key": "samplingContainer",
+        "label": "采样容器",
+        "type": "text",
+        "required": false,
+        "maxLength": 32
+      }
+    ]
+  },
+  {
+    "key": "scjx-monitoring-substances-smell",
+    "name": "气味特征",
+    "group": "监测字典",
+    "source": "ScjxMonitoringSubstancesSmell",
+    "fields": [
+      {
+        "key": "characteristic",
+        "label": "特征",
+        "type": "text",
+        "required": false,
+        "maxLength": 32
+      },
+      {
+        "key": "conformingSubstance",
+        "label": "可能物质",
+        "type": "text",
+        "required": false,
+        "maxLength": 64
+      }
+    ]
+  },
+  {
+    "key": "scjx-monitoring-substances-way",
+    "name": "检测方法",
+    "group": "监测字典",
+    "source": "ScjxMonitoringSubstancesWay",
+    "fields": [
+      {
+        "key": "monitoringProject",
+        "label": "监测项目",
+        "type": "text",
+        "required": false,
+        "maxLength": 64
+      },
+      {
+        "key": "monitoringWay",
+        "label": "监测方法",
+        "type": "text",
+        "required": false,
+        "maxLength": 64
+      },
+      {
+        "key": "reference",
+        "label": "方法与标准依据",
+        "type": "text",
+        "required": false,
+        "maxLength": 1000
+      }
+    ]
+  },
+  {
+    "key": "yjzy-pollution",
+    "name": "污染源",
+    "group": "应急资源",
+    "source": "YjzyPollution",
+    "fields": [
+      {
+        "key": "name",
+        "label": "污染源名称",
+        "type": "text",
+        "required": true,
+        "maxLength": 64
+      },
+      {
+        "key": "pollutionType",
+        "label": "污染源类型",
+        "type": "text",
+        "required": false,
+        "maxLength": 64
+      },
+      {
+        "key": "substance",
+        "label": "物质",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "equivalent",
+        "label": "当量",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "lon",
+        "label": "经度",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "lat",
+        "label": "纬度",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "fileUrl",
+        "label": "文件路径",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "companyId",
+        "label": "企业",
+        "type": "reference",
+        "required": false,
+        "maxLength": 1000,
+        "target": "yjzy-company"
+      }
+    ]
+  },
+  {
+    "key": "yjzy-risk",
+    "name": "风险源",
+    "group": "应急资源",
+    "source": "YjzyRisk",
+    "fields": [
+      {
+        "key": "name",
+        "label": "风险源名称",
+        "type": "text",
+        "required": true,
+        "maxLength": 128
+      },
+      {
+        "key": "riskType",
+        "label": "风险源类型",
+        "type": "text",
+        "required": false,
+        "maxLength": 32
+      },
+      {
+        "key": "substance",
+        "label": "物质",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "equivalent",
+        "label": "当量",
+        "type": "text",
+        "required": false,
+        "maxLength": 32
+      },
+      {
+        "key": "lon",
+        "label": "经度",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "lat",
+        "label": "纬度",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "fileUrl",
+        "label": "文件路径",
+        "type": "text",
+        "required": false,
+        "maxLength": 128
+      },
+      {
+        "key": "companyId",
+        "label": "企业",
+        "type": "reference",
+        "required": false,
+        "maxLength": 1000,
+        "target": "yjzy-company"
+      }
+    ]
+  },
+  {
+    "key": "yjzy-company",
+    "name": "企业",
+    "group": "应急资源",
+    "source": "YjzyCompany",
+    "fields": [
+      {
+        "key": "name",
+        "label": "企业名称",
+        "type": "text",
+        "required": true,
+        "maxLength": 64
+      },
+      {
+        "key": "address",
+        "label": "地址",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "industry",
+        "label": "行业",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "area",
+        "label": "面积",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "contact",
+        "label": "联系人",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "phone",
+        "label": "手机号",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "fileUrl",
+        "label": "文件地址",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "lon",
+        "label": "经度",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "lat",
+        "label": "纬度",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      }
+    ]
+  },
+  {
+    "key": "yjzy-emergencies-agencie",
+    "name": "应急机构",
+    "group": "应急资源",
+    "source": "YjzyEmergenciesAgencie",
+    "fields": [
+      {
+        "key": "name",
+        "label": "机构名称",
+        "type": "text",
+        "required": true,
+        "maxLength": 64
+      },
+      {
+        "key": "type",
+        "label": "机构类型",
+        "type": "text",
+        "required": true,
+        "maxLength": 64
+      },
+      {
+        "key": "address",
+        "label": "机构地址",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "contact",
+        "label": "联系人",
+        "type": "text",
+        "required": true,
+        "maxLength": 64
+      },
+      {
+        "key": "phone",
+        "label": "联系电话",
+        "type": "text",
+        "required": true,
+        "maxLength": 20
+      },
+      {
+        "key": "lon",
+        "label": "经度",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "lat",
+        "label": "纬度",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "fileUrl",
+        "label": "文件路径",
+        "type": "text",
+        "required": false,
+        "maxLength": 128
+      }
+    ]
+  },
+  {
+    "key": "yjzy-emergencies-facility",
+    "name": "应急设施",
+    "group": "应急资源",
+    "source": "YjzyEmergenciesFacility",
+    "fields": [
+      {
+        "key": "name",
+        "label": "设施名称",
+        "type": "text",
+        "required": true,
+        "maxLength": 128
+      },
+      {
+        "key": "quantity",
+        "label": "数量",
+        "type": "integer",
+        "required": true,
+        "maxLength": 1000
+      },
+      {
+        "key": "specification",
+        "label": "规格",
+        "type": "text",
+        "required": false,
+        "maxLength": 64
+      },
+      {
+        "key": "use",
+        "label": "用途",
+        "type": "text",
+        "required": false,
+        "maxLength": 128
+      },
+      {
+        "key": "expirationTime",
+        "label": "报废/过期时间",
+        "type": "datetime",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "address",
+        "label": "所在地址",
+        "type": "text",
+        "required": false,
+        "maxLength": 128
+      },
+      {
+        "key": "contact",
+        "label": "联系人",
+        "type": "text",
+        "required": true,
+        "maxLength": 32
+      },
+      {
+        "key": "phone",
+        "label": "联系电话",
+        "type": "text",
+        "required": true,
+        "maxLength": 16
+      },
+      {
+        "key": "lon",
+        "label": "经度",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "lat",
+        "label": "纬度",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "fileUrl",
+        "label": "文件路径",
+        "type": "text",
+        "required": false,
+        "maxLength": 128
+      }
+    ]
+  },
+  {
+    "key": "yjzy-emergencies-team",
+    "name": "应急队伍",
+    "group": "应急资源",
+    "source": "YjzyEmergenciesTeam",
+    "fields": [
+      {
+        "key": "belongUnit",
+        "label": "所属单位",
+        "type": "text",
+        "required": false,
+        "maxLength": 128
+      },
+      {
+        "key": "name",
+        "label": "队伍名称",
+        "type": "text",
+        "required": true,
+        "maxLength": 128
+      },
+      {
+        "key": "peopleNum",
+        "label": "人数",
+        "type": "integer",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "professional",
+        "label": "专业领域",
+        "type": "text",
+        "required": true,
+        "maxLength": 255
+      },
+      {
+        "key": "contact",
+        "label": "联系人",
+        "type": "text",
+        "required": true,
+        "maxLength": 32
+      },
+      {
+        "key": "phone",
+        "label": "联系电话",
+        "type": "text",
+        "required": true,
+        "maxLength": 16
+      },
+      {
+        "key": "lon",
+        "label": "经度",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "lat",
+        "label": "纬度",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "fileUrl",
+        "label": "文件路径",
+        "type": "text",
+        "required": false,
+        "maxLength": 128
+      }
+    ]
+  },
+  {
+    "key": "yjzy-emergency-venue",
+    "name": "应急场所",
+    "group": "应急资源",
+    "source": "YjzyEmergencyVenue",
+    "fields": [
+      {
+        "key": "name",
+        "label": "场所名称",
+        "type": "text",
+        "required": true,
+        "maxLength": 64
+      },
+      {
+        "key": "address",
+        "label": "场所地址",
+        "type": "text",
+        "required": false,
+        "maxLength": 64
+      },
+      {
+        "key": "capacity",
+        "label": "容纳人数",
+        "type": "text",
+        "required": false,
+        "maxLength": 16
+      },
+      {
+        "key": "supportingFacilities",
+        "label": "配套设施",
+        "type": "text",
+        "required": false,
+        "maxLength": 128
+      },
+      {
+        "key": "contact",
+        "label": "联系人",
+        "type": "text",
+        "required": true,
+        "maxLength": 32
+      },
+      {
+        "key": "phone",
+        "label": "联系电话",
+        "type": "text",
+        "required": true,
+        "maxLength": 16
+      },
+      {
+        "key": "lon",
+        "label": "经度",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "lat",
+        "label": "纬度",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "fileUrl",
+        "label": "文件路径",
+        "type": "text",
+        "required": false,
+        "maxLength": 128
+      }
+    ]
+  },
+  {
+    "key": "yjzy-expert-resources",
+    "name": "专家资源",
+    "group": "应急资源",
+    "source": "YjzyExpertResources",
+    "fields": [
+      {
+        "key": "name",
+        "label": "单位名称",
+        "type": "text",
+        "required": true,
+        "maxLength": 128
+      },
+      {
+        "key": "describe",
+        "label": "详情描述",
+        "type": "text",
+        "required": true,
+        "maxLength": 255
+      },
+      {
+        "key": "address",
+        "label": "单位地址",
+        "type": "text",
+        "required": false,
+        "maxLength": 128
+      },
+      {
+        "key": "contact",
+        "label": "联系人",
+        "type": "text",
+        "required": false,
+        "maxLength": 32
+      },
+      {
+        "key": "phone",
+        "label": "联系电话",
+        "type": "text",
+        "required": false,
+        "maxLength": 16
+      },
+      {
+        "key": "lon",
+        "label": "经度",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "lat",
+        "label": "纬度",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "fileUrl",
+        "label": "文件路径",
+        "type": "text",
+        "required": false,
+        "maxLength": 128
+      }
+    ]
+  },
+  {
+    "key": "yjzy-expert",
+    "name": "专家信息",
+    "group": "应急资源",
+    "source": "YjzyExpert",
+    "fields": [
+      {
+        "key": "name",
+        "label": "专家名",
+        "type": "text",
+        "required": true,
+        "maxLength": 32
+      },
+      {
+        "key": "professional",
+        "label": "专业领域",
+        "type": "text",
+        "required": false,
+        "maxLength": 64
+      },
+      {
+        "key": "office",
+        "label": "职称、职务",
+        "type": "text",
+        "required": false,
+        "maxLength": 32
+      },
+      {
+        "key": "phone",
+        "label": "联系电话",
+        "type": "text",
+        "required": true,
+        "maxLength": 16
+      },
+      {
+        "key": "expertResourcesId",
+        "label": "所属单位",
+        "type": "reference",
+        "required": false,
+        "maxLength": 1000,
+        "target": "yjzy-expert-resources"
+      }
+    ]
+  },
+  {
+    "key": "yjzy-emergency-supplies-equipment",
+    "name": "应急物资",
+    "group": "应急资源",
+    "source": "YjzyEmergencySuppliesEquipment",
+    "fields": [
+      {
+        "key": "name",
+        "label": "物资名称",
+        "type": "text",
+        "required": true,
+        "maxLength": 128
+      },
+      {
+        "key": "classification",
+        "label": "分类",
+        "type": "text",
+        "required": false,
+        "maxLength": 32
+      },
+      {
+        "key": "storeNum",
+        "label": "储备数量",
+        "type": "integer",
+        "required": true,
+        "maxLength": 1000
+      },
+      {
+        "key": "storeUnit",
+        "label": "储备单位",
+        "type": "text",
+        "required": false,
+        "maxLength": 16
+      },
+      {
+        "key": "specification",
+        "label": "规格",
+        "type": "text",
+        "required": false,
+        "maxLength": 32
+      },
+      {
+        "key": "brand",
+        "label": "品牌",
+        "type": "text",
+        "required": false,
+        "maxLength": 32
+      },
+      {
+        "key": "model",
+        "label": "型号",
+        "type": "text",
+        "required": false,
+        "maxLength": 32
+      },
+      {
+        "key": "use",
+        "label": "用途",
+        "type": "text",
+        "required": false,
+        "maxLength": 128
+      },
+      {
+        "key": "expirationTime",
+        "label": "报废/过期时间",
+        "type": "datetime",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "contact",
+        "label": "联系人",
+        "type": "text",
+        "required": true,
+        "maxLength": 32
+      },
+      {
+        "key": "phone",
+        "label": "联系电话",
+        "type": "text",
+        "required": true,
+        "maxLength": 16
+      },
+      {
+        "key": "emergencyWarehouseId",
+        "label": "所属应急仓库",
+        "type": "reference",
+        "required": false,
+        "maxLength": 1000,
+        "target": "yjzy-emergencies-warehouse"
+      }
+    ]
+  },
+  {
+    "key": "yjzy-emergencies-warehouse",
+    "name": "应急仓库",
+    "group": "应急资源",
+    "source": "YjzyEmergenciesWarehouse",
+    "fields": [
+      {
+        "key": "name",
+        "label": "物资库名称",
+        "type": "text",
+        "required": true,
+        "maxLength": 128
+      },
+      {
+        "key": "type",
+        "label": "类型",
+        "type": "text",
+        "required": false,
+        "maxLength": 32
+      },
+      {
+        "key": "materialsNum",
+        "label": "物资数量",
+        "type": "integer",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "description",
+        "label": "描述",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "warehouseAddress",
+        "label": "物资库地址",
+        "type": "text",
+        "required": true,
+        "maxLength": 64
+      },
+      {
+        "key": "contact",
+        "label": "联系人",
+        "type": "text",
+        "required": true,
+        "maxLength": 32
+      },
+      {
+        "key": "phone",
+        "label": "联系电话",
+        "type": "text",
+        "required": false,
+        "maxLength": 16
+      },
+      {
+        "key": "lon",
+        "label": "经度",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "lat",
+        "label": "纬度",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "fileUrl",
+        "label": "文件路径",
+        "type": "text",
+        "required": false,
+        "maxLength": 128
+      }
+    ]
+  },
+  {
+    "key": "yjzy-move-device",
+    "name": "移动设备",
+    "group": "应急资源",
+    "source": "YjzyMoveDevice",
+    "fields": [
+      {
+        "key": "name",
+        "label": "设备名称",
+        "type": "text",
+        "required": true,
+        "maxLength": 255
+      },
+      {
+        "key": "moveMode",
+        "label": "移动方式",
+        "type": "text",
+        "required": true,
+        "maxLength": 255
+      },
+      {
+        "key": "type",
+        "label": "设备类型",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "brand",
+        "label": "品牌",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "model",
+        "label": "型号",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "monitoringSubstance",
+        "label": "监测物质",
+        "type": "text",
+        "required": true,
+        "maxLength": 255
+      }
+    ]
+  },
+  {
+    "key": "yjzy-monitoring-equipment",
+    "name": "监测设备",
+    "group": "应急资源",
+    "source": "YjzyMonitoringEquipment",
+    "fields": [
+      {
+        "key": "name",
+        "label": "设备名称",
+        "type": "text",
+        "required": true,
+        "maxLength": 128
+      },
+      {
+        "key": "type",
+        "label": "设备类型",
+        "type": "text",
+        "required": false,
+        "maxLength": 32
+      },
+      {
+        "key": "brand",
+        "label": "品牌",
+        "type": "text",
+        "required": false,
+        "maxLength": 32
+      },
+      {
+        "key": "model",
+        "label": "型号",
+        "type": "text",
+        "required": false,
+        "maxLength": 32
+      },
+      {
+        "key": "monitoringSubstance",
+        "label": "监测物质",
+        "type": "text",
+        "required": true,
+        "maxLength": 255
+      },
+      {
+        "key": "contact",
+        "label": "联系人",
+        "type": "text",
+        "required": false,
+        "maxLength": 32
+      },
+      {
+        "key": "phone",
+        "label": "联系电话",
+        "type": "text",
+        "required": false,
+        "maxLength": 16
+      },
+      {
+        "key": "lon",
+        "label": "经度",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "lat",
+        "label": "纬度",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "fileUrl",
+        "label": "文件路径",
+        "type": "text",
+        "required": false,
+        "maxLength": 128
+      }
+    ]
+  },
+  {
+    "key": "yjzy-sensitive-point",
+    "name": "敏感点",
+    "group": "应急资源",
+    "source": "YjzySensitivePoint",
+    "fields": [
+      {
+        "key": "name",
+        "label": "敏感点名称",
+        "type": "text",
+        "required": true,
+        "maxLength": 255
+      },
+      {
+        "key": "address",
+        "label": "敏感点地址",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "type",
+        "label": "敏感点类型",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "level",
+        "label": "敏感级别",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "emphasis",
+        "label": "重点关注物质",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "contact",
+        "label": "联系人",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "phone",
+        "label": "联系电话",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "lon",
+        "label": "经度",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "lat",
+        "label": "纬度",
+        "type": "number",
+        "required": false,
+        "maxLength": 1000
+      },
+      {
+        "key": "fileUrl",
+        "label": "路径",
+        "type": "text",
+        "required": false,
+        "maxLength": 128
+      }
+    ]
+  },
+  {
+    "key": "professional-model-result",
+    "name": "外部专业模型结果登记",
+    "group": "专业模型资料",
+    "source": "ExternalModelResult",
+    "fields": [
+      {
+        "key": "modelName",
+        "label": "模型名称（AFTOX/AERMOD/WASP/QUAL2E/EFDC等）",
+        "type": "text",
+        "required": true,
+        "maxLength": 100
+      },
+      {
+        "key": "modelVersion",
+        "label": "模型版本与运行环境",
+        "type": "text",
+        "required": true,
+        "maxLength": 300
+      },
+      {
+        "key": "scenario",
+        "label": "事故情景与源项编号",
+        "type": "long",
+        "required": true,
+        "maxLength": 5000
+      },
+      {
+        "key": "inputSummary",
+        "label": "输入参数、单位与气象条件",
+        "type": "long",
+        "required": true,
+        "maxLength": 12000
+      },
+      {
+        "key": "outputSummary",
+        "label": "输出摘要、单位与范围",
+        "type": "long",
+        "required": true,
+        "maxLength": 12000
+      },
+      {
+        "key": "resultFiles",
+        "label": "原生输入/输出文件说明",
+        "type": "long",
+        "required": false,
+        "maxLength": 5000
+      },
+      {
+        "key": "source",
+        "label": "来源、获取日期与授权说明",
+        "type": "long",
+        "required": true,
+        "maxLength": 5000
+      },
+      {
+        "key": "applicability",
+        "label": "适用条件、限制与不确定性",
+        "type": "long",
+        "required": true,
+        "maxLength": 8000
+      },
+      {
+        "key": "review",
+        "label": "教师核验意见与核验日期",
+        "type": "long",
+        "required": false,
+        "maxLength": 5000
+      }
+    ]
+  },
+  {
+    "key": "original-monitoring-history",
+    "name": "原站历史监测快照",
+    "group": "原站历史资料",
+    "source": "OriginalMonitoringHistory",
+    "fields": [
+      {
+        "key": "event",
+        "label": "原站事件",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "water",
+        "label": "水体",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "node",
+        "label": "船舶编号",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "monitoringTime",
+        "label": "监测时间（原站当地时间）",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "cnName",
+        "label": "监测项目",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "enName",
+        "label": "英文名称",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "itemId",
+        "label": "原站项目编号",
+        "type": "integer",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "value",
+        "label": "监测值",
+        "type": "number",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "units",
+        "label": "原站单位",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "standard",
+        "label": "原站水质类别代码",
+        "type": "integer",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "limitValue",
+        "label": "原站参考限值",
+        "type": "number",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "lv",
+        "label": "原站超标标记",
+        "type": "boolean",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "lon",
+        "label": "经度",
+        "type": "number",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "lat",
+        "label": "纬度",
+        "type": "number",
+        "required": false,
+        "maxLength": 255
+      }
+    ]
+  },
+  {
+    "key": "original-voyage-history",
+    "name": "原站走航事件快照",
+    "group": "原站历史资料",
+    "source": "OriginalVoyageHistory",
+    "fields": [
+      {
+        "key": "id",
+        "label": "原站事件编号",
+        "type": "integer",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "event",
+        "label": "原站事件名称",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "node",
+        "label": "船舶编号",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "boatId",
+        "label": "原站船舶编号",
+        "type": "integer",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "water",
+        "label": "水体名称",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "standard",
+        "label": "水质类别代码",
+        "type": "integer",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "startTime",
+        "label": "开始时间（原站当地时间）",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "endTime",
+        "label": "结束时间（原站当地时间）",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "createTime",
+        "label": "创建时间（原站当地时间）",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "item",
+        "label": "监测物质",
+        "type": "text",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "startLon",
+        "label": "起点经度",
+        "type": "number",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "startLat",
+        "label": "起点纬度",
+        "type": "number",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "endLon",
+        "label": "终点经度",
+        "type": "number",
+        "required": false,
+        "maxLength": 255
+      },
+      {
+        "key": "endLat",
+        "label": "终点纬度",
+        "type": "number",
+        "required": false,
+        "maxLength": 255
+      }
+    ]
+  },
+  {
+    "key": "original-detection",
+    "name": "原站应急监测数据快照",
+    "group": "原站业务快照",
+    "source": "original-detection",
+    "fields": [
+      {
+        "key": "originalId",
+        "label": "原站编号",
+        "type": "text",
+        "required": false,
+        "maxLength": 100
+      },
+      {
+        "key": "eventName",
+        "label": "事件名称",
+        "type": "text",
+        "required": false,
+        "maxLength": 300
+      },
+      {
+        "key": "eventTime",
+        "label": "事件时间",
+        "type": "text",
+        "required": false,
+        "maxLength": 100
+      },
+      {
+        "key": "raw",
+        "label": "原站原始记录",
+        "type": "json",
+        "required": false,
+        "maxLength": 100000
+      },
+      {
+        "key": "sourceUrl",
+        "label": "原站接口地址",
+        "type": "text",
+        "required": false,
+        "maxLength": 500
+      },
+      {
+        "key": "capturedAt",
+        "label": "采集时间",
+        "type": "text",
+        "required": false,
+        "maxLength": 100
+      }
+    ]
+  },
+  {
+    "key": "original-case-list",
+    "name": "原站案例列表快照",
+    "group": "原站业务快照",
+    "source": "original-case-list",
+    "fields": [
+      {
+        "key": "originalId",
+        "label": "原站编号",
+        "type": "text",
+        "required": false,
+        "maxLength": 100
+      },
+      {
+        "key": "eventName",
+        "label": "事件名称",
+        "type": "text",
+        "required": false,
+        "maxLength": 300
+      },
+      {
+        "key": "eventTime",
+        "label": "事件时间",
+        "type": "text",
+        "required": false,
+        "maxLength": 100
+      },
+      {
+        "key": "raw",
+        "label": "原站原始记录",
+        "type": "json",
+        "required": false,
+        "maxLength": 100000
+      },
+      {
+        "key": "sourceUrl",
+        "label": "原站接口地址",
+        "type": "text",
+        "required": false,
+        "maxLength": 500
+      },
+      {
+        "key": "capturedAt",
+        "label": "采集时间",
+        "type": "text",
+        "required": false,
+        "maxLength": 100
+      }
+    ]
+  },
+  {
+    "key": "original-event-report",
+    "name": "原站事件报告快照",
+    "group": "原站业务快照",
+    "source": "original-event-report",
+    "fields": [
+      {
+        "key": "originalId",
+        "label": "原站编号",
+        "type": "text",
+        "required": false,
+        "maxLength": 100
+      },
+      {
+        "key": "eventName",
+        "label": "事件名称",
+        "type": "text",
+        "required": false,
+        "maxLength": 300
+      },
+      {
+        "key": "eventTime",
+        "label": "事件时间",
+        "type": "text",
+        "required": false,
+        "maxLength": 100
+      },
+      {
+        "key": "raw",
+        "label": "原站原始记录",
+        "type": "json",
+        "required": false,
+        "maxLength": 100000
+      },
+      {
+        "key": "sourceUrl",
+        "label": "原站接口地址",
+        "type": "text",
+        "required": false,
+        "maxLength": 500
+      },
+      {
+        "key": "capturedAt",
+        "label": "采集时间",
+        "type": "text",
+        "required": false,
+        "maxLength": 100
+      }
+    ]
+  },
+  {
+    "key": "original-report-list",
+    "name": "原站报告清单快照",
+    "group": "原站业务快照",
+    "source": "original-report-list",
+    "fields": [
+      {
+        "key": "originalId",
+        "label": "原站编号",
+        "type": "text",
+        "required": false,
+        "maxLength": 100
+      },
+      {
+        "key": "eventName",
+        "label": "事件名称",
+        "type": "text",
+        "required": false,
+        "maxLength": 300
+      },
+      {
+        "key": "eventTime",
+        "label": "事件时间",
+        "type": "text",
+        "required": false,
+        "maxLength": 100
+      },
+      {
+        "key": "raw",
+        "label": "原站原始记录",
+        "type": "json",
+        "required": false,
+        "maxLength": 100000
+      },
+      {
+        "key": "sourceUrl",
+        "label": "原站接口地址",
+        "type": "text",
+        "required": false,
+        "maxLength": 500
+      },
+      {
+        "key": "capturedAt",
+        "label": "采集时间",
+        "type": "text",
+        "required": false,
+        "maxLength": 100
+      }
+    ]
+  },
+  {
+    "key": "original-monitor-plan",
+    "name": "原站监测布点方案快照",
+    "group": "原站业务快照",
+    "source": "original-monitor-plan",
+    "fields": [
+      {
+        "key": "originalId",
+        "label": "原站编号",
+        "type": "text",
+        "required": false,
+        "maxLength": 100
+      },
+      {
+        "key": "eventName",
+        "label": "事件名称",
+        "type": "text",
+        "required": false,
+        "maxLength": 300
+      },
+      {
+        "key": "eventTime",
+        "label": "事件时间",
+        "type": "text",
+        "required": false,
+        "maxLength": 100
+      },
+      {
+        "key": "raw",
+        "label": "原站原始记录",
+        "type": "json",
+        "required": false,
+        "maxLength": 100000
+      },
+      {
+        "key": "sourceUrl",
+        "label": "原站接口地址",
+        "type": "text",
+        "required": false,
+        "maxLength": 500
+      },
+      {
+        "key": "capturedAt",
+        "label": "采集时间",
+        "type": "text",
+        "required": false,
+        "maxLength": 100
+      }
+    ]
+  },
+  {
+    "key": "original-monitor-report",
+    "name": "原站监测报告快照",
+    "group": "原站业务快照",
+    "source": "original-monitor-report",
+    "fields": [
+      {
+        "key": "originalId",
+        "label": "原站编号",
+        "type": "text",
+        "required": false,
+        "maxLength": 100
+      },
+      {
+        "key": "eventName",
+        "label": "事件名称",
+        "type": "text",
+        "required": false,
+        "maxLength": 300
+      },
+      {
+        "key": "eventTime",
+        "label": "事件时间",
+        "type": "text",
+        "required": false,
+        "maxLength": 100
+      },
+      {
+        "key": "raw",
+        "label": "原站原始记录",
+        "type": "json",
+        "required": false,
+        "maxLength": 100000
+      },
+      {
+        "key": "sourceUrl",
+        "label": "原站接口地址",
+        "type": "text",
+        "required": false,
+        "maxLength": 500
+      },
+      {
+        "key": "capturedAt",
+        "label": "采集时间",
+        "type": "text",
+        "required": false,
+        "maxLength": 100
+      }
+    ]
+  },
+  {
+    "key": "original-event-list",
+    "name": "原站事件列表快照",
+    "group": "原站业务快照",
+    "source": "OriginalEventList",
+    "fields": [
+      {
+        "key": "originalId",
+        "label": "原站事件编号",
+        "type": "text",
+        "required": false,
+        "maxLength": 100
+      },
+      {
+        "key": "raw",
+        "label": "原站原始记录",
+        "type": "json",
+        "required": false,
+        "maxLength": 100000
+      },
+      {
+        "key": "sourceUrl",
+        "label": "原站接口地址",
+        "type": "text",
+        "required": false,
+        "maxLength": 500
+      },
+      {
+        "key": "capturedAt",
+        "label": "采集时间",
+        "type": "text",
+        "required": false,
+        "maxLength": 100
+      }
+    ]
+  }
+]

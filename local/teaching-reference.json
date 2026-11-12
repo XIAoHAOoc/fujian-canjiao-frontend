@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "source": {
+    "title": "原站教学课程职责与组别目录",
+    "retrievedAt": "2026-11-06T09:06:41.381Z",
+    "dutiesUrl": "https://dev.scet.com.cn/project/fjcj/japi/fuJianCanJiao/d-admin/course/findDutyList",
+    "groupsUrl": "https://dev.scet.com.cn/project/fjcj/japi/fuJianCanJiao/d-admin/course/findGroupList"
+  },
+  "duties": [
+    {
+      "id": 1,
+      "name": "抢险灭火",
+      "description": "负责现场消防抢险、灭火等工作",
+      "level": 2
+    },
+    {
+      "id": 2,
+      "name": "污染处置",
+      "description": "负责事故现场的污染处置工作",
+      "level": 2
+    },
+    {
+      "id": 3,
+      "name": "警戒疏散",
+      "description": "负责事故现场安全警戒、维护周边治安秩序、人员疏散等工作",
+      "level": 2
+    },
+    {
+      "id": 4,
+      "name": "医疗救援",
+      "description": "协调就近120救援单位，负责现场人员救治等工作",
+      "level": 2
+    },
+    {
+      "id": 5,
+      "name": "应急监测",
+      "description": "负责现场气象条件、大气、水体监测工作",
+      "level": 2
+    },
+    {
+      "id": 6,
+      "name": "物资保障",
+      "description": "组织做好环境应急救援物资、储备调拨和紧急配送等工作",
+      "level": 2
+    },
+    {
+      "id": 7,
+      "name": "新闻宣传",
+      "description": "负责事故舆情引导及组织新闻发布会",
+      "level": 2
+    },
+    {
+      "id": 8,
+      "name": "专家指导",
+      "description": "指导现场应急处置工作",
+      "level": 1
+    },
+    {
+      "id": 9,
+      "name": "污染控制",
+      "description": "禁止或限制受污染食品或饮用水等流入市场",
+      "level": 2
+    },
+    {
+      "id": 10,
+      "name": "信息保障",
+      "description": "保证各应急救援队伍之间的信息畅通；负责与政府、周边/援助单位的联系",
+      "level": 2
+    }
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "name": "综合协调组",
+      "special": false
+    },
+    {
+      "id": 2,
+      "name": "污染处置组",
+      "special": false
+    },
+    {
+      "id": 3,
+      "name": "信息通讯组",
+      "special": false
+    },
+    {
+      "id": 4,
+      "name": "应急监测组",
+      "special": false
+    },
+    {
+      "id": 5,
+      "name": "医疗救援组",
+      "special": false
+    },
+    {
+      "id": 6,
+      "name": "新闻宣传组",
+      "special": false
+    },
+    {
+      "id": 7,
+      "name": "治安稳定组",
+      "special": false
+    },
+    {
+      "id": 8,
+      "name": "应急保障组",
+      "special": false
+    },
+    {
+      "id": 9,
+      "name": "专家组",
+      "special": true
+    }
+  ]
+}

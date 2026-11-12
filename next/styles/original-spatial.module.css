@@ -1,0 +1,15 @@
+.viewport { position:relative; height:100%; min-height:600px; width:100%; background:#103c46; }
+.map { position:absolute; inset:0; }
+.tools,.layers { position:absolute; right:24px; width:220px; padding:16px; color:#e6fbff; background:rgba(20,36,51,.7); backdrop-filter:blur(6px); border-top:2px solid #00d4ff; }
+.tools { right:260px; bottom:100px; display:flex; flex-direction:column; gap:10px; }
+.layers { top:64px; }
+.layers :global(.ant-checkbox-group) { display:flex; flex-direction:column; gap:10px; margin-bottom:16px; }
+.tools h3,.layers h3 { margin:0 0 10px; font-size:16px; border-bottom:1px solid #6f838a; padding-bottom:10px; }
+.shortcuts { position:absolute; bottom:200px; left:50%; transform:translateX(-50%); }
+.shortcuts button { min-width:120px; background:#12a2bccc!important; color:#f5fdff; border-color:#15b6d6; }
+.status { position:absolute; bottom:0; left:0; padding:4px 12px; font-size:12px; background:#12343ddd; color:#bddee7; }
+.diffusionControls{position:absolute;right:1rem;bottom:1rem;display:flex;flex-wrap:wrap;gap:.5rem;z-index:4;max-width:calc(100% - 2rem)}
+.diffusionControls :global(.ant-btn){background:#123b49e8!important;color:#e8fcff!important;border-color:#56a3b2!important}
+.error { position:absolute; top:50px; left:20px; max-width:600px; }
+.offline { overflow:auto; height:100%; padding:70px 20px 20px; background:#10343e; }
+@media(max-width:900px) { .viewport{min-height:640px}.tools,.layers{right:12px;width:170px;padding:10px}.tools{right:194px;bottom:80px}.layers{top:64px}.shortcuts{bottom:35px}.shortcuts button{min-width:80px;padding:4px 8px}.status{font-size:10px} }

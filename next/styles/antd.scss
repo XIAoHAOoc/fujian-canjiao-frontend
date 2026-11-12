@@ -1,0 +1,36 @@
+.ant-form {
+  .ant-form-item {
+    .ant-form-item-label {
+      > label {
+        width: 100% !important;
+        font-size: 16px !important;
+      }
+    }
+  }
+}
+
+.ant-btn-primary {
+  background-color: #1677ff;
+}
+
+.ant-modal {
+  .ant-modal-content {
+    .ant-modal-footer {
+      display: flex;
+    }
+
+    .ant-modal-confirm-btns {
+      display: flex;
+      justify-content: flex-end;
+    }
+  }
+}
+
+.ant-btn {
+  /* tailwind的svg vertical-align为middle，影响到了antd的按钮svgicon布局 */
+  & svg {
+    vertical-align: initial !important;
+  }
+}
+
+

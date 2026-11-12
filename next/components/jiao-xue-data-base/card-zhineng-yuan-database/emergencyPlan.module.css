@@ -1,0 +1,85 @@
+.content {
+  font-family: PingFangSC-Regular, PingFang SC;
+
+  color: #fafdff;
+}
+.title {
+  font-size: 18px;
+  font-weight: normal;
+  line-height: 25px;
+  margin-left: 20px;
+}
+
+.img {
+  margin: 10px 0px;
+  height: 620px;
+  overflow-y: auto;
+  &::-webkit-scrollbar {
+    height: 10px;
+    width: 10px;
+  }
+  &::-webkit-scrollbar-thumb {
+    border-radius: 5px;
+    -webkit-box-shadow: inset 0 0 5px rgba(124, 184, 181, 0.2);
+    background: rgba(8, 160, 248, 0.85);
+  }
+  &::-webkit-scrollbar-track {
+    -webkit-box-shadow: none;
+    border-radius: 5px;
+    background: rgba(7, 155, 168, 0.253);
+  }
+  & :global .slick-slide div img {
+    height: 600px !important;
+    width: 860px !important;
+  }
+  & .slick-prev:before {
+    border-right-color: #f00;
+    left: -21px;
+  }
+  & .slick-dots-bottom {
+    bottom: 0px;
+    top: 5px;
+  }
+  & .slick-prev:after,
+  & .slick-prev:before {
+    border: 10px solid transparent;
+    border-right: 10px solid #fff;
+    width: 0;
+    height: 0;
+    position: absolute;
+    top: 0;
+    right: 20px;
+    content: ' ';
+  }
+  & .slick-prev {
+    position: relative;
+  }
+  & .slick-next {
+    position: relative;
+  }
+  & .slick-next:after,
+  & .slick-next:before {
+    border: 10px solid transparent;
+    border-left: 10px solid #fff;
+    width: 0;
+    height: 0;
+    position: absolute;
+    top: 0;
+    right: -20px;
+    content: ' ';
+  }
+  & .slick-next:before {
+    border-left-color: #f00;
+    right: -21px;
+  }
+}
+
+.titleStyle {
+  border-left: 3px solid #3399ff;
+  font-size: 18px;
+  padding-left: 6px;
+  font-family: Alibaba-PuHuiTi-M, Alibaba-PuHuiTi;
+  font-weight: normal;
+  color: #f5fdff;
+  line-height: 24px;
+}

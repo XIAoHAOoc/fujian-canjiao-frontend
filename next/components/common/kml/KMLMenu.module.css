@@ -1,0 +1,306 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: rgba(20, 36, 51, 0.6);
+  border: 1px solid;
+  border-image: linear-gradient(180deg, rgba(27, 217, 255, 1), rgba(51, 153, 255, 0.1)) 1 1;
+  z-index: 1000;
+  pointer-events: auto;
+  & :global {
+    & .ant-page-header .ant-page-header-back-button {
+      color: rgb(0, 212, 255);
+    }
+    & .ant-checkbox-wrapper {
+      color: rgb(0, 212, 255);
+    }
+    & .ant-input {
+      border: 1px solid rgb(0, 212, 255);
+      background: transparent;
+      color: rgb(0, 212, 255);
+      &::placeholder {
+        color: #f5fdff !important;
+      }
+    }
+    & .ant-input:hover {
+      border-color: rgb(0, 212, 255);
+    }
+    & .ant-select-arrow {
+      color: rgb(0, 212, 255);
+    }
+    & .ant-select-selector {
+      border: 1px solid rgb(0, 212, 255) !important;
+      background: transparent !important;
+      color: rgb(0, 212, 255);
+    }
+    & .ant-select-selector:hover {
+      border: 1px solid rgb(0, 212, 255) !important;
+    }
+    & .ant-select-open .ant-select-selection-item {
+      color: rgb(0, 212, 255);
+    }
+    & .ant-tree {
+      border: 1px solid rgb(0, 212, 255) !important;
+      background: transparent !important;
+      color: rgb(0, 212, 255);
+    }
+    & .ant-space-item {
+      display: flex !important;
+    }
+  }
+}
+
+.tree-wrap {
+  height: 100%;
+  overflow: auto;
+  margin-bottom: 80px;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 0 20px;
+}
+
+.bindType {
+  top: 0px !important;
+  left: -240px !important;
+  & :global {
+    & .ant-modal .ant-modal-content {
+      background: rgba(20, 36, 51, 0.6);
+      border: 1px solid;
+      border-image: linear-gradient(180deg, rgba(27, 217, 255, 1), rgba(51, 153, 255, 0.1)) 1 1;
+    }
+
+    & .ant-modal .ant-modal-header {
+      background: transparent;
+    }
+
+    & .ant-modal .ant-modal-title {
+      color: rgb(0, 212, 255);
+    }
+
+    & .ant-modal .ant-modal-close {
+      color: red;
+    }
+    & .ant-page-header .ant-page-header-back-button {
+      color: rgb(0, 212, 255);
+    }
+    & .ant-checkbox-wrapper {
+      color: rgb(0, 212, 255);
+    }
+
+    & .ant-select-selection-placeholder {
+      color: #f5fdff !important;
+    }
+
+    & .ant-modal .ant-modal-body {
+      color: #f5fdff !important;
+    }
+
+    & .ant-input {
+      border: 1px solid rgb(0, 212, 255);
+      background: transparent;
+      color: rgb(0, 212, 255);
+      &::placeholder {
+        color: #f5fdff !important;
+      }
+    }
+    & .ant-input:hover {
+      border-color: rgb(0, 212, 255);
+    }
+    & .ant-select-arrow {
+      color: rgb(0, 212, 255);
+    }
+    & .ant-select-selector {
+      border: 1px solid rgb(0, 212, 255) !important;
+      background: transparent !important;
+      color: rgb(0, 212, 255);
+    }
+    & .ant-select-selector:hover {
+      border: 1px solid rgb(0, 212, 255) !important;
+    }
+    & .ant-select-open .ant-select-selection-item {
+      color: rgb(0, 212, 255);
+    }
+    & .ant-tree {
+      border: 1px solid rgb(0, 212, 255) !important;
+      background: transparent !important;
+      color: rgb(0, 212, 255);
+    }
+    & .ant-space-item {
+      display: flex !important;
+    }
+    & .ant-btn-default {
+      border-radius: 4px;
+      font-size: 14px;
+      font-family: AlibabaPuHuiTiR;
+      background: transparent;
+      border: 1px solid #15b6d6;
+      color: rgb(0, 212, 255);
+    }
+    & .ant-btn-default:hover {
+      border: 1px solid #15b6d6;
+      color: rgb(0, 212, 255);
+    }
+    & .ant-btn-primary {
+      color: #f5fdff;
+      background: #15b6d6;
+      border-radius: 4px;
+      font-size: 14px;
+      font-family: AlibabaPuHuiTiR;
+    }
+    & .ant-btn-primary:not(:disabled):hover {
+      color: #f5fdff;
+      background: #15b6d6;
+    }
+  }
+}
+
+.eventInfo {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  margin-top: 15px;
+  margin-left: -10px;
+  & .info {
+    width: 100%;
+    display: flex;
+    color: rgb(0, 212, 255);
+    & .word {
+      width: 25%;
+      display: flex;
+      justify-content: flex-end;
+      color: rgb(0, 212, 255);
+    }
+    & .addBtn {
+      margin-left: 24px;
+    }
+  }
+
+  & :global {
+    & .ant-tabs-card.ant-tabs-top > .ant-tabs-nav .ant-tabs-tab + .ant-tabs-tab {
+      background: rgba(21, 182, 214, 0.2);
+      color: rgb(0, 212, 255);
+      border: 1px solid rgba(21, 182, 214, 0.2);
+    }
+    & .ant-tabs-card > .ant-tabs-nav .ant-tabs-tab {
+      background: rgba(21, 182, 214, 0.2);
+      color: rgb(0, 212, 255);
+      border: 1px solid rgba(21, 182, 214, 0.2);
+    }
+    & .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+      color: #16fffb;
+    }
+    & .ant-tabs-card.ant-tabs-top > .ant-tabs-nav .ant-tabs-tab-active {
+      border-bottom-color: rgba(21, 182, 214, 0.2);
+    }
+    & .ant-tabs-top > .ant-tabs-nav::before {
+      border-bottom-color: rgba(21, 182, 214, 0.2);
+    }
+    & .ant-tabs-tab-active {
+      color: rgb(0, 212, 255) !important;
+      background: rgb(69 209 238 / 50%) !important;
+      border: 1px solid rgba(21, 182, 214, 0.2) !important;
+    }
+    & .ant-select-single.ant-select-open .ant-select-selection-item {
+      color: rgb(0, 212, 255);
+    }
+    & .ant-tabs-tab:hover {
+      color: #16fffb !important;
+    }
+    & .ant-select-selector {
+      color: rgb(0, 212, 255);
+      background: transparent;
+      border: 1px solid rgb(0, 212, 255);
+    }
+    & .ant-select:not(.ant-select-customize-input) .ant-select-selector {
+      color: rgb(0, 212, 255);
+      background: transparent;
+      border: 1px solid rgb(0, 212, 255);
+    }
+    & .ant-select-selector:hover {
+      color: rgb(0, 212, 255);
+      border: 1px solid rgb(0, 212, 255);
+    }
+    & .ant-select .ant-select-arrow {
+      color: rgb(0, 212, 255);
+    }
+    & .ant-btn-default {
+      color: rgb(0, 212, 255) !important;
+      background: transparent !important;
+      border: 1px solid rgb(0, 212, 255) !important;
+    }
+    & .ant-btn-default:hover {
+      color: rgb(0, 212, 255);
+      background: transparent;
+      border: 1px solid rgb(0, 212, 255);
+    }
+    & .ant-input {
+      color: rgb(0, 212, 255);
+      background: transparent;
+      border: 1px solid rgb(0, 212, 255);
+      &::placeholder {
+        color: rgb(0, 212, 255);
+      }
+    }
+    & .ant-input:hover {
+      color: rgb(0, 212, 255);
+      background: transparent;
+      border: 1px solid rgb(0, 212, 255);
+    }
+    & .ant-input-affix-wrapper {
+      color: rgb(0, 212, 255);
+      background: transparent;
+      border: 1px solid rgb(0, 212, 255);
+    }
+    & .ant-table-wrapper .ant-table {
+      color: rgb(0, 212, 255);
+      line-height: 0.8;
+      background: transparent;
+      border-bottom: 1px solid rgb(0, 212, 255);
+    }
+    & .ant-table-wrapper .ant-table-thead > tr > th {
+      color: rgb(0, 212, 255);
+      background: transparent;
+      border: 1px solid rgb(0, 212, 255);
+    }
+    &
+      .ant-table-wrapper
+      .ant-table-thead
+      > tr
+      > th:not(:last-child):not(.ant-table-selection-column):not(.ant-table-row-expand-icon-cell):not([colspan])::before {
+      background-color: transparent;
+    }
+    & .ant-table-wrapper .ant-table-tbody > tr > td {
+      border: 1px solid rgb(0, 212, 255);
+    }
+    & .ant-table-row:hover > td {
+      background: transparent !important;
+    }
+  }
+}
+
+.btn {
+  width: 100%;
+  height: 40px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.titleStyle {
+  border-left: 3px solid rgb(10 198 247);
+  font-size: 18px;
+  padding-left: 6px;
+  font-family: Alibaba-PuHuiTi-M, Alibaba-PuHuiTi;
+  font-weight: normal;
+  color: #f5fdff;
+  line-height: 24px;
+  width: 100%;
+  margin: 20px;
+}

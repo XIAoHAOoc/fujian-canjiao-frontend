@@ -1,0 +1,15 @@
+const assert=require('assert/strict'),fs=require('fs'),vm=require('vm'),ts=require('typescript');
+const compiled=ts.transpileModule(fs.readFileSync('next/components/local-operations/disposal-protection-data.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
+const context={exports:{}};vm.runInNewContext(compiled,context);const {appendProtection,protectionEquipment}=context.exports;
+const old=[{name:'旧草稿自定义面罩',usage:'教师已有说明与出处',person:'原使用人',extra:'历史内容'}],before=JSON.stringify(old);
+const added=appendProtection(old,['头盔',' 头盔 ','防护手套','旧草稿自定义面罩','  自定义装备  ','']);
+assert.equal(added.length,4);assert.deepEqual(added[0],old[0]);assert.equal(JSON.stringify(old),before);
+assert.equal(added[1].name,'头盔');assert.equal(added[2].name,'防护手套');assert.equal(added[3].name,'自定义装备');
+assert.ok(added.slice(1).every(row=>row.usage===''&&row.person===''));
+assert.throws(()=>appendProtection(old,['旧草稿自定义面罩']),/尚未加入/);
+assert.throws(()=>appendProtection(old,['测'.repeat(1001)]),/1000/);
+assert.throws(()=>appendProtection(old,['头盔'],1),/最多/);
+assert.equal(protectionEquipment.length,5);
+const original=fs.readFileSync('next/components/ying-ji-zhan-kai/chu-zhi/ge-ren-fang-hu.tsx','utf8');
+for(const name of protectionEquipment)assert.ok(original.includes(`value: '${name}'`));
+console.log('PASS 防护原版五项候选、去重与手填、旧稿保留、行数和名称边界，不生成未经核实的使用说明');

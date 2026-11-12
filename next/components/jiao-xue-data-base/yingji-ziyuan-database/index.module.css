@@ -1,0 +1,72 @@
+.container {
+  /* width: 100%; */
+  height: 100%;
+  background: #e6f0f2;
+  padding: 24px;
+  pointer-events: auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+
+  & .tab-button {
+    width: 100%;
+    height: 80px;
+    display: flex;
+    background: #fafeff;
+    box-shadow: 0px 2px 8px 0px rgba(147, 152, 153, 0.1);
+    border-radius: 12px;
+    margin-bottom: 24px;
+  }
+
+  & .table {
+    flex: 1;
+    height: auto;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: #fafeff;
+    box-shadow: 0px 2px 8px 0px rgba(147, 152, 153, 0.1);
+    border-radius: 12px;
+    & .radio-tab {
+      width: 100%;
+      display: flex;
+      padding: 20px;
+      justify-content: center;
+      & :global {
+        & .ant-radio-button-wrapper-checked {
+          border: 1px solid #15b6d6;
+          color: #15b6d6;
+        }
+        & .ant-radio-button-wrapper:hover {
+          color: #15b6d6;
+        }
+        & .ant-radio-button-wrapper-checked:hover::before {
+          background-color: #15b6d6 !important;
+        }
+        & .ant-radio-button-wrapper-checked::before {
+          background-color: #15b6d6 !important;
+        }
+      }
+    }
+    & .second-tab {
+      width: 100%; 
+      margin-left: 10px;
+      & :global {
+        & .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+          color: #15b6d6;
+        }
+        & .ant-tabs .ant-tabs-tab:hover {
+          color: #15b6d6;
+        }
+      }
+    }
+    & .table-title {
+      padding: 0px 0px 0px 24px;
+      font-size: 16px;
+      font-family: AlibabaPuHuiTiM;
+      color: #313333;
+      line-height: 22px;
+      font-weight: bold;
+    }
+  }
+}

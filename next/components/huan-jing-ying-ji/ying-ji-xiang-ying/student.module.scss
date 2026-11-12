@@ -1,0 +1,59 @@
+.tiptext {
+  @apply text-white text-lg mb-2 max-w-3xl;
+}
+.scene-scene-item-btn {
+  width: 160px;
+  height: 56px;
+  background: url('../../../public/jiao-xue/scene-btn.png') no-repeat center center / 100% 100%;
+  font-size: 16px;
+  font-family: AlibabaPuHuiTiR;
+  color: #e6fbff;
+  line-height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scene-scene-item-btn:hover {
+  width: 160px;
+  height: 56px;
+  background: url('../../../public/jiao-xue/scene-btn-active.png') no-repeat center center / 100%
+    100%;
+  font-size: 16px;
+  font-family: AlibabaPuHuiTiR;
+  color: #00d4ff;
+  line-height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scene-scene-item-btn-active {
+  width: 160px;
+  height: 56px;
+  background: url('../../../public/jiao-xue/scene-btn-active.png') no-repeat center center / 100%
+    100%;
+  font-size: 16px;
+  font-family: AlibabaPuHuiTiR;
+  color: #00d4ff;
+  line-height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.options {
+  &:hover {
+    color: var(--theme-primary-color);
+    border-color: var(--theme-primary-color);
+    background-color: transparent;
+  }
+}
+.options-active {
+  background-color: var(--theme-primary-color);
+}
+
+.card {
+  @apply w-auto min-w-[25rem] max-w-[70rem];
+  max-height: calc(100% - 1.25rem);
+}

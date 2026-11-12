@@ -1,0 +1,16 @@
+.btn {
+  @apply text-[#E1E5E6] #{!important};
+}
+.active-btn {
+  @apply text-[#E6FBFF] #{!important};
+}
+.control-bg {
+  background: rgba(10, 38, 51, 0.2);
+  backdrop-filter: blur(2px);
+}
+.biaojidian-wrap {
+  @apply w-[440px];
+}
+.bg-gf {
+  @apply absolute -left-[1px] top-[170px];
+}

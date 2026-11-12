@@ -1,0 +1,7 @@
+import { ExecutionContext } from '@nestjs/common';
+import { createParamDecorator } from '@nestjs/common/decorators/http';
+
+export const User = createParamDecorator((data: unknown, ctx: ExecutionContext) => {
+  const request = ctx.switchToHttp().getRequest();
+  return request.user;
+});

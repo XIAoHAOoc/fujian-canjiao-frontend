@@ -1,0 +1,10 @@
+{
+ "sourceType":"buoyant","release":"ongoing","output":"point",
+ "knownMolecularWeight":true,"molecularWeight":28,"rateKgMinute":1,
+ "stackHeight":30,"stackTemperature":100,"volumeFlowMinute":60,
+ "lat":42,"lon":-72,"utcOffset":-5,"elevation":40,"windHeight":4,"roughness":10,
+ "temperature":25,"wind":2,"windFrom":270,"cloud":0,"cloudCategory":1,"inversion":0,
+ "averageMinutes":1,"elapsedMinutes":10,"receptorX":500,"receptorY":0,"receptorZ":0,
+ "snow":false,"wet":false,"localTime":"2026-11-07T12:00",
+ "basis":"虚构烟囱课堂算例，分子量28g/mol、流量60m³/min、源强1kg/min。只用于原DOS浮力烟羽复核，所有参数须另行核定。"
+}

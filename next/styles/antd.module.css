@@ -1,0 +1,809 @@
+.antd {
+  & :global {
+    & .ant-breadcrumb {
+      background: #fafeff;
+      box-shadow: 0px 2px 8px 0px rgba(147, 152, 153, 0.1);
+      font-size: 16px;
+      font-family: AlibabaPuHuiTiR;
+      color: #939899;
+      line-height: 20px;
+    }
+    & .ant-breadcrumb .ant-breadcrumb-separator {
+      color: #939899;
+    }
+    & .ant-btn-primary {
+      background: #15b6d6;
+    }
+   
+  }
+
+  & .result {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    margin: auto;
+    width: 600px;
+    height: 330px;
+    background: #fff;
+    padding: 16px;
+  }
+}
+
+.antd-stylize {
+  & :global {
+    & .ant-input-affix-wrapper {
+      background: rgba(2, 22, 26, 0.2);
+      border-radius: 1px;
+      border: 1px solid rgba(230, 251, 255, 0.3);
+      backdrop-filter: blur(6px);
+      font-size: 16px;
+      font-family: AlibabaPuHuiTiR;
+      color: #c4cbcc;
+      line-height: 20px;
+      & .ant-input {
+        background: transparent;
+        color: #c4cbcc;
+        padding-left: 10px;
+      }
+      & ::-webkit-input-placeholder {
+        font-size: 16px;
+        font-family: AlibabaPuHuiTiR;
+        color: #c4cbcc;
+        line-height: 20px;
+      }
+    }
+    & .ant-breadcrumb {
+      background: linear-gradient(90deg, rgba(5, 36, 51, 0.6) 0%, rgba(8, 54, 77, 0) 100%);
+      backdrop-filter: blur(2px);
+      font-size: 16px;
+      font-family: AlibabaPuHuiTiR;
+      color: #e1e5e6;
+      line-height: 20px;
+      & .ant-breadcrumb-separator {
+        color: #e1e5e6;
+      }
+      & li:nth-last-child(1) {
+        color: #15b6d6;
+      }
+    }
+    & .ant-descriptions {
+      & .ant-descriptions-item {
+        padding-bottom: 8px;
+        font-size: 16px;
+      }
+      & .ant-descriptions-item-label {
+        color: #e6fbff;
+        justify-content: flex-end;
+        min-width: 74px;
+        line-height: 24px;
+        font-size: 16px;
+      }
+      & .ant-descriptions-item-content {
+        color: #f5fdff;
+      }
+      & .ant-descriptions-view{
+        & .ant-descriptions-row{
+          & .ant-descriptions-item-label{
+            min-width: 150px;
+          }
+        }
+      }  
+    }
+ 
+
+
+
+    & .ant-descriptions-bordered {      
+      & .ant-descriptions-item-label {
+        background: rgba(122, 190, 204, 0.3);
+        border: 0px solid rgba(230, 251, 255, 0.3);        
+      }
+      & .ant-descriptions-item-content {
+        background-color: rgba(0, 0, 0, 0.1);
+        border: 0px solid rgba(230, 251, 255, 0.3);
+        & .ant-descriptions-view {
+          border: none;
+        }
+        & .ant-descriptions-item-label {         
+          border: none;
+        }
+        & .ant-descriptions-item-content {
+          border: none;
+        }
+      }
+      & .ant-input {
+        border: none;
+        font-size: 16px;
+        background-color: transparent;        
+      }
+    }
+    & .ant-descriptions .ant-descriptions-title {
+      color: #f5fdff;
+      margin-top: 16px;
+    }
+    & label {
+      font-size: 16px;
+    }
+
+    & .ant-btn {
+      height: 32px;
+      color: #fff;
+      transition: all 0.2s;
+    }
+    & .ant-btn-default {
+      background: rgba(2, 22, 26, 0.1);
+      border-radius: 2px;
+      border: 1px solid #7a9499;
+      outline: none;
+    }
+    & .ant-btn-default:not(:disabled):hover {
+      background: rgba(2, 22, 26, 0.1);
+      color: #fff;
+    }
+    & .ant-btn-primary {
+      background: linear-gradient(
+        180deg,
+        rgba(51, 187, 255, 0.1) 0%,
+        rgba(27, 217, 255, 0.6) 100%
+      ) !important;
+      border-radius: 2px;
+      border: 1px solid;
+      border-image: linear-gradient(
+          360deg,
+          rgba(0, 217, 255, 1),
+          rgba(179, 243, 255, 0.5),
+          rgba(128, 212, 255, 0.2),
+          rgba(46, 76, 96, 0.8)
+        )
+        1 1;
+      outline: none;
+    }
+    & .ant-btn-primary:not(:disabled):hover {
+      background: linear-gradient(180deg, rgba(51, 187, 255, 0.1) 0%, rgba(27, 217, 255, 0.6) 100%);
+    }
+    & .ant-btn-dangerous {
+      background: linear-gradient(
+        180deg,
+        rgba(255, 191, 179, 0.1) 0%,
+        rgba(255, 63, 24, 0.6) 100%
+      ) !important;
+      border-radius: 2px;
+      border: 1px solid;
+      border-image: linear-gradient(
+          360deg,
+          rgba(230, 61, 46, 1),
+          rgba(255, 191, 179, 0.5),
+          rgba(255, 149, 128, 0.2),
+          rgba(46, 76, 96, 0.8)
+        )
+        1 1;
+    }
+    & .ant-btn-dangerous:not(:disabled):hover {
+      background: linear-gradient(180deg, rgba(255, 191, 179, 0.1) 0%, rgba(255, 63, 24, 0.6) 100%);
+    }
+
+    & .ant-menu-horizontal {
+      background-color: transparent;
+    }
+
+    & .ant-menu-light.ant-menu-horizontal {
+      color: #e6fbff;
+    }
+    & .ant-menu-light.ant-menu-horizontal > .ant-menu-item-selected,
+    & .ant-menu-light > .ant-menu.ant-menu-horizontal > .ant-menu-item-selected,
+    & .ant-menu-light.ant-menu-horizontal > .ant-menu-submenu-selected,
+    & .ant-menu-light > .ant-menu.ant-menu-horizontal > .ant-menu-submenu-selected {
+      color: #00d4ff;
+      padding-right: 16px !important;
+    }
+    & .ant-menu-light.ant-menu-horizontal > .ant-menu-item-selected::after,
+    & .ant-menu-light > .ant-menu.ant-menu-horizontal > .ant-menu-item-selected::after,
+    & .ant-menu-light.ant-menu-horizontal > .ant-menu-submenu-selected::after,
+    & .ant-menu-light > .ant-menu.ant-menu-horizontal > .ant-menu-submenu-selected::after {
+      border-bottom-color: #00d4ff;
+    }
+    &
+      .ant-menu-light
+      .ant-menu-item:hover:not(.ant-menu-item-selected):not(.ant-menu-submenu-selected),
+    &
+      .ant-menu-light
+      > .ant-menu
+      .ant-menu-item:hover:not(.ant-menu-item-selected):not(.ant-menu-submenu-selected),
+    &
+      .ant-menu-light
+      .ant-menu-submenu-title:hover:not(.ant-menu-item-selected):not(.ant-menu-submenu-selected),
+    &
+      .ant-menu-light
+      > .ant-menu
+      .ant-menu-submenu-title:hover:not(.ant-menu-item-selected):not(.ant-menu-submenu-selected) {
+      color: #00d4ff;
+    }
+    & .ant-menu-light.ant-menu-horizontal > .ant-menu-item:hover::after,
+    & .ant-menu-light > .ant-menu.ant-menu-horizontal > .ant-menu-item:hover::after,
+    & .ant-menu-light.ant-menu-horizontal > .ant-menu-submenu:hover::after,
+    & .ant-menu-light > .ant-menu.ant-menu-horizontal > .ant-menu-submenu:hover::after,
+    & .ant-menu-light.ant-menu-horizontal > .ant-menu-item-active::after,
+    & .ant-menu-light > .ant-menu.ant-menu-horizontal > .ant-menu-item-active::after,
+    & .ant-menu-light.ant-menu-horizontal > .ant-menu-submenu-active::after,
+    & .ant-menu-light > .ant-menu.ant-menu-horizontal > .ant-menu-submenu-active::after,
+    & .ant-menu-light.ant-menu-horizontal > .ant-menu-item-open::after,
+    & .ant-menu-light > .ant-menu.ant-menu-horizontal > .ant-menu-item-open::after,
+    & .ant-menu-light.ant-menu-horizontal > .ant-menu-submenu-open::after,
+    & .ant-menu-light > .ant-menu.ant-menu-horizontal > .ant-menu-submenu-open::after {
+      border-bottom-color: #00d4ff;
+    }
+    & .ant-radio-wrapper {
+      color: #e6fbff;
+    }
+    & .ant-radio-wrapper-checked {
+      color: #00d4ff;
+    }
+    & .ant-radio-wrapper .ant-radio-checked .ant-radio-inner {
+      border-color: #00d4ff;
+      background-color: transparent;
+    }
+    & .ant-radio-wrapper .ant-radio-inner {
+      background: transparent;
+    }
+    & .ant-radio-wrapper:hover .ant-radio-wrapper,
+    & .ant-radio-wrapper:hover .ant-radio-inner {
+      border-color: #00d4ff;
+    }
+    & .ant-radio-wrapper .ant-radio-inner::after {
+      background-color: #00d4ff;
+      width: 20px;
+      height: 20px;
+      margin-block-start: -10px;
+      margin-inline-start: -10px;
+    }
+    & .ant-result .ant-result-title {
+      color: #e6fbff;
+    }
+    & .ant-result .ant-result-subtitle {
+      color: #e6fbff;
+    }
+    & .ant-checkbox-wrapper {
+      color: #e6fbff;
+      margin-bottom: 0px !important;
+    }
+    & .ant-checkbox-inner {
+      border-color: #00d4ff;
+    }
+    & .ant-checkbox .ant-checkbox-inner {
+      background-color: transparent;
+    }
+    & .ant-checkbox-checked .ant-checkbox-inner {
+      background-color: #00d4ff;
+    }
+    & .ant-checkbox-indeterminate .ant-checkbox-inner:after {
+      background-color: #00d4ff;
+    }
+    &
+      .ant-checkbox-wrapper:not(.ant-checkbox-wrapper-disabled):hover
+      .ant-checkbox-checked:not(.ant-checkbox-disabled)
+      .ant-checkbox-inner {
+      background-color: #00d4ff;
+    }
+    & .ant-form-item .ant-form-item-label > label {
+      color: #e6fbff;      
+    }
+    & .ant-select {
+      color: #e6fbff;
+    }
+    & .ant-select:not(.ant-select-customize-input) .ant-select-selector {
+      background: rgba(2, 22, 26, 0.2);
+      border-radius: 4px;
+      border: 1px solid rgba(230, 251, 255, 0.3);
+    }
+    & .ant-select-single .ant-select-selector {
+      color: #e6fbff;
+    }
+    & .ant-select-selection-placeholder {
+      color: #e6fbff;
+    }
+    & .ant-select-arrow {
+      color: #e6fbff;
+    }
+    & .ant-input {
+      background: rgba(2, 22, 26, 0.2);
+      border-radius: 4px;
+      border: 1px solid rgba(230, 251, 255, 0.3);
+      color: #e6fbff;
+    }
+    & .ant-picker {
+      width: 100%;
+      background: rgba(2, 22, 26, 0.2);
+      border-radius: 4px;
+      border: 1px solid rgba(230, 251, 255, 0.3);
+      color: #e6fbff;
+    }
+    & .ant-picker-input > input {
+      color: #e6fbff;
+    }
+    & .ant-picker-input {
+      & ::-webkit-input-placeholder {
+        color: #c4cbcc !important;
+      }
+    }
+    & .ant-picker-suffix {
+      color: #e6fbff;
+    }
+    & .ant-select-multiple .ant-select-selection-item {
+      background-color: rgba(0, 213, 255, 0.2);
+    }
+    & .ant-select-multiple .ant-select-selection-item-remove {
+      color: #e6fbff;
+    }
+    & .ant-transfer {
+      & .ant-table {
+        background: transparent;
+      }
+      & .ant-table-wrapper .ant-table-thead > tr > th,
+      & .ant-table-wrapper .ant-table-thead > tr > td {
+        background: rgba(230, 251, 255, 0.1);
+        color: #e6fbff;
+        border: none;
+      }
+      & .ant-table-wrapper .ant-table-tbody > tr.ant-table-placeholder:hover > th,
+      & .ant-table-wrapper .ant-table-tbody > tr.ant-table-placeholder:hover > td,
+      & .ant-table-wrapper .ant-table-tbody > tr.ant-table-placeholder {
+        background: transparent;
+      }
+      & .ant-table-wrapper .ant-table-tbody > tr > th,
+      & .ant-table-wrapper .ant-table-tbody > tr > td {
+        border: none;
+        color: #e6fbff;
+      }
+      & .ant-table-wrapper .ant-table-tbody > tr.ant-table-row:hover > th,
+      & .ant-table-wrapper .ant-table-tbody > tr.ant-table-row:hover > td,
+      &
+        .ant-table-wrapper
+        .ant-table-tbody
+        > tr
+        > th.ant-table-cell-row-hover
+        > td.ant-table-cell-row-hover {
+        background: rgba(122, 190, 204, 0.2);
+      }
+      & .ant-table-wrapper .ant-table-tbody > tr.ant-table-row-selected > th,
+      & .ant-table-wrapper .ant-table-tbody > tr.ant-table-row-selected > td {
+        background: rgba(122, 190, 204, 0.2);
+      }
+      & .ant-pagination .ant-pagination-item-active {
+        border-color: #15b6d6;
+        background: transparent;
+      }
+      & .ant-pagination .ant-pagination-item-active a {
+        color: #00d4ff;
+      }
+      & .ant-pagination .ant-pagination-item a {
+        color: #e6fbff;
+      }
+      &
+        .ant-table-wrapper
+        .ant-table-thead
+        > tr
+        > th:not(:last-child):not(.ant-table-selection-column):not(.ant-table-row-expand-icon-cell):not([colspan])::before,
+      &
+        .ant-table-wrapper
+        .ant-table-thead
+        > tr
+        > td:not(:last-child):not(.ant-table-selection-column):not(.ant-table-row-expand-icon-cell):not([colspan])::before {
+        background-color: transparent;
+      }
+    }
+    & .ant-transfer .ant-transfer-list {
+      border: 1px solid rgba(230, 251, 255, 0.3);
+    }
+    & .ant-transfer .ant-transfer-list-header {
+      background: rgba(122, 190, 204, 0.3);
+      color: #e6fbff;
+    }
+    & .ant-transfer .ant-transfer-list-search .anticon-search {
+      color: #e6fbff;
+    }
+    & .ant-input-affix-wrapper .ant-input-clear-icon {
+      color: rgba(230, 251, 255, 0.4);
+    }
+    & .ant-transfer .ant-transfer-list-content-item-text {
+      color: #e6fbff;
+    }
+    & .ant-transfer .ant-transfer-list-content-item-checked {
+      background: linear-gradient(90deg, rgba(27, 217, 255, 0.3) 0%, rgba(27, 217, 255, 0) 100%);
+      border: 1px solid;
+      border-image: linear-gradient(270deg, rgba(230, 253, 255, 0), rgba(102, 229, 255, 0.5)) 1 1;
+    }
+    &
+      .ant-transfer
+      .ant-transfer-list-content-item:not(.ant-transfer-list-content-item-disabled).ant-transfer-list-content-item-checked:hover {
+      background: linear-gradient(90deg, rgba(27, 217, 255, 0.3) 0%, rgba(27, 217, 255, 0) 100%);
+      border: 1px solid;
+      border-image: linear-gradient(270deg, rgba(230, 253, 255, 0), rgba(102, 229, 255, 0.5)) 1 1;
+    }
+    & .ant-transfer .ant-transfer-list-body {
+      background: rgba(2, 22, 26, 0.2);
+    }
+    & .ant-empty-normal .ant-empty-description {
+      color: #e6fbff;
+    }
+    & .ant-input-affix-wrapper:not(.ant-input-affix-wrapper-disabled):hover {
+      border-color: #15b6d6;
+    }
+    & .ant-transfer .ant-transfer-list-pagination {
+      color: #e6fbff;
+    }
+    & .ant-pagination.ant-pagination-simple .ant-pagination-simple-pager input {
+      background-color: transparent;
+      border-color: #15b6d6;
+    }
+    & .ant-pagination.ant-pagination-mini .ant-pagination-prev .ant-pagination-item-link,
+    & .ant-pagination.ant-pagination-mini .ant-pagination-next .ant-pagination-item-link {
+      color: #e6fbff;
+    }
+    & .ant-upload-wrapper .ant-upload-list .ant-upload-list-item {
+      color: #e6fbff;
+    }
+    & .ant-upload-wrapper .ant-upload-list .ant-upload-list-item .ant-upload-icon .anticon {
+      color: #e6fbff;
+    }
+    &
+      .ant-upload-wrapper
+      .ant-upload-list
+      .ant-upload-list-item
+      .ant-upload-list-item-actions
+      .anticon {
+      color: #e6fbff;
+    }
+    & .ant-checkbox-wrapper {
+      margin-inline-start: 0px;
+      margin-right: 8px;
+      margin-bottom: 4px !important;
+    }
+    & .ant-input::placeholder {
+      color: rgba(255, 255, 255, 0.4) !important;
+    }
+    & .ant-form-item .ant-form-item-explain,
+    & .ant-form-item .ant-form-item-extra {
+      color: rgba(255, 255, 255, 0.4);
+      margin-top: 4px;
+      margin-left: 4px;
+    }
+    & .ant-table {
+      background: transparent;
+    }
+    & .ant-table-wrapper .ant-table-thead > tr > th,
+    & .ant-table-wrapper .ant-table-thead > tr > td {
+      background: rgba(230, 251, 255, 0.1);
+      color: #e6fbff;
+      border: none;
+    }
+    & .ant-table-wrapper .ant-table-tbody > tr.ant-table-placeholder:hover > th,
+    & .ant-table-wrapper .ant-table-tbody > tr.ant-table-placeholder:hover > td,
+    & .ant-table-wrapper .ant-table-tbody > tr.ant-table-placeholder {
+      background: transparent;
+    }
+    & .ant-table-wrapper .ant-table-tbody > tr > th,
+    & .ant-table-wrapper .ant-table-tbody > tr > td {
+      border: none;
+      color: #e6fbff;
+    }
+    & .ant-table-wrapper .ant-table-tbody > tr.ant-table-row:hover > th,
+    & .ant-table-wrapper .ant-table-tbody > tr.ant-table-row:hover > td,
+    &
+      .ant-table-wrapper
+      .ant-table-tbody
+      > tr
+      > th.ant-table-cell-row-hover
+      > td.ant-table-cell-row-hover {
+      background: rgba(122, 190, 204, 0.2);
+    }
+    & .ant-table-wrapper .ant-table-tbody > tr.ant-table-row-selected > th,
+    & .ant-table-wrapper .ant-table-tbody > tr.ant-table-row-selected > td {
+      background: rgba(122, 190, 204, 0.2);
+    }
+    & .ant-pagination .ant-pagination-item-active {
+      border-color: #15b6d6;
+      background: transparent;
+    }
+    & .ant-pagination .ant-pagination-item-active a {
+      color: #00d4ff;
+    }
+    & .ant-pagination .ant-pagination-item a {
+      color: #e6fbff;
+    }
+    &
+      .ant-table-wrapper
+      .ant-table-thead
+      > tr
+      > th:not(:last-child):not(.ant-table-selection-column):not(.ant-table-row-expand-icon-cell):not([colspan])::before,
+    &
+      .ant-table-wrapper
+      .ant-table-thead
+      > tr
+      > td:not(:last-child):not(.ant-table-selection-column):not(.ant-table-row-expand-icon-cell):not([colspan])::before {
+      background-color: transparent;
+    }
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-content
+      > table
+      > thead
+      > tr:not(:last-child)
+      > th,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-header
+      > table
+      > thead
+      > tr:not(:last-child)
+      > th,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-body
+      > table
+      > thead
+      > tr:not(:last-child)
+      > th,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-summary
+      > table
+      > thead
+      > tr:not(:last-child)
+      > th {
+      border: none;
+    }
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-content
+      > table
+      > thead
+      > tr
+      > th,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-header
+      > table
+      > thead
+      > tr
+      > th,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-body
+      > table
+      > thead
+      > tr
+      > th,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-summary
+      > table
+      > thead
+      > tr
+      > th,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-content
+      > table
+      > thead
+      > tr
+      > td,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-header
+      > table
+      > thead
+      > tr
+      > td,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-body
+      > table
+      > thead
+      > tr
+      > td,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-summary
+      > table
+      > thead
+      > tr
+      > td,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-content
+      > table
+      > tbody
+      > tr
+      > th,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-header
+      > table
+      > tbody
+      > tr
+      > th,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-body
+      > table
+      > tbody
+      > tr
+      > th,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-summary
+      > table
+      > tbody
+      > tr
+      > th,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-content
+      > table
+      > tbody
+      > tr
+      > td,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-header
+      > table
+      > tbody
+      > tr
+      > td,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-body
+      > table
+      > tbody
+      > tr
+      > td,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-summary
+      > table
+      > tbody
+      > tr
+      > td,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-content
+      > table
+      > tfoot
+      > tr
+      > th,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-header
+      > table
+      > tfoot
+      > tr
+      > th,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-body
+      > table
+      > tfoot
+      > tr
+      > th,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-summary
+      > table
+      > tfoot
+      > tr
+      > th,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-content
+      > table
+      > tfoot
+      > tr
+      > td,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-header
+      > table
+      > tfoot
+      > tr
+      > td,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-body
+      > table
+      > tfoot
+      > tr
+      > td,
+    &
+      .ant-table-wrapper
+      .ant-table.ant-table-bordered
+      > .ant-table-container
+      > .ant-table-summary
+      > table
+      > tfoot
+      > tr
+      > td {
+      border: none;
+    }
+    & .ant-table-wrapper .ant-table.ant-table-bordered > .ant-table-container {
+      border: none;
+    }
+
+
+ 
+    & .ant-transfer-customize-list .ant-table-wrapper .ant-table-pagination.ant-table-pagination{
+      margin:3px 0 4px;
+    }
+
+  }
+
+  & .result-stylize {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    margin: auto;
+    width: 600px;
+    height: 330px;
+    background: rgba(20, 41, 51, 0.6);
+    backdrop-filter: blur(6px);
+    padding: 16px;
+  }
+}
+

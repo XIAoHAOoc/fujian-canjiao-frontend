@@ -1,0 +1,8 @@
+.navlink {
+    @apply p-2 leading-normal border rounded-lg border-gray-300 text-gray-400 block;
+}
+.active {
+  @apply bg-[#0286a2] text-white ;
+   
+}
+

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="shortcut icon" href="" type="image/x-icon" />
+    <title>环境应急监测产教融合系统</title>
+    <!-- reset css -->
+    <link
+      href="https://cdn.bootcdn.net/ajax/libs/normalize/8.0.1/normalize.min.css"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://dev.scet.com.cn/project/fjcj/auth/built-in/fujian-canjiao/reset.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://dev.scet.com.cn/project/fjcj/auth/built-in/fujian-canjiao/login.css"
+    />
+
+    <!-- <link rel="stylesheet" href="./login.css" /> -->
+    <script>
+      window.redirectUrl = '<%= data.redirectUrl %>'
+    </script>
+  </head>
+
+  <body>
+    <div id="login_page">
+      <header class="header">
+        <h1>环境应急监测产教融合系统</h1>
+      </header>
+
+      <div class="container">
+        <div class="card-box">
+          <div class="form-title">用户登录</div>
+          <form>
+            <div class="form-item">
+              <span class="icon icon-user"></span>
+              <input type="text" name="username" placeholder="请输入用户名" id="username" />
+            </div>
+
+            <div class="form-item">
+              <span class="icon icon-password"></span>
+              <input type="password" name="password" placeholder="请输入密码" id="password" />
+              <span class="icon icon-look cursor" id="checkRead" title="点击查看或隐藏密码"></span>
+            </div>
+            <!-- <div class="form-item">
+              <input type="text" name="captcha" placeholder="请输入验证码" id="captcha" />
+              <div id="captcha-box" class="captcha-box" onclick="fetchCaptcha()"></div>
+            </div> -->
+
+            <button class="login-btn" type="button">登录</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="alert alert-danger hidden"></div>
+    </div>
+
+    <script src="https://dev.scet.com.cn/project/fjcj/auth/built-in/fujian-canjiao/login.js"></script>
+    <!-- <script src="./login.js"></script> -->
+  </body>
+</html>

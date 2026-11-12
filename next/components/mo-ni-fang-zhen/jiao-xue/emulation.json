@@ -1,0 +1,4861 @@
+{
+  "statusCode": 200,
+  "msg": "成功",
+  "data": {
+    "list": [
+      {
+        "eventId": 1,
+        "eventLink": "发现事故",
+        "eventAction": "事故状态",
+        "effectImage": "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/01/1-1/输油管处泄漏碳九油品.jpg",
+        "effectLocation": [
+          117.58327961,
+          23.73663077
+        ],
+        "actionValue": "2018年11月4日凌晨0时51分，D码头输油管出现油品泄漏。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "码头油品泄漏的危害",
+        "infoContent": "在码头上产生的油品泄漏事故，主要发生在油品的运输和装卸过程中，而一旦发生油品的泄漏，最容易产生火灾、爆炸，进而影响空气质量，甚至有的油品会挥发出一定的毒性，危害码头上工作人员人身安全。油品发生泄漏，还会对附近的海域产生污染，造成环境问题。"
+      },
+      {
+        "eventId": 1,
+        "eventLink": "发现事故",
+        "eventAction": "发现状态",
+        "effectImage": "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/01/1-1/输油管处泄漏碳九油品.jpg",
+        "effectLocation": [
+          117.58327961,
+          23.73663077
+        ],
+        "actionValue": "泄漏事故发生后20分钟，D码头作业人员在装船过程中发现工业用裂解碳九化学品泄漏；同时，事故海域有较浓的异味，附近有群众反馈闻到油气味。",
+        "actionImageA": [
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/01/1-2/群众反馈.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/01/1-2/作业人员装船发现碳九泄漏.jpg"
+        ],
+        "imageLocationA": [
+          117.58339092,
+          23.73655834
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "裂解碳九基本概况",
+        "infoContent": "碳九属于易燃危险品，对水体、土壤和大气可造成污染；具有麻醉和刺激作用，吸入、接触高浓度本品蒸汽有麻醉和刺激作用，会引起眼鼻喉和肺刺激，头痛、头晕等中枢神经和上呼吸道刺激症状，长期反复接触可致皮肤脱脂；同时食用被碳九污染过的动植物海产品，还有中毒、致癌等风险。"
+      },
+      {
+        "eventId": 1,
+        "eventLink": "发现事故",
+        "eventAction": "上报事故",
+        "effectImage": "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/01/1-1/输油管处泄漏碳九油品.jpg",
+        "effectLocation": [
+          117.58327961,
+          23.73663077
+        ],
+        "actionValue": "D码头作业人员立即将泄漏事故上报当班组长。",
+        "actionImageA": [
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/01/1-3/作业人员码头使用对讲机上报.jpg"
+        ],
+        "imageLocationA": [
+          117.58339092,
+          23.73655834
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "码头突发环境事件一般报告程序与内容",
+        "infoContent": "报警程序：生产现场第一发现人员—码头负责人—安全主任一公司主要负责人。\n报警内容：\n(1)事故征兆及发生时间、地点、周边物料、设备状况；\n(2）征兆发生地的现场情况；\n(3）征兆发生地可能用的人力、消防器材资源；\n(4)已经采取的措施；\n(5)其他应当报告的情况。"
+      },
+      {
+        "eventId": 1,
+        "eventLink": "控制源头",
+        "eventAction": "队伍入场",
+        "effectImage": "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/01/1-1/输油管处泄漏碳九油品.jpg",
+        "effectLocation": [
+          117.58327961,
+          23.73663077
+        ],
+        "actionValue": "接到现场信息后，当班班长立即组织人员前往现场查看情况。",
+        "actionImageA": [
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/02/2-1/班组人员集合码头.jpg"
+        ],
+        "imageLocationA": [
+          117.58376777,
+          23.73672530
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "接触泄漏裂解碳九的个人防护",
+        "infoContent": "1、如果居住地离泄漏位置很近，需要佩戴含活性炭过滤的口罩，避免吸入风险。\n2、避免食用被污染的动植物海产品，一旦误食，立即漱口，发现唇、口、舌感觉异常或麻木，并伴有头痛和头晕症状时，应及时就医。\n3、如果是皮肤，衣服接触到，先用水清洗，再用洗涤液、肥皂彻底清洗并就医。"
+      },
+      {
+        "eventId": 1,
+        "eventLink": "控制源头",
+        "eventAction": "选择物资",
+        "effectImage": "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/01/1-1/输油管处泄漏碳九油品.jpg",
+        "effectLocation": [
+          117.58327961,
+          23.73663077
+        ],
+        "actionValue": "已确定泄漏物质为碳九，现场人员马上佩戴自吸过滤式防毒面具、防护眼镜、防苯耐油手套，穿防静电工作服，为进入事故区域做好个人防护准备。",
+        "actionImageA": [
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/02/2-1/班组人员集合码头.jpg"
+        ],
+        "imageLocationA": [
+          117.58376777,
+          23.73672530
+        ],
+        "actionImageB": [
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/02/2-2/防苯耐油手套.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/02/2-2/防护眼镜.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/02/2-2/防静电工作服.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/02/2-2/自吸过滤式防毒面具.jpg"
+        ],
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "碳九接触控制个人防护",
+        "infoContent": "工程控制：生产过程密闭，加强通风；提供安全淋浴和洗眼设备。\n呼吸系统防护：空气中浓度超标时，佩戴过滤式防毒面具(半面罩)；紧急事态抢救或撤离时，应该佩戴空气呼吸器。\n眼睛防护：戴化学安全防护眼镜。\n身体防护：穿防毒物渗透工作服。\n手防护：戴橡胶耐油手套。\n其他防护：工作现场禁止吸烟、进食和饮水；工作完毕，淋浴更衣。"
+      },
+      {
+        "eventId": 1,
+        "eventLink": "控制源头",
+        "eventAction": "环境排查",
+        "effectImage": "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/01/1-1/输油管处泄漏碳九油品.jpg",
+        "effectLocation": [
+          117.58327961,
+          23.73663077
+        ],
+        "actionValue": "现场人员开展排查工作：\n一是对码头周围环境进行排查，规避可燃物，\n二是进入发现碳九泄漏的位置附近，确定具体的泄漏源头，找出泄漏根本原因；\n三是排查确定油品泄漏扩散的水域面积；\n四是确定周边环境敏感点是否受到影响。",
+        "actionImageA": [
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/02/2-3/易燃排查.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/02/2-3/源头排查.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/02/2-3/扩散区域排查.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/02/2-3/敏感点排查.jpg"
+        ],
+        "imageLocationA": [
+          117.58321792,
+          23.73626493
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "coordinate": [
+          {
+            "name": "处置点",
+            "location": [
+              117.58319378,
+              23.73656939
+            ]
+          },
+          {
+            "name": "处置点",
+            "location": [
+              117.58330643,
+              23.73646381
+            ]
+          },
+          {
+            "name": "处置点",
+            "location": [
+              117.60709763,
+              23.76248752
+            ]
+          },
+          {
+            "name": "处置点",
+            "location": [
+              117.59006023,
+              23.73350758
+            ]
+          }
+        ],
+        "infoName": "碳九消防措施",
+        "infoContent": "危险特性:易燃，其蒸气与空气可形成爆炸性混合物，遇明火、高热极易燃烧爆炸；与氧化剂能发生强烈反应；易产生和聚集静电，有燃烧爆炸危险；蒸气比空气重，沿地面扩散并易积存于低洼处，遇火源会着火回燃。\n有害燃烧产物:一氧化碳、二氧化碳。\n灭火方法:用泡沫、干粉、二氧化碳、砂土灭火。\n灭火注意事项及措施:消防人员必须佩戴空气呼吸器、穿全身防火防毒服，在上风向灭火；喷水冷却容器，可能的话将容器从火场移至空旷处；处在火场中的容器若已变色或从安全泄压装置中产生声音，必须马上撤离；用水灭火无效。"
+      },
+      {
+        "eventId": 1,
+        "eventLink": "控制源头",
+        "eventAction": "执行源头控制",
+        "effectImage": "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/01/1-1/输油管处泄漏碳九油品.jpg",
+        "effectLocation": [
+          117.58327961,
+          23.73663077
+        ],
+        "actionValue": "通过现场排查，找到事故源头，事故发生的原因是码头吊机故障，操作工违规操作，人工拖拽输油软管，将岸上输送碳九的管道终端阀门和船舶货油总阀门相连接，输油软管因两端被绳索固定致下拉长度受限而破裂，导致碳九泄漏。现场人员立即通过停泵关阀、围堵软管破裂处的做法，尽可能切断污染源，避免泄漏油品继续蔓延。",
+        "actionImageA": [
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/02/2-4/码头操作室停泵关阀.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/02/2-4/软管堵漏.jpg"
+        ],
+        "imageLocationA": [
+          117.58320987,
+          23.73656203
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "碳九危害及危险性",
+        "infoContent": "健康危害:高浓度对中枢神经系统有麻醉作用，引起急性中毒；长期接触苯对造血系统有损害，引起慢性中毒；急性中毒轻者有头痛、头晕、恶心、呕吐、轻度兴奋、步态蹒跚等酒醉状态，可伴有粘膜刺激；重度中毒者发生烦躁不安、昏迷、抽搐、血压下降，以致呼吸和循环衰竭；可发生心室颤动。\n环境危害:对水体、土壤和大气可造成污染。\n燃爆危险:易燃，其蒸气与空气混合，能形成爆炸性混合物。"
+      },
+      {
+        "eventId": 1,
+        "eventLink": "应急响应",
+        "eventAction": "影响范围分析",
+        "effectImage": "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/01/1-1/输油管处泄漏碳九油品.jpg",
+        "effectLocation": [
+          117.58327961,
+          23.73663077
+        ],
+        "actionValue": "通过现场排查，从输油管泄漏源头扩散到下游水域，预测接近约5公里，泄漏量预估20吨，泄漏的碳九带来类似较浓的油气刺激性气味，引起了周边1公里内居民出现喉咙痒、胸闷等身体不适症状。由于区域内气压较低，风力较小，气味难以消散，导致2公里内的F镇、N镇、H镇区域漫迷油气气味。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 5,
+            "description": ""
+          },
+          {
+            "kilometre": 1,
+            "description": "刺激性气体引起不适的居民圈"
+          },
+          {
+            "kilometre": 2,
+            "description": "气味弥漫的区域"
+          }
+        ]
+      },
+      {
+        "eventId": 1,
+        "eventLink": "应急响应",
+        "eventAction": "造成危害分析",
+        "effectImage": "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/01/1-1/输油管处泄漏碳九油品.jpg",
+        "effectLocation": [
+          117.58327961,
+          23.73663077
+        ],
+        "actionValue": "由于泄漏事故的影响，带来了不同程度的危害：\n一是下游水域油污污染，泄漏点附近的渔排泡沫被腐蚀，渔排出现下沉，渔民养的鲍鱼出现死亡，水质受到严重影响；\n二是泄漏碳九气味影响了局部的环境空气质量；\n三是周边的群众开始感受到不适，出现了咳嗽、头疼、恶心等不良反应。",
+        "actionImageA": [
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/03/3-2/水体油污渔排下沉和水质恶化现象.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/03/3-2/空气污染现象.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/03/3-2/群众不适现象.jpg"
+        ],
+        "imageLocationA": [
+          117.58533955,
+          23.72803691
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 5,
+            "description": ""
+          },
+          {
+            "kilometre": 1,
+            "description": "刺激性气体引起不适的居民圈"
+          },
+          {
+            "kilometre": 2,
+            "description": "气味弥漫的区域"
+          }
+        ]
+      },
+      {
+        "eventId": 1,
+        "eventLink": "应急响应",
+        "eventAction": "调动资源分析",
+        "effectImage": "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/01/1-1/输油管处泄漏碳九油品.jpg",
+        "effectLocation": [
+          117.58327961,
+          23.73663077
+        ],
+        "actionValue": "根据事故的影响范围和危害分析，单纯依靠D码头管理局无法应对本次突发事故的处置工作，讨论决定需寻求Q区生态环境部门、区海事、区农林水部门等部门、Q市人民政府相关部门的支援，开展应急工作。",
+        "actionImageA": [
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/03/3-2/水体油污渔排下沉和水质恶化现象.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/03/3-2/空气污染现象.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/03/3-2/群众不适现象.jpg"
+        ],
+        "imageLocationA": [
+          117.58533955,
+          23.72803691
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": [
+          "区生态环境部门",
+          "区海事",
+          "区农林水部门",
+          "市人民政府相关部门"
+        ],
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 5,
+            "description": "水域面积显示及标注泄漏量"
+          },
+          {
+            "kilometre": 1,
+            "description": "刺激性气体引起不适的居民圈及标注距离数据"
+          },
+          {
+            "kilometre": 2,
+            "description": "气味弥漫的区域"
+          }
+        ]
+      },
+      {
+        "eventId": 1,
+        "eventLink": "应急响应",
+        "eventAction": "确定响应级别",
+        "effectImage": "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/01/1-1/输油管处泄漏碳九油品.jpg",
+        "effectLocation": [
+          117.58327961,
+          23.73663077
+        ],
+        "actionValue": "根据本次事故的影响和危害，分析所需的应急资源，确定本次应急响应级别，需启动Q区人民政府突发环境事件应急预案Ⅰ级响应，成立应急领导小组。",
+        "actionImageA": [
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/03/3-2/水体油污渔排下沉和水质恶化现象.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/03/3-2/空气污染现象.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/03/3-2/群众不适现象.jpg"
+        ],
+        "imageLocationA": [
+          117.58533955,
+          23.72803691
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "启动Q区人民政府突发环境事件应急预案Ⅰ级响应",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 5,
+            "description": "水域面积显示及标注泄漏量"
+          },
+          {
+            "kilometre": 1,
+            "description": "刺激性气体引起不适的居民圈及标注距离数据"
+          },
+          {
+            "kilometre": 2,
+            "description": "气味弥漫的区域"
+          }
+        ]
+      },
+      {
+        "eventId": 1,
+        "eventLink": "疏散撤离",
+        "eventAction": "疏散和撤离范围分析",
+        "effectImage": "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/01/1-1/输油管处泄漏碳九油品.jpg",
+        "effectLocation": [
+          117.58327961,
+          23.73663077
+        ],
+        "actionValue": "应急响应启动后，划定了事故区、隔离区、撤离区，经应急领导小组和专家分析，划定了事故点中心1m范围内为事故区，事故点中心3km范围内为隔离区，事故点中心5km为撤离区。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 1,
+            "description": "事故区"
+          },
+          {
+            "kilometre": 3,
+            "description": "隔离区"
+          },
+          {
+            "kilometre": 5,
+            "description": "撤离区"
+          }
+        ]
+      },
+      {
+        "eventId": 1,
+        "eventLink": "疏散撤离",
+        "eventAction": "确定隔离点和疏散路线",
+        "effectImage": "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/01/1-1/输油管处泄漏碳九油品.jpg",
+        "effectLocation": [
+          117.58327961,
+          23.73663077
+        ],
+        "actionValue": "在确定应急疏散与撤离方案后，商定了Q区中心广场为集中撤离点，距离事故点距离为5.2km，需将事故中心点5km范围内的群众进行撤离转移，根据实际情况制定了撤离路线，避免事故影响对群众的身心健康带来危害。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 1,
+            "description": "事故区"
+          },
+          {
+            "kilometre": 3,
+            "description": "隔离区"
+          },
+          {
+            "kilometre": 5,
+            "description": "撤离区"
+          }
+        ],
+        "line": [
+          {
+            "location": [
+              117.58377314,
+              23.73655220
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.58380532,
+              23.73848697
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.59016216,
+              23.73852135
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.59019971,
+              23.73882580
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.59759188,
+              23.73895839
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.60011315,
+              23.74384918
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.60026336,
+              23.74827824
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.60259151,
+              23.75459257
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.60584927,
+              23.76494462
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.60848431,
+              23.76984966
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.60765553,
+              23.77560542
+            ],
+            "type": 1
+          }
+        ]
+      },
+      {
+        "eventId": 1,
+        "eventLink": "疏散撤离",
+        "eventAction": "隔离和撒离",
+        "effectImage": "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/01/1-1/输油管处泄漏碳九油品.jpg",
+        "effectLocation": [
+          117.58327961,
+          23.73663077
+        ],
+        "actionValue": "根据确定的撤离集合点和撤离路线，应急队伍开展组织群众进行撤离转移。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 1,
+            "description": "事故区"
+          },
+          {
+            "kilometre": 3,
+            "description": "隔离区"
+          },
+          {
+            "kilometre": 5,
+            "description": "撤离区"
+          }
+        ],
+        "line": [
+          {
+            "location": [
+              117.58377314,
+              23.73655220
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.58380532,
+              23.73848697
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.59016216,
+              23.73852135
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.59019971,
+              23.73882580
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.59759188,
+              23.73895839
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.60011315,
+              23.74384918
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.60026336,
+              23.74827824
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.60259151,
+              23.75459257
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.60584927,
+              23.76494462
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.60848431,
+              23.76984966
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.60765553,
+              23.77560542
+            ],
+            "type": 1
+          }
+        ]
+      },
+      {
+        "eventId": 1,
+        "eventLink": "现场处置",
+        "eventAction": "制定方案",
+        "effectImage": "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/01/1-1/输油管处泄漏碳九油品.jpg",
+        "effectLocation": [
+          117.58327961,
+          23.73663077
+        ],
+        "actionValue": "应急领导小组和专家针对现场事故情况进行总结分析，出具详细的应急处置方案。应急处置方案围绕：截断污染、降低浓度、转移废物、污染处置四个方面处置内容计划。",
+        "actionImageA": [
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/05/5-1/bigbigai.com-1683878974410.jpg"
+        ],
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "碳九泄漏应急处理",
+        "infoContent": "应急行动:消除所有点火源；根据液体流动和蒸气扩散的影响区域划定警戒区，无关人员从侧风、上风向撤离至安全区；建议应急处理人员戴正压自给式呼吸器,穿防毒、防静电服；作业时使用的所有设备应接地；禁止接触或跨越泄漏物，尽可能切断泄漏源；防止泄漏物进入水体、下水道、地下室或密闭性空间。 \n小量泄漏:用砂土或其它不燃材料吸收；使用洁净的无火花工具收集吸收材料。\n大量泄漏:构筑固堤或挖坑收容；用泡沫覆盖，减少蒸发；喷水雾能减少蒸发,但不能降低泄漏物在受限制空间内的易燃性；用防爆泵转移至槽车或专用收集器内。"
+      },
+      {
+        "eventId": 1,
+        "eventLink": "现场处置",
+        "eventAction": "调用物资",
+        "effectImage": "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/01/1-1/输油管处泄漏碳九油品.jpg",
+        "effectLocation": [
+          117.58327961,
+          23.73663077
+        ],
+        "actionValue": "根据现场处置方案，需尽快调动和筹备应急物质，现场应急物质筹备包括：个人防护物资、处置物资、监测设备、辅助工具或设施。\n根据事故的实际情况，本次需调用自吸过滤式防毒面具、防护眼镜、防苯耐油手套、防静电工作服等个人防护物资，需调用围油栏、沙袋、吸油毡、高压水枪、清油剂等处置物资，需调用废物转移槽车、船舶等辅助工具。",
+        "actionImageA": [
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/05/5-2/自吸过滤式防毒面具.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/05/5-2/防护眼镜.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/05/5-2/防苯耐油手套.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/05/5-2/防静电工作服.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/05/5-2/围油栏.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/05/5-2/沙袋.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/05/5-2/吸油毡.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/05/5-2/高压水枪.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/05/5-2/清油剂.png",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/05/5-2/废物转移槽车.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/05/5-2/船舶.jpg"
+        ],
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": ""
+      },
+      {
+        "eventId": 1,
+        "eventLink": "现场处置",
+        "eventAction": "开展处置",
+        "effectImage": "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/01/1-1/输油管处泄漏碳九油品.jpg",
+        "effectLocation": [
+          117.58327961,
+          23.73663077
+        ],
+        "actionValue": "在确定好处置方案和物资准备完善后，应急队伍开展处置工作：\n1、截断污染：利用围油栏、沙袋、吸油毡进行污染水域拦截，控制污染扩散路径。\n2、降低浓度：采用高压水枪，对事故区范围内的空气进行喷洒稀释挥发的油气。\n3、转移废物：委托有资质单位回收转移油污。\n4、污染处置：出动船舶，利用吸油毡、清油剂开展漂浮油污吸附。",
+        "actionImageA": [
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/05/5-3/截断污染.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/05/5-3/降低浓度.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/05/5-3/转移废物.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/05/5-3/污染处置.jpg"
+        ],
+        "imageLocationA": [
+          117.58376241,
+          23.73654238
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "coordinate": [
+          {
+            "name": "处置点",
+            "location": [
+              117.58379459,
+              23.73714148
+            ]
+          },
+          {
+            "name": "处置点",
+            "location": [
+              117.58249640,
+              23.73657185
+            ]
+          },
+          {
+            "name": "处置点",
+            "location": [
+              117.58333325,
+              23.73718076
+            ]
+          },
+          {
+            "name": "处置点",
+            "location": [
+              117.58373022,
+              23.73758343
+            ]
+          }
+        ],
+        "infoName": "碳九操作处置与保存",
+        "infoContent": "操作注意事项:密闭操作，加强通风；操作人员必须经过专门培训，严格遵守操作规程；建议操作人员佩戴自吸过滤式防毒面具（半面罩），戴化学安全防护眼镜，穿防毒物渗透工作服，戴橡胶耐油手套；远离火种、热源，工作场所严禁吸烟；使用防爆型的通风系统和设备；防止蒸气泄漏到工作场所空气中；避免与氧化剂接触；灌装时应控制流速，且有接地装置，防止静电积聚；搬运时要轻装轻卸，防止包装及容器损坏；配备相应品种和数量的消防器材及泄漏应急处理设备；倒空的容器可能残留有害物。\n储存注意事项:储存于阴凉、通风的库房；远离火种、热源；库温不宜超过37℃，保持容器密封；应与氧化剂、食用化学品分开存放，切忌混储；采用防爆型照明、通风设施；禁止使用易产生火花的机械设备和工具；储区应备有泄漏应急处理设备和合适的收容材料。"
+      },
+      {
+        "eventId": 1,
+        "eventLink": "应急监测",
+        "eventAction": "点位布设",
+        "effectImage": "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/01/1-1/输油管处泄漏碳九油品.jpg",
+        "effectLocation": [
+          117.58327961,
+          23.73663077
+        ],
+        "actionValue": "应急领导小组指挥应急监测组对本次事故开展应急监测，需进行水体监测布点和大气监测布点。方案考虑如下：针对水体监测布点，在泄漏点上游500m设置背景点，泄漏点下游3km范围内每500m布设1个点位，泄漏点下游3-10km范围内每1km布设1个点位；针对大气监测布点，在事故点上风向500m布设背景点、事故点中心范围5km范围内的敏感点进行点位布设。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "coordinate": [
+          {
+            "name": "水布点1",
+            "location": [
+              117.58426666,
+              23.74102079
+            ]
+          },
+          {
+            "name": "水布点2",
+            "location": [
+              117.58229256,
+              23.73188703
+            ]
+          },
+          {
+            "name": "水布点2",
+            "location": [
+              117.58117676,
+              23.72732973
+            ]
+          },
+          {
+            "name": "水布点2",
+            "location": [
+              117.58027554,
+              23.72316517
+            ]
+          },
+          {
+            "name": "水布点2",
+            "location": [
+              117.57907391,
+              23.71880401
+            ]
+          },
+          {
+            "name": "水布点2",
+            "location": [
+              117.57800102,
+              23.71448201
+            ]
+          },
+          {
+            "name": "水布点2",
+            "location": [
+              117.57658482,
+              23.71015986
+            ]
+          },
+          {
+            "name": "水布点3",
+            "location": [
+              117.57448196,
+              23.70127936
+            ]
+          },
+          {
+            "name": "水布点3",
+            "location": [
+              117.57310867,
+              23.69255545
+            ]
+          },
+          {
+            "name": "水布点3",
+            "location": [
+              117.57199287,
+              23.68383095
+            ]
+          },
+          {
+            "name": "水布点3",
+            "location": [
+              117.57070541,
+              23.67494866
+            ]
+          },
+          {
+            "name": "水布点3",
+            "location": [
+              117.56933212,
+              23.66638021
+            ]
+          },
+          {
+            "name": "水布点3",
+            "location": [
+              117.56864548,
+              23.65710364
+            ]
+          },
+          {
+            "name": "水布点3",
+            "location": [
+              117.56778717,
+              23.64845541
+            ]
+          },
+          {
+            "name": "气布点1",
+            "location": [
+              117.58772135,
+              23.73840841
+            ]
+          },
+          {
+            "name": "气布点2",
+            "location": [
+              117.61224747,
+              23.76209475
+            ]
+          },
+          {
+            "name": "气布点2",
+            "location": [
+              117.60917902,
+              23.76961612
+            ]
+          },
+          {
+            "name": "气布点2",
+            "location": [
+              117.59645462,
+              23.77010706
+            ]
+          },
+          {
+            "name": "气布点2",
+            "location": [
+              117.60576165,
+              23.75987666
+            ]
+          },
+          {
+            "name": "气布点2",
+            "location": [
+              117.60898590,
+              23.74418309
+            ]
+          },
+          {
+            "name": "气布点2",
+            "location": [
+              117.59078979,
+              23.72768332
+            ]
+          },
+          {
+            "name": "气布点2",
+            "location": [
+              117.55954742,
+              23.74701141
+            ]
+          },
+          {
+            "name": "气布点2",
+            "location": [
+              117.55508423,
+              23.72721187
+            ]
+          }
+        ]
+      },
+      {
+        "eventId": 1,
+        "eventLink": "应急监测",
+        "eventAction": "调用设备",
+        "effectImage": "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/01/1-1/输油管处泄漏碳九油品.jpg",
+        "effectLocation": [
+          117.58327961,
+          23.73663077
+        ],
+        "actionValue": "根据应急监测布点方案，结合事故情况，大气需重点监测的指标为VOCs，水体需重点监测的指标为石油类、化学需氧量。调用设备包括：VOCs便携式检测仪、VOCs走航在线监测仪、便携式水质多参数仪、便携式测油仪。",
+        "actionImageA": [
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/06/6-2/便携式测油仪.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/06/6-2/便携式水质多参数仪.jpg",
+          "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/06/6-2/VOCs走航在线监测仪.png"
+        ],
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "coordinate": [
+          {
+            "name": "水布点1",
+            "location": [
+              117.58426666,
+              23.74102079
+            ]
+          },
+          {
+            "name": "水布点2",
+            "location": [
+              117.58229256,
+              23.73188703
+            ]
+          },
+          {
+            "name": "水布点2",
+            "location": [
+              117.58117676,
+              23.72732973
+            ]
+          },
+          {
+            "name": "水布点2",
+            "location": [
+              117.58027554,
+              23.72316517
+            ]
+          },
+          {
+            "name": "水布点2",
+            "location": [
+              117.57907391,
+              23.71880401
+            ]
+          },
+          {
+            "name": "水布点2",
+            "location": [
+              117.57800102,
+              23.71448201
+            ]
+          },
+          {
+            "name": "水布点2",
+            "location": [
+              117.57658482,
+              23.71015986
+            ]
+          },
+          {
+            "name": "水布点3",
+            "location": [
+              117.57448196,
+              23.70127936
+            ]
+          },
+          {
+            "name": "水布点3",
+            "location": [
+              117.57310867,
+              23.69255545
+            ]
+          },
+          {
+            "name": "水布点3",
+            "location": [
+              117.57199287,
+              23.68383095
+            ]
+          },
+          {
+            "name": "水布点3",
+            "location": [
+              117.57070541,
+              23.67494866
+            ]
+          },
+          {
+            "name": "水布点3",
+            "location": [
+              117.56933212,
+              23.66638021
+            ]
+          },
+          {
+            "name": "水布点3",
+            "location": [
+              117.56864548,
+              23.65710364
+            ]
+          },
+          {
+            "name": "水布点3",
+            "location": [
+              117.56778717,
+              23.64845541
+            ]
+          },
+          {
+            "name": "气布点1",
+            "location": [
+              117.58772135,
+              23.73840841
+            ]
+          },
+          {
+            "name": "气布点2",
+            "location": [
+              117.61224747,
+              23.76209475
+            ]
+          },
+          {
+            "name": "气布点2",
+            "location": [
+              117.60917902,
+              23.76961612
+            ]
+          },
+          {
+            "name": "气布点2",
+            "location": [
+              117.59645462,
+              23.77010706
+            ]
+          },
+          {
+            "name": "气布点2",
+            "location": [
+              117.60576165,
+              23.75987666
+            ]
+          },
+          {
+            "name": "气布点2",
+            "location": [
+              117.60898590,
+              23.74418309
+            ]
+          },
+          {
+            "name": "气布点2",
+            "location": [
+              117.59078979,
+              23.72768332
+            ]
+          },
+          {
+            "name": "气布点2",
+            "location": [
+              117.55954742,
+              23.74701141
+            ]
+          },
+          {
+            "name": "气布点2",
+            "location": [
+              117.55508423,
+              23.72721187
+            ]
+          }
+        ]
+      },
+      {
+        "eventId": 1,
+        "eventLink": "应急监测",
+        "eventAction": "开展监测",
+        "effectImage": "/jiao-xue/F省Q市Q区D码头碳九泄漏事件/01/1-1/输油管处泄漏碳九油品.jpg",
+        "effectLocation": [
+          117.58327961,
+          23.73663077
+        ],
+        "actionValue": "应急监测组根据布点监测方案，携带监测仪器，分组进行各点位现场监测工作。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "coordinate": [
+          {
+            "name": "水布点1",
+            "location": [
+              117.58426666,
+              23.74102079
+            ]
+          },
+          {
+            "name": "水布点2",
+            "location": [
+              117.58229256,
+              23.73188703
+            ]
+          },
+          {
+            "name": "水布点2",
+            "location": [
+              117.58117676,
+              23.72732973
+            ]
+          },
+          {
+            "name": "水布点2",
+            "location": [
+              117.58027554,
+              23.72316517
+            ]
+          },
+          {
+            "name": "水布点2",
+            "location": [
+              117.57907391,
+              23.71880401
+            ]
+          },
+          {
+            "name": "水布点2",
+            "location": [
+              117.57800102,
+              23.71448201
+            ]
+          },
+          {
+            "name": "水布点2",
+            "location": [
+              117.57658482,
+              23.71015986
+            ]
+          },
+          {
+            "name": "水布点3",
+            "location": [
+              117.57448196,
+              23.70127936
+            ]
+          },
+          {
+            "name": "水布点3",
+            "location": [
+              117.57310867,
+              23.69255545
+            ]
+          },
+          {
+            "name": "水布点3",
+            "location": [
+              117.57199287,
+              23.68383095
+            ]
+          },
+          {
+            "name": "水布点3",
+            "location": [
+              117.57070541,
+              23.67494866
+            ]
+          },
+          {
+            "name": "水布点3",
+            "location": [
+              117.56933212,
+              23.66638021
+            ]
+          },
+          {
+            "name": "水布点3",
+            "location": [
+              117.56864548,
+              23.65710364
+            ]
+          },
+          {
+            "name": "水布点3",
+            "location": [
+              117.56778717,
+              23.64845541
+            ]
+          },
+          {
+            "name": "气布点1",
+            "location": [
+              117.58772135,
+              23.73840841
+            ]
+          },
+          {
+            "name": "气布点2",
+            "location": [
+              117.61224747,
+              23.76209475
+            ]
+          },
+          {
+            "name": "气布点2",
+            "location": [
+              117.60917902,
+              23.76961612
+            ]
+          },
+          {
+            "name": "气布点2",
+            "location": [
+              117.59645462,
+              23.77010706
+            ]
+          },
+          {
+            "name": "气布点2",
+            "location": [
+              117.60576165,
+              23.75987666
+            ]
+          },
+          {
+            "name": "气布点2",
+            "location": [
+              117.60898590,
+              23.74418309
+            ]
+          },
+          {
+            "name": "气布点2",
+            "location": [
+              117.59078979,
+              23.72768332
+            ]
+          },
+          {
+            "name": "气布点2",
+            "location": [
+              117.55954742,
+              23.74701141
+            ]
+          },
+          {
+            "name": "气布点2",
+            "location": [
+              117.55508423,
+              23.72721187
+            ]
+          }
+        ]
+      },
+      {
+        "eventId": 2,
+        "eventLink": "发现事故",
+        "eventAction": "事故状态",
+        "effectImage": "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-1/二甲苯装置泄漏爆炸着火.jpg",
+        "effectLocation": [
+          117.62700498,
+          23.79577554
+        ],
+        "actionValue": "2015年4月6日18时56分，位于F省G市的TL公司，二甲苯装置开工引料操作过程出现压力和流量波动引发液击，管线开裂泄漏出的物料扩散后被鼓风机吸入风道，进入炉膛，被炉膛内高温引爆，爆炸火焰引燃罐内物料，造成爆炸着火事故。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "二甲苯理化性质",
+        "infoContent": "无色透明液体；有芳香烃的特殊气味；由45%～70%的间二甲苯、15%～25%的对二甲苯和10%～15%邻二甲苯三种异构体所组成的混合物，易流动，能与无水乙醇、乙醚和其他许多有机溶剂混溶。\n二甲苯具刺激性气味、易燃，与乙醇、氯仿或乙醚能任意混合，在水中不溶；沸点为137～140℃；属于低毒类化学物质，塑料、燃料、橡胶，各种涂料的添加剂以及各种胶粘剂、防水材料中，还可来自燃料和烟叶的燃烧气体。"
+      },
+      {
+        "eventId": 2,
+        "eventLink": "发现事故",
+        "eventAction": "发现状态",
+        "effectImage": "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-1/二甲苯装置泄漏爆炸着火.jpg",
+        "effectLocation": [
+          117.62700498,
+          23.79577554
+        ],
+        "actionValue": "TL公司异常报警装置响起，视频监控中心拍摄到爆燃火灾画面。",
+        "actionImageA": [
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-2/视频监控浮现火灾画面.jpg"
+        ],
+        "imageLocationA": [
+          117.63218164,
+          23.79751801
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "二甲苯的用途",
+        "infoContent": "广泛用于涂料、树脂、染料、油墨等行业做溶剂；用于医药、炸药、农药等行业做合成单体或溶剂；也可作为高辛烷值汽油组分，是有机化工的重要原料；还可以用于去除车身的沥青。医院病理科主要用于组织、切片的透明和脱蜡。\n工业邻二甲苯为原料，先用工业浓硫酸洗涤至酸层无色，再依次用10%氢氧化钠溶液、水洗涤至合格，分出水层后用无水氯化钙干燥，然后精馏，待馏出物清亮后，收集中间馏分，即为纯品。"
+      },
+      {
+        "eventId": 2,
+        "eventLink": "发现事故",
+        "eventAction": "上报事故",
+        "effectImage": "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-1/二甲苯装置泄漏爆炸着火.jpg",
+        "effectLocation": [
+          117.62700498,
+          23.79577554
+        ],
+        "actionValue": "监控中心人员立即将事故情况上报监控中心领导，监控中心领导上报公司环保负责人。",
+        "actionImageA": [
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-3/监控中心人员电话上报.jpg"
+        ],
+        "imageLocationA": [
+          117.63218164,
+          23.79751801
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "二甲苯的健康危害",
+        "infoContent": "误食入二甲苯溶剂时，即强烈刺激食道和胃，并引起呕吐，还可能引起血性肺炎，应立即饮入液体石蜡，立即送医诊治。二甲苯蒸气对小鼠的LC为6000×10-6，大鼠经口最低致死量4000 mg/kg。\n二甲苯对眼及上呼吸道有刺激作用，高浓度时，对中枢系统有麻醉作用。急性中毒：短期内吸入较高浓度本品可出现作。慢性影响：长期接触有神经衰弱综合症，女性有可能导致月经异常；皮肤接触常发生皮肤干燥、皲裂、皮炎。"
+      },
+      {
+        "eventId": 2,
+        "eventLink": "控制源头",
+        "eventAction": "队伍入场",
+        "effectImage": "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-1/二甲苯装置泄漏爆炸着火.jpg",
+        "effectLocation": [
+          117.62700498,
+          23.79577554
+        ],
+        "actionValue": "接到上报信息后，环保负责人立即组织人员前往现场、前往生产中控系统查看。",
+        "actionImageA": [
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/02/2-1/人员集合厂区应急点.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/02/2-1/人员前往中控系统.png"
+        ],
+        "imageLocationA": [
+          117.63016462,
+          23.80005068
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "二甲苯的个人防护措施",
+        "infoContent": "呼吸系统防护：空气中浓度较高时，佩戴过滤式防毒面具（半面罩）；紧急事态抢救或撤离时，建议佩戴空气呼吸器。\n眼睛防护：戴化学安全防护眼镜。\n身体防护：穿防毒物渗透工作服。\n手防护：戴橡胶手套。\n其他：工作现场禁止吸烟、进食和饮水；工作毕，淋浴更衣。"
+      },
+      {
+        "eventId": 2,
+        "eventLink": "控制源头",
+        "eventAction": "选择物资",
+        "effectImage": "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-1/二甲苯装置泄漏爆炸着火.jpg",
+        "effectLocation": [
+          117.62700498,
+          23.79577554
+        ],
+        "actionValue": "已确定泄漏物质为二甲苯，现场人员马上佩戴空气呼吸器、防护镜、橡胶手套，穿好防化服，为进入事故区域做好个人防护准备。",
+        "actionImageA": [
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/02/2-1/人员集合厂区应急点.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/02/2-1/人员前往中控系统.png"
+        ],
+        "imageLocationA": [
+          117.63016462,
+          23.80005068
+        ],
+        "actionImageB": [
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/02/2-2/防护镜.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/02/2-2/防化服.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/02/2-2/空气呼吸器.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/02/2-2/橡胶手套.jpg"
+        ],
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "二甲苯的泄漏应急处理",
+        "infoContent": "迅速撤离泄漏污染区人员至安全区，并进行隔离，严格限制出入；切断火源；建议应急处理人员戴自给正压式呼吸器，穿消防防护服；尽可能切断泄漏源，防止进入下水道、排洪沟等限制性空间。\n小量泄漏：用活性炭或其它惰性材料吸收；也可以用不燃性分散剂制成的乳液刷洗，洗液稀释后放入废水系统。\n大量泄漏：构筑围堤或挖坑收容；用泡沫覆盖，抑制蒸发；用防爆泵转移至槽车或专用收集器内，回收或运至废物处理场所处置；迅速将被二甲苯污染的土壤收集起来，转移到安全地带；对污染地带沿地面加强通风，蒸发残液，排除蒸气；迅速筑坝，切断受污染水体的流动，并用围栏等限制水面二甲苯的扩散。"
+      },
+      {
+        "eventId": 2,
+        "eventLink": "控制源头",
+        "eventAction": "环境排查",
+        "effectImage": "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-1/二甲苯装置泄漏爆炸着火.jpg",
+        "effectLocation": [
+          117.62700498,
+          23.79577554
+        ],
+        "actionValue": "现场人员开展排查工作：\n一是对码头周围环境进行排查，规避可燃物，\n二是进入发现碳九泄漏的位置附近，确定具体的泄漏源头，找出泄漏根本原因；\n三是排查确定油品泄漏扩散的水域面积；\n四是确定周边环境敏感点是否受到影响。",
+        "actionImageA": [
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/02/2-3/易燃物排查.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/02/2-3/二甲苯装置源头排查.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/02/2-3/中控系统查看.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/02/2-3/敏感点排查.jpg"
+        ],
+        "imageLocationA": [
+          117.62879133,
+          23.79508346
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "coordinate": [
+          {
+            "name": "处置点",
+            "location": [
+              117.62585163,
+              23.79675231
+            ]
+          },
+          {
+            "name": "处置点",
+            "location": [
+              117.62814760,
+              23.79486749
+            ]
+          },
+          {
+            "name": "处置点",
+            "location": [
+              117.63220310,
+              23.79734131
+            ]
+          },
+          {
+            "name": "处置点",
+            "location": [
+              117.61834145,
+              23.80136608
+            ]
+          }
+        ],
+        "infoName": "二甲苯的环境危害",
+        "infoContent": "二甲苯是重要的化工原料，有机合成、合成橡胶、油漆和染料、合成纤维、石油加工、制药、纤维素等生产工厂的废水废气，以及生产设备不密封和车间通风换气，是环境中二甲苯的主要来源。运输、贮存过程中的翻车、泄漏，火灾也会造成意外污染事故。"
+      },
+      {
+        "eventId": 2,
+        "eventLink": "控制源头",
+        "eventAction": "执行源头控制",
+        "effectImage": "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-1/二甲苯装置泄漏爆炸着火.jpg",
+        "effectLocation": [
+          117.62700498,
+          23.79577554
+        ],
+        "actionValue": "通过现场排查和中控系统查看，找到事故源头，事故发生的直接原因是二甲苯装置加热炉区域发生爆炸着火事故，导致二甲苯装置西侧的607号、608号重石脑油储罐和609、610号轻重整液储罐爆裂燃烧。现场人员立即通过减少加热炉温度，逐步控制使得二甲苯装置加热区域停止运行。",
+        "actionImageA": [
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/02/2-4/码头操作室停泵关阀.jpg"
+        ],
+        "imageLocationA": [
+          117.63181686,
+          23.79747874
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "二甲苯泄漏事故的特点",
+        "infoContent": "①突发性强，易造成大量人员中毒伤亡。\n②扩散迅速，毒害范围大；二甲苯泄漏后，其蒸汽迅速向四周扩散，围绕一个中心点向外发出。\n③污染环境，洗消困难；二甲苯是液体，除蒸发外，还向下渗透，环境污染严重，洗消不便。\n④救援技术性、科学性强，组织指挥任务艰巨。"
+      },
+      {
+        "eventId": 2,
+        "eventLink": "应急响应",
+        "eventAction": "影响范围分析",
+        "effectImage": "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-1/二甲苯装置泄漏爆炸着火.jpg",
+        "effectLocation": [
+          117.62700498,
+          23.79577554
+        ],
+        "actionValue": "通过现场排查，二甲苯装置区爆炸着火给周边带来不同程度的影响。以事故点为中心，火势范围600m，爆炸带来的冲击范围是1.5km，因爆炸着火带来的污染物质异味的影响范围是3km。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 0.6,
+            "description": "火势圈"
+          },
+          {
+            "kilometre": 1.5,
+            "description": "冲击范围"
+          },
+          {
+            "kilometre": 3,
+            "description": "异味范围"
+          }
+        ]
+      },
+      {
+        "eventId": 2,
+        "eventLink": "应急响应",
+        "eventAction": "造成危害分析",
+        "effectImage": "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-1/二甲苯装置泄漏爆炸着火.jpg",
+        "effectLocation": [
+          117.62700498,
+          23.79577554
+        ],
+        "actionValue": "由于二甲苯爆炸着火的影响，带来了不同程度的危害：\n一是二甲苯装置泄漏物已通过厂区流入外环境水体；\n二是装置爆炸冲击造成周边群众受伤；\n三是二甲苯泄漏刺激性气味影响了周边环境空气质量；四是火灾带来的火势摧毁了厂房建筑，造成了较大的经济损失。",
+        "actionImageA": [
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/03/3-2/泄漏物流入外环境水体.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/03/3-2/爆炸冲击受伤.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/03/3-2/空气弥漫、建筑摧毁.jpg"
+        ],
+        "imageLocationA": [
+          117.62164593,
+          23.79708608
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 0.6,
+            "description": "火势圈"
+          },
+          {
+            "kilometre": 1.5,
+            "description": "冲击范围"
+          },
+          {
+            "kilometre": 3,
+            "description": "异味范围"
+          }
+        ]
+      },
+      {
+        "eventId": 2,
+        "eventLink": "应急响应",
+        "eventAction": "调动资源分析",
+        "effectImage": "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-1/二甲苯装置泄漏爆炸着火.jpg",
+        "effectLocation": [
+          117.62700498,
+          23.79577554
+        ],
+        "actionValue": "根据事故的影响范围和危害分析，单纯依靠TL公司无法应对本次突发事故的处置工作，讨论决定需寻求G市人民政府相关部门的支援，开展应急工作。",
+        "actionImageA": [
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/03/3-2/泄漏物流入外环境水体.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/03/3-2/爆炸冲击受伤.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/03/3-2/空气弥漫、建筑摧毁.jpg"
+        ],
+        "imageLocationA": [
+          117.62164593,
+          23.79708608
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": [
+          "G市人民政府相关部门"
+        ],
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 0.6,
+            "description": "火势圈"
+          },
+          {
+            "kilometre": 1.5,
+            "description": "冲击范围"
+          },
+          {
+            "kilometre": 3,
+            "description": "异味范围"
+          }
+        ]
+      },
+      {
+        "eventId": 2,
+        "eventLink": "应急响应",
+        "eventAction": "确定响应级别",
+        "effectImage": "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-1/二甲苯装置泄漏爆炸着火.jpg",
+        "effectLocation": [
+          117.62700498,
+          23.79577554
+        ],
+        "actionValue": "根据本次事故的影响和危害，分析所需的应急资源，确定本次应急响应级别，需启动G市人民政府突发环境事件应急预案Ⅰ级响应，成立应急领导小组，组建现场处置、应急保障、群众工作、海洋影响评估处置、事故调查等工作小组。",
+        "actionImageA": [
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/03/3-2/泄漏物流入外环境水体.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/03/3-2/爆炸冲击受伤.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/03/3-2/空气弥漫、建筑摧毁.jpg"
+        ],
+        "imageLocationA": [
+          117.62164593,
+          23.79708608
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "启动G区人民政府突发环境事件应急预案Ⅰ级响应",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 0.6,
+            "description": "火势圈"
+          },
+          {
+            "kilometre": 1.5,
+            "description": "冲击范围"
+          },
+          {
+            "kilometre": 3,
+            "description": "异味范围"
+          }
+        ]
+      },
+      {
+        "eventId": 2,
+        "eventLink": "疏散撤离",
+        "eventAction": "疏散和撤离范围分析",
+        "effectImage": "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-1/二甲苯装置泄漏爆炸着火.jpg",
+        "effectLocation": [
+          117.62700498,
+          23.79577554
+        ],
+        "actionValue": "应急响应启动后，划定了事故区、隔离区、撤离区，经应急领导小组和专家分析，划定了事故点中心600m范围内为事故区，事故点中心1.5km范围内为隔离区，事故点中心3km为撤离区。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 0.6,
+            "description": "事故区"
+          },
+          {
+            "kilometre": 1.5,
+            "description": "隔离区"
+          },
+          {
+            "kilometre": 3,
+            "description": "撤离区"
+          }
+        ]
+      },
+      {
+        "eventId": 2,
+        "eventLink": "疏散撤离",
+        "eventAction": "确定隔离点和疏散路线",
+        "effectImage": "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-1/二甲苯装置泄漏爆炸着火.jpg",
+        "effectLocation": [
+          117.62700498,
+          23.79577554
+        ],
+        "actionValue": "在确定应急疏散与撤离方案后，商定了事故点为中心直线距离4km处的海事处为集中撤离点，需将事故中心点3km范围内的群众进行撤离转移，根据实际情况制定了撤离路线，避免事故影响对群众的身心健康带来危害。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 0.6,
+            "description": "事故区"
+          },
+          {
+            "kilometre": 1.5,
+            "description": "隔离区"
+          },
+          {
+            "kilometre": 3,
+            "description": "撤离区"
+          }
+        ],
+        "line": [
+          {
+            "location": [
+              117.63108730,
+              23.80067893
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.62786865,
+              23.80548888
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.62617350,
+              23.80645084
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.61628151,
+              23.78255659
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.61297703,
+              23.78027885
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.60902882,
+              23.77894360
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.60679722,
+              23.77548760
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.59946348,
+              23.77544006
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.59906256,
+              23.76888869
+            ],
+            "type": 1
+          }
+        ]
+      },
+      {
+        "eventId": 2,
+        "eventLink": "疏散撤离",
+        "eventAction": "隔离和撒离",
+        "effectImage": "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-1/二甲苯装置泄漏爆炸着火.jpg",
+        "effectLocation": [
+          117.62700498,
+          23.79577554
+        ],
+        "actionValue": "根据确定的撤离集合点和撤离路线，应急队伍开展组织群众进行撤离转移。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 0.6,
+            "description": "事故区"
+          },
+          {
+            "kilometre": 1.5,
+            "description": "隔离区"
+          },
+          {
+            "kilometre": 3,
+            "description": "撤离区"
+          }
+        ],
+        "line": [
+          {
+            "location": [
+              117.63108730,
+              23.80067893
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.62786865,
+              23.80548888
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.62617350,
+              23.80645084
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.61628151,
+              23.78255659
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.61297703,
+              23.78027885
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.60902882,
+              23.77894360
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.60679722,
+              23.77548760
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.59946348,
+              23.77544006
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              117.59906256,
+              23.76888869
+            ],
+            "type": 1
+          }
+        ]
+      },
+      {
+        "eventId": 2,
+        "eventLink": "现场处置",
+        "eventAction": "制定方案",
+        "effectImage": "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-1/二甲苯装置泄漏爆炸着火.jpg",
+        "effectLocation": [
+          117.62700498,
+          23.79577554
+        ],
+        "actionValue": "应急领导小组和专家针对现场事故情况进行总结分析，出具详细的应急处置方案。应急处置方案围绕：源头控制、扩散拦截、降低浓度、转移废物四个方面处置内容计划。",
+        "actionImageA": [
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/05/5-1/出方案动作.jpg"
+        ],
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "二甲苯的个人急救措施",
+        "infoContent": "皮肤接触：脱去被污染的衣着，用肥皂水和清水彻底冲洗皮肤。\n眼睛接触：提起眼睑，用流动清水或生理盐水冲洗；就医。\n吸入：迅速脱离现场至空气新鲜处；保持呼吸道通畅；如呼吸困难，给输氧；如呼吸停止，立即进行人工呼吸；就医。\n食入：饮足量水，催吐；就医。"
+      },
+      {
+        "eventId": 2,
+        "eventLink": "现场处置",
+        "eventAction": "调用物资",
+        "effectImage": "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-1/二甲苯装置泄漏爆炸着火.jpg",
+        "effectLocation": [
+          117.62700498,
+          23.79577554
+        ],
+        "actionValue": "根据现场处置方案，需尽快调动和筹备应急物质，现场应急物质筹备包括：个人防护物资、处置物资、监测设备、辅助工具或设施。\n根据事故的实际情况，本次需调用空气呼吸器、防护镜、橡胶手套，防化服等个人防护物资，需调用泡沫灭火剂、消防沙、高压水枪等处置物资，需调用大型水罐车、泡沫车、战勤保障车等辅助工具。",
+        "actionImageA": [
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/05/5-2/空气呼吸器.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/05/5-2/防护镜.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/05/5-2/橡胶手套.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/05/5-2/防化服.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/05/5-2/泡沫灭火剂.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/05/5-2/消防沙.png",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/05/5-2/高压水枪.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/05/5-2/大型水罐车.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/05/5-2/泡沫车.png",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/05/5-2/战勤保障车.png"
+        ],
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": ""
+      },
+      {
+        "eventId": 2,
+        "eventLink": "现场处置",
+        "eventAction": "开展处置",
+        "effectImage": "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-1/二甲苯装置泄漏爆炸着火.jpg",
+        "effectLocation": [
+          117.62700498,
+          23.79577554
+        ],
+        "actionValue": "在确定好处置方案和物资准备完善后，应急队伍开展处置工作：\n1、源头控制：调动消防车辆，加强对着火罐的火情控制，实施喷水冷却、水幕隔离等措施，冷却保护周边储罐和装置，进攻灭火和控制火势，避免复燃。\n2、扩散拦截：在各扩散路径加强灭火与污染拦截，在高喷车冷却的基础上，增加移动炮数量，对周边燃烧罐体进行冷却；针对消防废水，通过增加临时围堰的搭建和导流沟的引流，控制了外环境的蔓延范围。\n3、降低浓度：采用高压水枪，对事故区范围内的大气进行喷洒稀释挥发的二甲苯等混合污染物。\n4、转移废物：调动有资质的处置单位，及时转移现场污染废物。",
+        "actionImageA": [
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/05/5-3/源头控制.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/05/5-3/扩散拦截.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/05/5-3/降低浓度.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/05/5-3/转移废物.jpg"
+        ],
+        "imageLocationA": [
+          117.62747169,
+          23.79565283
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "coordinate": [
+          {
+            "name": "处置点",
+            "location": [
+              117.62889862,
+              23.79525035
+            ]
+          },
+          {
+            "name": "处置点",
+            "location": [
+              117.62571216,
+              23.79660506
+            ]
+          },
+          {
+            "name": "处置点",
+            "location": [
+              117.62957454,
+              23.79669341
+            ]
+          },
+          {
+            "name": "处置点",
+            "location": [
+              117.63120532,
+              23.79938316
+            ]
+          }
+        ],
+        "infoName": "二甲苯泄漏的堵漏措施",
+        "infoContent": "二甲苯泄漏根据泄漏部位不同，可适用的堵漏方法大概有以下几种∶1、调整间隙法；2、机械堵漏；3、气垫堵漏法；4、胶堵密封法；5、磁压堵漏。"
+      },
+      {
+        "eventId": 2,
+        "eventLink": "应急监测",
+        "eventAction": "点位布设",
+        "effectImage": "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-1/二甲苯装置泄漏爆炸着火.jpg",
+        "effectLocation": [
+          117.62700498,
+          23.79577554
+        ],
+        "actionValue": "应急领导小组指挥应急监测组对本次事故开展应急监测，需进行大气监测布点和水体监测布点。方案考虑如下：针对大气监测布点，在事故点上风向500m布设背景点、事故点中心范围1.5km范围内的污染区域加强布点，在事故点中心3km范围的敏感区域进行点位布设。针对水体监测布点，在TL企业外排口设置监测点，外排口下游10km范围内每1km布设1个点位进行监测监控。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "coordinate": [
+          {
+            "location": [
+              117.63095856,
+              23.79901013
+            ],
+            "name": "气布点1"
+          },
+          {
+            "location": [
+              117.62349129,
+              23.80026664
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              117.62005806,
+              23.79594734
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              117.62915611,
+              23.80435021
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              117.61439323,
+              23.79123521
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              117.60769844,
+              23.78997861
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              117.60821342,
+              23.78503064
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              117.61945724,
+              23.78063229
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              117.63070107,
+              23.77654798
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              117.64168739,
+              23.78699415
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              117.61422157,
+              23.79524053
+            ],
+            "name": "水布点1"
+          },
+          {
+            "location": [
+              117.60572433,
+              23.79170643
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.60126114,
+              23.78361690
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.59799957,
+              23.77505560
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.59190559,
+              23.76861461
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.58272171,
+              23.76751490
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.58100510,
+              23.75879542
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.58023262,
+              23.75023247
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.57877350,
+              23.74143327
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.57731438,
+              23.73279062
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.57679939,
+              23.72422596
+            ],
+            "name": "水布点2"
+          }
+        ]
+      },
+      {
+        "eventId": 2,
+        "eventLink": "应急监测",
+        "eventAction": "调用设备",
+        "effectImage": "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-1/二甲苯装置泄漏爆炸着火.jpg",
+        "effectLocation": [
+          117.62700498,
+          23.79577554
+        ],
+        "actionValue": "根据应急监测布点方案，结合事故情况，大气需重点监测的指标为二甲苯和VOCs，水体需重点监测的指标为油类物质。调用设备包括：VOCs便携式检测仪、VOCs走航在线监测仪、便携式测油仪。",
+        "actionImageA": [
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/06/6-2/便携式测油仪.jpg",
+          "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/06/6-2/VOCs走航在线监测仪.png"
+        ],
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "coordinate": [
+          {
+            "location": [
+              117.63095856,
+              23.79901013
+            ],
+            "name": "气布点1"
+          },
+          {
+            "location": [
+              117.62349129,
+              23.80026664
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              117.62005806,
+              23.79594734
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              117.62915611,
+              23.80435021
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              117.61439323,
+              23.79123521
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              117.60769844,
+              23.78997861
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              117.60821342,
+              23.78503064
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              117.61945724,
+              23.78063229
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              117.63070107,
+              23.77654798
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              117.64168739,
+              23.78699415
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              117.61422157,
+              23.79524053
+            ],
+            "name": "水布点1"
+          },
+          {
+            "location": [
+              117.60572433,
+              23.79170643
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.60126114,
+              23.78361690
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.59799957,
+              23.77505560
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.59190559,
+              23.76861461
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.58272171,
+              23.76751490
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.58100510,
+              23.75879542
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.58023262,
+              23.75023247
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.57877350,
+              23.74143327
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.57731438,
+              23.73279062
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.57679939,
+              23.72422596
+            ],
+            "name": "水布点2"
+          }
+        ]
+      },
+      {
+        "eventId": 2,
+        "eventLink": "应急监测",
+        "eventAction": "开展监测",
+        "effectImage": "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-1/二甲苯装置泄漏爆炸着火.jpg",
+        "effectLocation": [
+          117.62700498,
+          23.79577554
+        ],
+        "actionValue": "应急监测组根据布点监测方案，携带监测仪器，分组进行各点位现场监测工作。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "coordinate": [
+          {
+            "location": [
+              117.63095856,
+              23.79901013
+            ],
+            "name": "气布点1"
+          },
+          {
+            "location": [
+              117.62349129,
+              23.80026664
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              117.62005806,
+              23.79594734
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              117.62915611,
+              23.80435021
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              117.61439323,
+              23.79123521
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              117.60769844,
+              23.78997861
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              117.60821342,
+              23.78503064
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              117.61945724,
+              23.78063229
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              117.63070107,
+              23.77654798
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              117.64168739,
+              23.78699415
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              117.61422157,
+              23.79524053
+            ],
+            "name": "水布点1"
+          },
+          {
+            "location": [
+              117.60572433,
+              23.79170643
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.60126114,
+              23.78361690
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.59799957,
+              23.77505560
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.59190559,
+              23.76861461
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.58272171,
+              23.76751490
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.58100510,
+              23.75879542
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.58023262,
+              23.75023247
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.57877350,
+              23.74143327
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.57731438,
+              23.73279062
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              117.57679939,
+              23.72422596
+            ],
+            "name": "水布点2"
+          }
+        ]
+      },
+      {
+        "eventId": 3,
+        "eventLink": "发现事故",
+        "eventAction": "事故状态",
+        "effectImage": "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/01/1-1/车辆碰撞道路防护栏侧翻、溶液泄漏.jpg",
+        "effectLocation": [
+          119.28605318,
+          26.04700919
+        ],
+        "actionValue": "2021年5月6日10时56分，A市X县K国道甲醇储罐槽车碰撞道路防护栏后翻车导致甲醇发生泄漏，甲醇进入防护栏外的沟渠。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "甲醇基本概况",
+        "infoContent": "甲醇（Methanol）又称羟基甲烷，是一种有机化合物，是结构最为简单的饱和一元醇，其化学式为CH3OH/CH4O，其中CH3OH是结构简式，能突出甲醇的羟基，CAS号为67-56-1，分子量为32.04，沸点为64.7℃。因在干馏木材中首次发现，故又称“木醇”或“木精”。人口服中毒最低剂量约为100mg/kg体重，经口摄入0.3～1g/kg可致死。用于制造甲醛和农药等，并用作有机物的萃取剂和酒精的变性剂等。"
+      },
+      {
+        "eventId": 3,
+        "eventLink": "发现事故",
+        "eventAction": "发现状态",
+        "effectImage": "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/01/1-1/车辆碰撞道路防护栏侧翻、溶液泄漏.jpg",
+        "effectLocation": [
+          119.28605318,
+          26.04700919
+        ],
+        "actionValue": "驾驶员腿部受伤，立即下车。现场有浓烈的甲醇气味，驾驶员捂住口鼻，观察发现储罐破损，有液体泄漏至护栏外侧沟渠，顺着沟渠进入旁边水域。",
+        "actionImageA": [
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/01/1-2/驾驶员查看罐体破损、液体流进路边沟渠画面.jpg"
+        ],
+        "imageLocationA": [
+          119.28634286,
+          26.04727909
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "甲醇的健康危害",
+        "infoContent": "甲醇具有毒性。工业酒精中大约含有4%的甲醇，若被不法分子当作食用酒精制作假酒，饮用后，会产生甲醇中毒。甲醇的致命剂量大约是70ml。甲醇的毒性对人体的神经系统和血液系统影响最大，它经消化道、呼吸道或皮肤摄入都会产生毒性反应，甲醇蒸气能损害人的呼吸道粘膜和视力。在有甲醇气的现场工作须戴防毒面具、工厂废水要处理后才能排放，允许含量小于200mg/L的甲醇。"
+      },
+      {
+        "eventId": 3,
+        "eventLink": "发现事故",
+        "eventAction": "上报事故",
+        "effectImage": "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/01/1-1/车辆碰撞道路防护栏侧翻、溶液泄漏.jpg",
+        "effectLocation": [
+          119.28605318,
+          26.04700919
+        ],
+        "actionValue": "驾驶人立马电话通知公司负责人并报警求助，公司环保负责人立即增派人手赶赴事故现场，并报告区生态环境局；同时，接警中心工作人员接到信息后，紧急通报到区生态环境局、区交通局及区消防支队。",
+        "actionImageA": [
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/01/1-3/驾驶人电话上报、公司负责人电话上报画面、接警中心报告.jpg"
+        ],
+        "imageLocationA": [
+          119.28612560,
+          26.04712245
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "甲醇的接触限制",
+        "infoContent": "接触限制甲醇对人体有低毒，因为甲醇在人体新陈代谢中会氧化成比甲醇毒性更强的甲醛和甲酸（蚁酸）。初期中毒症状包括心跳加速、腹痛、上吐（呕）、下泻、无胃口、头痛、晕、全身无力。严重者会神智不清、呼吸急速至衰竭。失明是最典型的症状，甲醇进入血液后，会使组织酸性变强产生酸中毒，导致肾衰竭。最严重者是死亡。"
+      },
+      {
+        "eventId": 3,
+        "eventLink": "控制源头",
+        "eventAction": "队伍入场",
+        "effectImage": "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/01/1-1/车辆碰撞道路防护栏侧翻、溶液泄漏.jpg",
+        "effectLocation": [
+          119.28605318,
+          26.04700919
+        ],
+        "actionValue": "接到上报信息后，公司环保和应急负责人立即组织人员前往K国道查看事故情况，准备先期处置，等待区生态环境局应急队伍支援。",
+        "actionImageA": [
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/02/2-1/人员集合国道.jpg"
+        ],
+        "imageLocationA": [
+          119.28601027,
+          26.04717065
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "甲醇的急救措施",
+        "infoContent": "急救措施皮肤接触：脱去污染的衣着，用肥皂水和清水彻底冲洗皮肤。\n眼睛接触：提起眼睑，用流动清水或生理盐水冲洗，就医。\n吸入：迅速脱离现场至空气新鲜处；保持呼吸道通畅；如呼吸困难，给输氧；如呼吸停止，立即进行人工呼吸，就医。\n食入：饮足量温水，催吐或用清水或 1%硫代硫酸钠溶液洗胃，就医。"
+      },
+      {
+        "eventId": 3,
+        "eventLink": "控制源头",
+        "eventAction": "选择物资",
+        "effectImage": "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/01/1-1/车辆碰撞道路防护栏侧翻、溶液泄漏.jpg",
+        "effectLocation": [
+          119.28605318,
+          26.04700919
+        ],
+        "actionValue": "已确定泄漏物质为甲醇，现场人员马上佩戴正压式呼吸器、防护镜、橡胶手套，穿好防化服，为进入事故区域做好个人防护准备。",
+        "actionImageA": [
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/02/2-1/人员集合国道.jpg"
+        ],
+        "imageLocationA": [
+          119.28601027,
+          26.04717065
+        ],
+        "actionImageB": [
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/02/2-2/正压式呼吸器.jpg",
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/02/2-2/防护镜.jpg",
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/02/2-2/橡胶手套.jpg",
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/02/2-2/防化服.jpg"
+        ],
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "甲醇中毒危害和症状",
+        "infoContent": "中毒症状身体危害：对中枢神经系统有麻醉作用；对视神经和视网膜有特殊选择作用，引起病变；可致代谢性酸中毒。\n急性中毒：短时大量吸入出现轻度眼上呼吸道刺激症状（口服有胃肠道刺激症状）；经一段时间潜伏期后出现头痛、头晕、乏力、眩晕、酒醉感、意识朦胧、谵妄，甚至昏迷。视神经及视网膜病变，可有视物模糊、复视等，重者失明。代谢性酸中毒时出现二氧化碳结合力下降、呼吸加速等。\n慢性影响：神经衰弱综合征，植物神经功能失调，粘膜刺激，视力减退等。皮肤出现脱脂、皮炎等。"
+      },
+      {
+        "eventId": 3,
+        "eventLink": "控制源头",
+        "eventAction": "环境排查",
+        "effectImage": "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/01/1-1/车辆碰撞道路防护栏侧翻、溶液泄漏.jpg",
+        "effectLocation": [
+          119.28605318,
+          26.04700919
+        ],
+        "actionValue": "现场人员到达现场，立即将罐车司机送往医院检查，同时开展排查工作：\n一是对车辆附近的可燃物进行确定和转移，避免引起更严重的燃爆事故；\n二是对周边环境敏感点、可能的纳污水体开展排查，初步预测可能受到影响的位置和范围。",
+        "actionImageA": [
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/02/2-3/敏感点排查.jpg",
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/02/2-3/易燃物排查.jpg"
+        ],
+        "imageLocationA": [
+          119.28590298,
+          26.04726222
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "coordinate": [
+          {
+            "name": "处置点",
+            "location": [
+              119.28594857,
+              26.04692726
+            ]
+          },
+          {
+            "name": "处置点",
+            "location": [
+              119.28626776,
+              26.04730560
+            ]
+          }
+        ],
+        "infoName": "甲醇的储存注意事项",
+        "infoContent": "储存注意事项储存于阴凉、通风良好的专用库房内，远离火种、热源；库温不宜超过37℃，保持容器密封；应与氧化剂、酸类、碱金属等分开存放，切忌混储；采用防爆型照明、通风设施；禁止使用易产生火花的机械设备和工具；储区应备有泄漏应急处理设备和合适的收容材料。"
+      },
+      {
+        "eventId": 3,
+        "eventLink": "控制源头",
+        "eventAction": "执行源头控制",
+        "effectImage": "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/01/1-1/车辆碰撞道路防护栏侧翻、溶液泄漏.jpg",
+        "effectLocation": [
+          119.28605318,
+          26.04700919
+        ],
+        "actionValue": "事故发生的直接原因是甲醇储罐槽车碰撞道路防护栏导致翻车，储罐破损发生泄漏，甲醇流入路边沟渠，并顺着沟渠进入河道。现场人员在消防人员用水枪水稀释掩护下，查明甲醇贮槽上泄漏点后，使用专用胶块、钢丝绳拉紧器、捆绑式堵漏器对破裂罐体进行堵漏，尽可能控制污染源，减少泄漏的污染物。",
+        "actionImageA": [
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/02/2-4/水枪喷水稀释掩护、堵漏作业.jpg"
+        ],
+        "imageLocationA": [
+          119.28601027,
+          26.04698269
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "甲醇运输事故处置要点",
+        "infoContent": "当储罐或货车发生着火时，尽可能远距离灭火或用遥控水枪、水炮扑救;用大量自来水冷却装有危险物的容器，直到火完全熄灭；如果容器的安全阀发出响声或储罐变色，应迅速撤离，远离被大火吞没的储罐。\n当发生溢出或泄漏时，救援人员应穿全封闭式防护服处理无着火的溢出或泄漏;处理火源，所用的设备必须接地;切勿接触或穿越泄漏物;防止泄漏物进入排水沟、下水道等，并在泄漏物的前方设置隔离区，等待处理。"
+      },
+      {
+        "eventId": 3,
+        "eventLink": "应急响应",
+        "eventAction": "影响范围分析",
+        "effectImage": "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/01/1-1/车辆碰撞道路防护栏侧翻、溶液泄漏.jpg",
+        "effectLocation": [
+          119.28605318,
+          26.04700919
+        ],
+        "actionValue": "通过现场排查，甲醇泄漏量预估15吨，且甲醇已从事发道路段沟渠入河口扩散到下游水域，预测接近约2公里，泄漏的甲醇挥发形成甲醇蒸汽，引起了周边1公里内居民出现头晕、头痛等身体不适症状。由于区域内气压较低，风力较小，气味难以消散，导致500米内区域弥漫异味。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 2,
+            "description": "受污染的河流段"
+          },
+          {
+            "kilometre": 1,
+            "description": "刺激性气体引起不适的居民"
+          },
+          {
+            "kilometre": 0.5,
+            "description": "气味弥漫的区域"
+          }
+        ]
+      },
+      {
+        "eventId": 3,
+        "eventLink": "应急响应",
+        "eventAction": "造成危害分析",
+        "effectImage": "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/01/1-1/车辆碰撞道路防护栏侧翻、溶液泄漏.jpg",
+        "effectLocation": [
+          119.28605318,
+          26.04700919
+        ],
+        "actionValue": "由于侧翻事故导致泄漏事故的影响，带来了不同程度的危害：\n一是从槽车泄漏的甲醇已顺着路边沟渠进入河道，其作为一种有毒的化学品，会破坏水中的微生物、植物和动物，破坏河中生态平衡，同时通过生物累积作用进入食物链，引起中毒。\n二是甲醇易挥发，形成的甲醇蒸汽对周边，特别是下风向居民的神经系统、呼吸系统、消化系统造成损害。",
+        "actionImageA": [
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/03/3-2/河流中漂浮死鱼.jpg",
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/03/3-2/群众不适现象.jpg"
+        ],
+        "imageLocationA": [
+          119.28655207,
+          26.04717788
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 2,
+            "description": "受污染的河流段"
+          },
+          {
+            "kilometre": 1,
+            "description": "刺激性气体引起不适的居民"
+          },
+          {
+            "kilometre": 0.5,
+            "description": "气味弥漫的区域"
+          }
+        ]
+      },
+      {
+        "eventId": 3,
+        "eventLink": "应急响应",
+        "eventAction": "调动资源分析",
+        "effectImage": "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/01/1-1/车辆碰撞道路防护栏侧翻、溶液泄漏.jpg",
+        "effectLocation": [
+          119.28605318,
+          26.04700919
+        ],
+        "actionValue": "根据事故影响范围和危害分析，单纯依靠X区环保部门、X区消防支队人员无法应对本次突发事故的处置工作，讨论决定需寻求X区人民政府协调X区水利局、X区水文局等相关部门的支援，开展应急工作。",
+        "actionImageA": [
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/03/3-2/河流中漂浮死鱼.jpg",
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/03/3-2/群众不适现象.jpg"
+        ],
+        "imageLocationA": [
+          119.28655207,
+          26.04717788
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": [
+          "X区人民政府协调X区水利局",
+          "X区水文局"
+        ],
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 2,
+            "description": "受污染的河流段"
+          },
+          {
+            "kilometre": 1,
+            "description": "刺激性气体引起不适的居民"
+          },
+          {
+            "kilometre": 0.5,
+            "description": "气味弥漫的区域"
+          }
+        ]
+      },
+      {
+        "eventId": 3,
+        "eventLink": "应急响应",
+        "eventAction": "确定响应级别",
+        "effectImage": "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/01/1-1/车辆碰撞道路防护栏侧翻、溶液泄漏.jpg",
+        "effectLocation": [
+          119.28605318,
+          26.04700919
+        ],
+        "actionValue": "根据本次事故的影响和危害，分析所需的应急资源，确定本次应急响应级别，需启动X区人民政府突发环境事件应急预案Ⅲ级响应，成立应急领导小组。",
+        "actionImageA": [
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/03/3-2/河流中漂浮死鱼.jpg",
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/03/3-2/群众不适现象.jpg"
+        ],
+        "imageLocationA": [
+          119.28655207,
+          26.04717788
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "启动X区人民政府突发环境事件应急预案Ⅲ级响应",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 0.6,
+            "description": "火势圈"
+          },
+          {
+            "kilometre": 1.5,
+            "description": "冲击范围"
+          },
+          {
+            "kilometre": 3,
+            "description": "异味范围"
+          }
+        ]
+      },
+      {
+        "eventId": 3,
+        "eventLink": "疏散撤离",
+        "eventAction": "疏散和撤离范围分析",
+        "effectImage": "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/01/1-1/车辆碰撞道路防护栏侧翻、溶液泄漏.jpg",
+        "effectLocation": [
+          119.28605318,
+          26.04700919
+        ],
+        "actionValue": "应急响应启动后，划定了事故区、隔离区、撤离区，经应急领导小组和专家分析，划定了事故点中心30m范围内为事故区，事故点中心2km范围内为隔离区，事故点中心500m为撤离区。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 0.03,
+            "description": "事故区"
+          },
+          {
+            "kilometre": 2,
+            "description": "隔离区"
+          },
+          {
+            "kilometre": 0.5,
+            "description": "撤离区"
+          }
+        ]
+      },
+      {
+        "eventId": 3,
+        "eventLink": "疏散撤离",
+        "eventAction": "确定隔离点和疏散路线",
+        "effectImage": "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/01/1-1/车辆碰撞道路防护栏侧翻、溶液泄漏.jpg",
+        "effectLocation": [
+          119.28605318,
+          26.04700919
+        ],
+        "actionValue": "在确定应急疏散与撤离方案后，商定了X区体育场为集中撤离点，距离事故点距离为2km，需将事故中心点1km范围内的群众进行撤离转移，根据实际情况制定了撤离路线，避免事故影响对群众的身心健康带来危害。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 0.03,
+            "description": "事故区"
+          },
+          {
+            "kilometre": 2,
+            "description": "隔离区"
+          },
+          {
+            "kilometre": 0.5,
+            "description": "撤离区"
+          }
+        ],
+        "line": [
+          {
+            "location": [
+              119.28519487,
+              26.04598744
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              119.28006649,
+              26.03933618
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              119.27281380,
+              26.03337864
+            ],
+            "type": 1
+          }
+        ]
+      },
+      {
+        "eventId": 3,
+        "eventLink": "疏散撤离",
+        "eventAction": "隔离和撒离",
+        "effectImage": "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/01/1-1/车辆碰撞道路防护栏侧翻、溶液泄漏.jpg",
+        "effectLocation": [
+          119.28605318,
+          26.04700919
+        ],
+        "actionValue": "根据确定的撤离集合点和撤离路线，应急队伍开展组织群众进行撤离转移。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 0.03,
+            "description": "事故区"
+          },
+          {
+            "kilometre": 2,
+            "description": "隔离区"
+          },
+          {
+            "kilometre": 0.5,
+            "description": "撤离区"
+          }
+        ],
+        "line": [
+          {
+            "location": [
+              119.28519487,
+              26.04598744
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              119.28006649,
+              26.03933618
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              119.27281380,
+              26.03337864
+            ],
+            "type": 1
+          }
+        ]
+      },
+      {
+        "eventId": 3,
+        "eventLink": "现场处置",
+        "eventAction": "制定方案",
+        "effectImage": "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/01/1-1/车辆碰撞道路防护栏侧翻、溶液泄漏.jpg",
+        "effectLocation": [
+          119.28605318,
+          26.04700919
+        ],
+        "actionValue": "应急领导小组和专家针对现场事故情况进行总结分析，出具详细的应急处置方案。应急处置方案围绕：源头控制、降低浓度、扩散拦截、污染处置四个方面处置内容计划。",
+        "actionImageA": [
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/05/5-1/出方案动作.jpg"
+        ],
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "甲醇泄漏应急处理",
+        "infoContent": "迅速撤离泄漏污染区人员至安全区，并进行隔离，严格限制出入，切断火源；建议应急处理人员戴自给正压式呼吸器，穿防静电工作服，不要直接接触泄漏物，尽可能切断泄漏源；防止流入下水道、排洪沟等限制性空间。 \n小量泄漏：用砂土或其它不燃材料吸附或吸收，也可以用大量水冲洗，洗水稀释后放入废水系统。\n大量泄漏：构筑围堤或挖坑收容，用泡沫覆盖，降低蒸气灾害；用防爆泵转移至槽车或专用收集器内，回收或运至废物处理场所处置。"
+      },
+      {
+        "eventId": 3,
+        "eventLink": "现场处置",
+        "eventAction": "调用物资",
+        "effectImage": "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/01/1-1/车辆碰撞道路防护栏侧翻、溶液泄漏.jpg",
+        "effectLocation": [
+          119.28605318,
+          26.04700919
+        ],
+        "actionValue": "根据现场处置方案，需尽快调动和筹备应急物质，现场应急物质筹备包括：个人防护物资、处置物资、监测设备、辅助工具或设施。\n根据事故的实际情况，本次需调用防化服、空气呼吸器、防护眼镜、橡胶手套等个人防护物资，需调用消防沙、高压水枪、活性炭等处置物资，需调用大型水罐车、倒槽罐车、吊车、战勤保障车等辅助工具。",
+        "actionImageA": [
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/05/5-2/大型水罐车.jpg",
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/05/5-2/倒槽罐车.jpg",
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/05/5-2/吊车.png",
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/05/5-2/防护眼镜.jpg",
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/05/5-2/防化服.jpg",
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/05/5-2/高压水枪.jpg",
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/05/5-2/活性炭.jpg",
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/05/5-2/空气呼吸器.jpg",
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/05/5-2/橡胶手套.jpg",
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/05/5-2/消防沙.png",
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/05/5-2/战勤保障车.png"
+        ],
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": ""
+      },
+      {
+        "eventId": 3,
+        "eventLink": "现场处置",
+        "eventAction": "开展处置",
+        "effectImage": "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/01/1-1/车辆碰撞道路防护栏侧翻、溶液泄漏.jpg",
+        "effectLocation": [
+          119.28605318,
+          26.04700919
+        ],
+        "actionValue": "在确定好处置方案和物资准备完善后，应急队伍开展处置工作：\n1、源头控制：调用倒槽罐车和吊车，同时携带泵组和输液管。先打开油气回收装置门，将管路连接到倒槽罐车，转移余下大部分甲醇；对于油气回路以下的液体，取开罐车尾部的底阀，将吸液管伸入其中，将液体吸出。完成甲醇液体转移后，利用吊车将事故槽罐车扶正并转移。\n2、降低浓度：采用高压水枪，对事故区范围内的大气及泄露的甲醇液体进行喷洒稀释，防止挥发的甲醇蒸汽引起爆炸。\n3、扩散拦截：在各扩散路径加强拦截，利用沙袋对路边进行围堵；针对消防废水，通过增加临时围堰的搭建和导流沟的引流，控制了外环境的蔓延范围。\n4、污染处置：通过在沟渠、污染河段投放大量的活性碳，并通知水厂采用深度处理工艺，避免甲醇危害居民用水安全。",
+        "actionImageA": [
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/05/5-3/降低浓度.jpg"
+        ],
+        "imageLocationA": [
+          119.28600222,
+          26.04699955
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "coordinate": [],
+        "infoName": "甲醇的消防要点",
+        "infoContent": "主要有：抗溶性泡沫、干粉、二氧化碳、砂土等。\n灭火方法：尽可能将容器从火场移至空旷处；喷水保持火场容器冷却，直至灭火结束；处在火场中的容器若已变色或从安全泄压装置中产生声音，必须马上撤离。"
+      },
+      {
+        "eventId": 3,
+        "eventLink": "应急监测",
+        "eventAction": "点位布设",
+        "effectImage": "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/01/1-1/车辆碰撞道路防护栏侧翻、溶液泄漏.jpg",
+        "effectLocation": [
+          119.28605318,
+          26.04700919
+        ],
+        "actionValue": "应急领导小组指挥应急监测组对本次事故开展应急监测，需进行大气监测布点和水体监测布点。方案考虑如下：针对大气监测布点，在事故点上风向100m布设背景点、事故点中心范围1km范围内的污染区域加强布点，在事故点中心2km范围的敏感区域进行点位布设。针对水体监测布点，事故点下游3km范围内每500m布设1个点位，3-10km范围内每1km布设1个点位进行监测监控。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "coordinate": [
+          {
+            "location": [
+              119.28530753,
+              26.04760441
+            ],
+            "name": "气布点1"
+          },
+          {
+            "location": [
+              119.27942276,
+              26.04849361
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.29083824,
+              26.04363544
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.28388596,
+              26.04163042
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.27676201,
+              26.04425236
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.27508831,
+              26.04714414
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.28860664,
+              26.03696477
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.29311275,
+              26.05285037
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.27796364,
+              26.06025264
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              119.28989410,
+              26.05990567
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              119.29856300,
+              26.03927834
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              119.29628849,
+              26.03580796
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              119.27916527,
+              26.03380281
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              119.28246975,
+              26.04999729
+            ],
+            "name": "水布点1"
+          },
+          {
+            "location": [
+              119.29058075,
+              26.04502351
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              119.29512978,
+              26.04296068
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              119.29985046,
+              26.04134123
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              119.30478573,
+              26.04230519
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              119.30919528,
+              26.04442587
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              119.31364775,
+              26.04654651
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              119.32263851,
+              26.04972740
+            ],
+            "name": "水布点3"
+          },
+          {
+            "location": [
+              119.33263779,
+              26.04885990
+            ],
+            "name": "水布点3"
+          },
+          {
+            "location": [
+              119.34217572,
+              26.04629589
+            ],
+            "name": "水布点3"
+          },
+          {
+            "location": [
+              119.35130596,
+              26.04276789
+            ],
+            "name": "水布点3"
+          },
+          {
+            "location": [
+              119.35926676,
+              26.03731181
+            ],
+            "name": "水布点3"
+          },
+          {
+            "location": [
+              119.36677694,
+              26.03131560
+            ],
+            "name": "水布点3"
+          },
+          {
+            "location": [
+              119.37381506,
+              26.02468279
+            ],
+            "name": "水布点3"
+          }
+        ]
+      },
+      {
+        "eventId": 3,
+        "eventLink": "应急监测",
+        "eventAction": "调用设备",
+        "effectImage": "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/01/1-1/车辆碰撞道路防护栏侧翻、溶液泄漏.jpg",
+        "effectLocation": [
+          119.28605318,
+          26.04700919
+        ],
+        "actionValue": "根据应急监测布点方案，结合事故情况，大气需重点监测的指标为甲醇，水体需重点监测的指标为甲醇。调用设备包括：便携式甲醇检测仪、便携式水质检测仪。",
+        "actionImageA": [
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/06/6-2/便携式甲醇检测仪.png",
+          "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/06/6-2/便携式水质检测仪.jpg"
+        ],
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "coordinate": [
+          {
+            "location": [
+              119.28530753,
+              26.04760441
+            ],
+            "name": "气布点1"
+          },
+          {
+            "location": [
+              119.27942276,
+              26.04849361
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.29083824,
+              26.04363544
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.28388596,
+              26.04163042
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.27676201,
+              26.04425236
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.27508831,
+              26.04714414
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.28860664,
+              26.03696477
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.29311275,
+              26.05285037
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.27796364,
+              26.06025264
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              119.28989410,
+              26.05990567
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              119.29856300,
+              26.03927834
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              119.29628849,
+              26.03580796
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              119.27916527,
+              26.03380281
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              119.28246975,
+              26.04999729
+            ],
+            "name": "水布点1"
+          },
+          {
+            "location": [
+              119.29058075,
+              26.04502351
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              119.29512978,
+              26.04296068
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              119.29985046,
+              26.04134123
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              119.30478573,
+              26.04230519
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              119.30919528,
+              26.04442587
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              119.31364775,
+              26.04654651
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              119.32263851,
+              26.04972740
+            ],
+            "name": "水布点3"
+          },
+          {
+            "location": [
+              119.33263779,
+              26.04885990
+            ],
+            "name": "水布点3"
+          },
+          {
+            "location": [
+              119.34217572,
+              26.04629589
+            ],
+            "name": "水布点3"
+          },
+          {
+            "location": [
+              119.35130596,
+              26.04276789
+            ],
+            "name": "水布点3"
+          },
+          {
+            "location": [
+              119.35926676,
+              26.03731181
+            ],
+            "name": "水布点3"
+          },
+          {
+            "location": [
+              119.36677694,
+              26.03131560
+            ],
+            "name": "水布点3"
+          },
+          {
+            "location": [
+              119.37381506,
+              26.02468279
+            ],
+            "name": "水布点3"
+          }
+        ]
+      },
+      {
+        "eventId": 3,
+        "eventLink": "应急监测",
+        "eventAction": "开展监测",
+        "effectImage": "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/01/1-1/车辆碰撞道路防护栏侧翻、溶液泄漏.jpg",
+        "effectLocation": [
+          119.28605318,
+          26.04700919
+        ],
+        "actionValue": "应急监测组根据布点监测方案，携带监测仪器，分组进行各点位现场监测工作。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "coordinate": [
+          {
+            "location": [
+              119.28530753,
+              26.04760441
+            ],
+            "name": "气布点1"
+          },
+          {
+            "location": [
+              119.27942276,
+              26.04849361
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.29083824,
+              26.04363544
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.28388596,
+              26.04163042
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.27676201,
+              26.04425236
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.27508831,
+              26.04714414
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.28860664,
+              26.03696477
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.29311275,
+              26.05285037
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.27796364,
+              26.06025264
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              119.28989410,
+              26.05990567
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              119.29856300,
+              26.03927834
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              119.29628849,
+              26.03580796
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              119.27916527,
+              26.03380281
+            ],
+            "name": "气布点3"
+          },
+          {
+            "location": [
+              119.28246975,
+              26.04999729
+            ],
+            "name": "水布点1"
+          },
+          {
+            "location": [
+              119.29058075,
+              26.04502351
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              119.29512978,
+              26.04296068
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              119.29985046,
+              26.04134123
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              119.30478573,
+              26.04230519
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              119.30919528,
+              26.04442587
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              119.31364775,
+              26.04654651
+            ],
+            "name": "水布点2"
+          },
+          {
+            "location": [
+              119.32263851,
+              26.04972740
+            ],
+            "name": "水布点3"
+          },
+          {
+            "location": [
+              119.33263779,
+              26.04885990
+            ],
+            "name": "水布点3"
+          },
+          {
+            "location": [
+              119.34217572,
+              26.04629589
+            ],
+            "name": "水布点3"
+          },
+          {
+            "location": [
+              119.35130596,
+              26.04276789
+            ],
+            "name": "水布点3"
+          },
+          {
+            "location": [
+              119.35926676,
+              26.03731181
+            ],
+            "name": "水布点3"
+          },
+          {
+            "location": [
+              119.36677694,
+              26.03131560
+            ],
+            "name": "水布点3"
+          },
+          {
+            "location": [
+              119.37381506,
+              26.02468279
+            ],
+            "name": "水布点3"
+          }
+        ]
+      },
+      {
+        "eventId": 4,
+        "eventLink": "发现事故",
+        "eventAction": "事故状态",
+        "effectImage": "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/01/1-1/液氨储罐管道阀门松动发生泄漏.jpg",
+        "effectLocation": [
+          119.31331720,
+          26.02545971
+        ],
+        "actionValue": "2021年6月28日15时21分，N省C市Y园区B企业制冷站罐区的液氨储罐在开工生产运行过程中发生泄漏。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "液氨基本概况",
+        "infoContent": "液氨是一种无色液体，有强烈刺激性气味。氨作为一种重要的化工原料，为运输及储存便利，通常将气态的氨气通过加压或冷却得到液态氨。液氨易溶于水，溶于水后形成铵根离子NH4+、氢氧根离子OH-，溶液呈碱性。液氨多储于耐压钢瓶或钢槽中，且不能与乙醛、丙烯醛、硼等物质共存。液氨在工业上应用广泛，具有腐蚀性且容易挥发，所以其化学事故发生率很高。"
+      },
+      {
+        "eventId": 4,
+        "eventLink": "发现事故",
+        "eventAction": "发现状态",
+        "effectImage": "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/01/1-1/液氨储罐管道阀门松动发生泄漏.jpg",
+        "effectLocation": [
+          119.31331720,
+          26.02545971
+        ],
+        "actionValue": "液氨泄漏约15分钟后，制冷站罐区巡检人员闻到强烈刺激性气味，巡查发现了液氨泄漏，立即撤离到上风向处，并开启液氨储罐的喷淋系统稀释泄漏氨气。但于此同时由于泄漏量和浓度达到限值，触发了报警装置，现场已开始冒出大量浓烟，公司监控中心已接收到警报和事故视频信息。",
+        "actionImageA": [
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/01/1-2/巡检人员发现泄漏并撤离开启喷淋、报警和监控浓烟.jpg"
+        ],
+        "imageLocationA": [
+          119.31325347,
+          26.02543840
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "液氨的储存运输注意事项",
+        "infoContent": "液氨为有毒气体采用钢瓶或槽车灌装；灌装用钢瓶或槽车应符合国家劳动局颁发的“气瓶安全监察规程”、“固定式压力容器安全技术监察规程”等有关规定；装运液氨的钢瓶和槽车必须符合中华人民共和国交通部制订的《危险货物运输规则》，运输过程中应避免受热，严禁烟火；钢瓶必须有安全帽，瓶外用橡皮圈或草绳包扎，防止激烈撞击和震动；液氨钢瓶应存放于库房或有棚的平台上；露天堆放时，应以帐篷遮盖，防止日光直射；主要靠铁路和公路运输。"
+      },
+      {
+        "eventId": 4,
+        "eventLink": "发现事故",
+        "eventAction": "上报事故",
+        "effectImage": "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/01/1-1/液氨储罐管道阀门松动发生泄漏.jpg",
+        "effectLocation": [
+          119.31331720,
+          26.02545971
+        ],
+        "actionValue": "驾驶人立马电话通知公司负责人并报警求助，公司环保负责人立即增派人手赶赴事故现场，并报告区生态环境局；同时，接警中心工作人员接到信息后，紧急通报到区生态环境局、区交通局及区消防支队。",
+        "actionImageA": [
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/01/1-3/巡检人员上报、监控中心警报响起.jpg"
+        ],
+        "imageLocationA": [
+          119.31288332,
+          26.02553602
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "液氨泄漏的报警程序",
+        "infoContent": "①发生液氨泄漏时，事故单位主要负责人应当立即按照本单位危险化学品应急预案组织救援，并向当地应急管理局和环境保护、公安、卫生主管部门报告。\n②报警的内容包括:事故发生的时间、地点，危险化学品的种类和数量，现场状况，已采取的措施，联络电话、联络人姓名等，如果有人员中毒或伤亡应拨打120急救电话。"
+      },
+      {
+        "eventId": 4,
+        "eventLink": "控制源头",
+        "eventAction": "队伍入场",
+        "effectImage": "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/01/1-1/液氨储罐管道阀门松动发生泄漏.jpg",
+        "effectLocation": [
+          119.31331720,
+          26.02545971
+        ],
+        "actionValue": "接到上报信息后，公司环保负责人立即组织人员前往制冷站罐区查看情况，并安排人员密切关注监控。",
+        "actionImageA": [
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/02/2-1/人员集合制冷站罐区、监控中心人员站岗.jpg"
+        ],
+        "imageLocationA": [
+          119.31326956,
+          26.02570714
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "液氨罐区个人防护器具配备",
+        "infoContent": "①在脱硫集控室、煤场、制氢站等工作车间应配备防氨专用防毒面具。氨区要配备2%硼酸溶液或食醋，食用糖，洗眼器。\n②运行巡检岗位、氨区设备维护岗位应配备正压式空气呼吸器，防护服、防护眼镜、长靴、耐酸碱手套。"
+      },
+      {
+        "eventId": 4,
+        "eventLink": "控制源头",
+        "eventAction": "选择物资",
+        "effectImage": "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/01/1-1/液氨储罐管道阀门松动发生泄漏.jpg",
+        "effectLocation": [
+          119.31331720,
+          26.02545971
+        ],
+        "actionValue": "已确定泄漏物质为氨，现场人员马上佩戴正压式呼吸器、防护镜、防碱手套、胶鞋，穿好耐腐蚀防化服，为进入事故区域做好个人防护准备。",
+        "actionImageA": [
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/02/2-1/人员集合制冷站罐区、监控中心人员站岗.jpg"
+        ],
+        "imageLocationA": [
+          119.31326956,
+          26.02570714
+        ],
+        "actionImageB": [
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/02/2-2/正压式呼吸器.jpg",
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/02/2-2/防护镜.jpg",
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/02/2-2/防碱手套.jpg",
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/02/2-2/耐腐蚀防化服.jpg"
+        ],
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "液氨的接触危害",
+        "infoContent": "低浓度的氨对眼和潮湿的皮肤能迅速产生刺激作用；潮湿的皮肤或眼睛接触高浓度的氨气能引起严重的化学烧伤；皮肤接触可引起严重疼痛和烧伤，并能发生咖啡样着色；被腐蚀部位呈胶状并发软，可发生深度组织破坏；高浓度蒸气对眼睛有强刺激性，可引起疼痛和烧伤，导致明显的炎症并可能发生水肿、上皮组织破坏、角膜混浊和虹膜发炎；轻度病例一般会缓解，严重病例可能会长期持续，并发生持续性水肿、疤痕、永久性混浊、眼睛膨出、白内障、眼睑和眼球粘连及失明等并发症；多次或持续接触氨会导致结膜炎。"
+      },
+      {
+        "eventId": 4,
+        "eventLink": "控制源头",
+        "eventAction": "环境排查",
+        "effectImage": "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/01/1-1/液氨储罐管道阀门松动发生泄漏.jpg",
+        "effectLocation": [
+          119.31331720,
+          26.02545971
+        ],
+        "actionValue": "现场人员开展排查工作：\n一是对制冷站罐区附近的可燃物进行确定和转移，避免泄漏引起燃烧；\n二是进入事故区域确认液氨泄漏源头，为控制源头做好分析；\n三是对厂区边界和外部环境开展排查，避免泄漏废液流入外环境，初步分析氨气挥发的影响范围。",
+        "actionImageA": [
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/02/2-3/易燃物排查.jpg",
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/02/2-3/源头排查.jpg",
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/02/2-3/外环境排查.jpg"
+        ],
+        "imageLocationA": [
+          119.31324542,
+          26.02521064
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "coordinate": [
+          {
+            "name": "处置点",
+            "location": [
+              119.31331783,
+              26.02545165
+            ]
+          },
+          {
+            "name": "处置点",
+            "location": [
+              119.31313545,
+              26.02532392
+            ]
+          },
+          {
+            "name": "处置点",
+            "location": [
+              119.31324810,
+              26.02517930
+            ]
+          }
+        ],
+        "infoName": "液氨的储存注意事项",
+        "infoContent": "储存于阴凉、通风的库房；远离火种、热源；库温不宜超过30℃。应与氧化剂、酸类、卤素、食用化学品分开存放，切忌混储；采用防爆型照明、通风设施；禁止使用易产生火花的机械设备和工具；储区应备有泄漏应急处理设备。"
+      },
+      {
+        "eventId": 4,
+        "eventLink": "控制源头",
+        "eventAction": "执行源头控制",
+        "effectImage": "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/01/1-1/液氨储罐管道阀门松动发生泄漏.jpg",
+        "effectLocation": [
+          119.31331720,
+          26.02545971
+        ],
+        "actionValue": "通过现场排查和中控系统查看，找到事故源头，事故发生的直接原因是液氨输送管道由于长期没有维护保养导致老化破损，在输料过程中液氨从破损位置泄漏。现场人员立即使用无火花工具对泄漏点进行捆扎封堵，初步控制泄漏源头，避免泄漏量继续加大。",
+        "actionImageA": [
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/02/2-4/管道破损漏液、捆扎封堵.jpg"
+        ],
+        "imageLocationA": [
+          119.31330113,
+          26.02541295
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "液氨储罐泄漏源控制",
+        "infoContent": "①切断泄漏源时，必须在开花水枪或喷雾水枪的掩护下，谨慎操作。若条件允许，操作人员应站在上风口。\n②输送液氨的容器、槽车、储罐或管道发生泄漏时，应切断泄漏源，制止泄漏。"
+      },
+      {
+        "eventId": 4,
+        "eventLink": "应急响应",
+        "eventAction": "影响范围分析",
+        "effectImage": "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/01/1-1/液氨储罐管道阀门松动发生泄漏.jpg",
+        "effectLocation": [
+          119.31331720,
+          26.02545971
+        ],
+        "actionValue": "通过现场排查，甲醇泄漏量预估15吨，且甲醇已从事发道路段沟渠入河口扩散到下游水域，预测接近约2公里，泄漏的甲醇挥发形成甲醇蒸汽，引起了周边1公里内居民出现头晕、头痛等身体不适症状。由于区域内气压较低，风力较小，气味难以消散，导致500米内区域弥漫异味。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 0.5,
+            "description": "异味范围"
+          }
+        ]
+      },
+      {
+        "eventId": 4,
+        "eventLink": "应急响应",
+        "eventAction": "造成危害分析",
+        "effectImage": "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/01/1-1/液氨储罐管道阀门松动发生泄漏.jpg",
+        "effectLocation": [
+          119.31331720,
+          26.02545971
+        ],
+        "actionValue": "由于液氨储罐泄漏，给厂内带来了不同程度的影响：\n一是液氨泄漏物料通过制冷站罐区流入厂区的雨污水管网；\n二是泄漏导致产生的氨气蒸汽引起厂内员工身体不适。",
+        "actionImageA": [
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/03/3-2/物料流经雨污水管网的污染现象.jpg",
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/03/3-2/员工不适.jpg"
+        ],
+        "imageLocationA": [
+          119.31242241,
+          26.02552488
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 0.5,
+            "description": "异味范围"
+          }
+        ]
+      },
+      {
+        "eventId": 4,
+        "eventLink": "应急响应",
+        "eventAction": "调动资源分析",
+        "effectImage": "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/01/1-1/液氨储罐管道阀门松动发生泄漏.jpg",
+        "effectLocation": [
+          119.31331720,
+          26.02545971
+        ],
+        "actionValue": "根据事故的影响范围和危害分析，B企业可应对本次突发事故的处置工作，通过集合厂内应急救援队伍力量和资源开展应急工作。",
+        "actionImageA": [
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/03/3-2/物料流经雨污水管网的污染现象.jpg",
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/03/3-2/员工不适.jpg"
+        ],
+        "imageLocationA": [
+          119.31242241,
+          26.02552488
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 0.5,
+            "description": "异味范围"
+          }
+        ]
+      },
+      {
+        "eventId": 4,
+        "eventLink": "应急响应",
+        "eventAction": "确定响应级别",
+        "effectImage": "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/01/1-1/液氨储罐管道阀门松动发生泄漏.jpg",
+        "effectLocation": [
+          119.31331720,
+          26.02545971
+        ],
+        "actionValue": "根据本次事故的影响和危害，分析所需的应急资源，确定本次应急响应级别，需启动B公司突发环境事件应急预案Ⅱ级响应，成立应急领导小组。",
+        "actionImageA": [
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/03/3-2/物料流经雨污水管网的污染现象.jpg",
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/03/3-2/员工不适.jpg"
+        ],
+        "imageLocationA": [
+          119.31242241,
+          26.02552488
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "启动B公司突发环境事件应急预案Ⅱ级响应",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 0.5,
+            "description": "异味范围"
+          }
+        ]
+      },
+      {
+        "eventId": 4,
+        "eventLink": "疏散撤离",
+        "eventAction": "疏散和撤离范围分析",
+        "effectImage": "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/01/1-1/液氨储罐管道阀门松动发生泄漏.jpg",
+        "effectLocation": [
+          119.31331720,
+          26.02545971
+        ],
+        "actionValue": "应急响应启动后，划定了事故区、隔离区、撤离区，经应急领导小组和专家分析，划定了事故点中心200m范围内为事故区，事故点中心500m范围内为隔离区，事故点中心1km为撤离区。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 0.2,
+            "description": "事故区"
+          },
+          {
+            "kilometre": 0.5,
+            "description": "隔离区"
+          },
+          {
+            "kilometre": 1,
+            "description": "撤离区"
+          }
+        ]
+      },
+      {
+        "eventId": 4,
+        "eventLink": "疏散撤离",
+        "eventAction": "确定隔离点和疏散路线",
+        "effectImage": "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/01/1-1/液氨储罐管道阀门松动发生泄漏.jpg",
+        "effectLocation": [
+          119.31331720,
+          26.02545971
+        ],
+        "actionValue": "在确定应急疏散与撤离方案后，商定了事故点为中心1km处的厂区办公楼前面空地为集中撤离点，需将厂内的员工进行撤离转移，根据实际情况制定了撤离路线，避免事故影响对员工的身心健康带来危害。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 0.2,
+            "description": "事故区"
+          },
+          {
+            "kilometre": 0.5,
+            "description": "隔离区"
+          },
+          {
+            "kilometre": 1,
+            "description": "撤离区"
+          }
+        ],
+        "line": [
+          {
+            "location": [
+              119.31326956,
+              26.02554566
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              119.31321859,
+              26.02681343
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              119.31296378,
+              26.02583488
+            ],
+            "type": 2
+          },
+          {
+            "location": [
+              119.31331515,
+              26.02584935
+            ],
+            "type": 2
+          },
+          {
+            "location": [
+              119.31321859,
+              26.02681343
+            ],
+            "type": 2
+          },
+          {
+            "location": [
+              119.31274384,
+              26.02554084
+            ],
+            "type": 3
+          },
+          {
+            "location": [
+              119.31234419,
+              26.02554084
+            ],
+            "type": 3
+          },
+          {
+            "location": [
+              119.31236833,
+              26.02651457
+            ],
+            "type": 3
+          },
+          {
+            "location": [
+              119.31327492,
+              26.02651698
+            ],
+            "type": 3
+          },
+          {
+            "location": [
+              119.31321859,
+              26.02681343
+            ],
+            "type": 3
+          }
+        ]
+      },
+      {
+        "eventId": 4,
+        "eventLink": "疏散撤离",
+        "eventAction": "隔离和撒离",
+        "effectImage": "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/01/1-1/液氨储罐管道阀门松动发生泄漏.jpg",
+        "effectLocation": [
+          119.31331720,
+          26.02545971
+        ],
+        "actionValue": "根据确定的撤离集合点和撤离路线，应急队伍开展组织厂内员工进行撤离转移。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "circle": [
+          {
+            "kilometre": 0.2,
+            "description": "事故区"
+          },
+          {
+            "kilometre": 0.5,
+            "description": "隔离区"
+          },
+          {
+            "kilometre": 1,
+            "description": "撤离区"
+          }
+        ],
+        "line": [
+          {
+            "location": [
+              119.31326956,
+              26.02554566
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              119.31321859,
+              26.02681343
+            ],
+            "type": 1
+          },
+          {
+            "location": [
+              119.31296378,
+              26.02583488
+            ],
+            "type": 2
+          },
+          {
+            "location": [
+              119.31331515,
+              26.02584935
+            ],
+            "type": 2
+          },
+          {
+            "location": [
+              119.31321859,
+              26.02681343
+            ],
+            "type": 2
+          },
+          {
+            "location": [
+              119.31274384,
+              26.02554084
+            ],
+            "type": 3
+          },
+          {
+            "location": [
+              119.31234419,
+              26.02554084
+            ],
+            "type": 3
+          },
+          {
+            "location": [
+              119.31236833,
+              26.02651457
+            ],
+            "type": 3
+          },
+          {
+            "location": [
+              119.31327492,
+              26.02651698
+            ],
+            "type": 3
+          },
+          {
+            "location": [
+              119.31321859,
+              26.02681343
+            ],
+            "type": 3
+          }
+        ]
+      },
+      {
+        "eventId": 4,
+        "eventLink": "现场处置",
+        "eventAction": "制定方案",
+        "effectImage": "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/01/1-1/液氨储罐管道阀门松动发生泄漏.jpg",
+        "effectLocation": [
+          119.31331720,
+          26.02545971
+        ],
+        "actionValue": "应急领导小组和专家针对现场事故情况进行总结分析，出具详细的应急处置方案。应急处置方案围绕：截断污染、降低浓度、转移废物三个方面处置内容计划。",
+        "actionImageA": [
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/05/5-1/出方案动作.jpg"
+        ],
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "infoName": "液氨泄漏现场的处置",
+        "infoContent": "①泄漏物的处置：未污染的泄漏物应运回生产、使用单位或具有资质的专业危险废物处理机构进行回收利用。被污染的泄漏物收集后运至具有资质的专业危险废物处理机构进行处理。\n②污染物的处置：对被污染的设备、设施、工具、器材及防护用品等，由救险人员用开花或喷雾水流进行集中洗消，再用水进行冲洗，冲洗的水统一收集，再进行处置，防止二次污染。\n③泄漏区的处置：对泄漏区的路面等用大量水进行冲洗，冲洗的水统一收集，再进行处理。"
+      },
+      {
+        "eventId": 4,
+        "eventLink": "现场处置",
+        "eventAction": "调用物资",
+        "effectImage": "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/01/1-1/液氨储罐管道阀门松动发生泄漏.jpg",
+        "effectLocation": [
+          119.31331720,
+          26.02545971
+        ],
+        "actionValue": "根据现场处置方案，需尽快调动和筹备应急物质，现场应急物质筹备包括：个人防护物资、处置物资、监测设备、辅助工具或设施。\n根据事故的实际情况，本次需调用正压式呼吸器、防护镜、防碱手套、胶鞋、耐腐蚀防化服等个人防护物资，需调用无火花封堵工具对泄漏进行处理，需调用喷雾水枪、槽车、应急池等辅助工具和设施。",
+        "actionImageA": [
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/05/5-2/槽车.jpg",
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/05/5-2/防护镜.jpg",
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/05/5-2/防碱手套.jpg",
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/05/5-2/耐腐蚀防化服.jpg",
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/05/5-2/喷雾水枪.jpg",
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/05/5-2/无火花封堵工具.jpg",
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/05/5-2/应急池.png",
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/05/5-2/正压式呼吸器.jpg"
+        ],
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": ""
+      },
+      {
+        "eventId": 4,
+        "eventLink": "现场处置",
+        "eventAction": "开展处置",
+        "effectImage": "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/01/1-1/液氨储罐管道阀门松动发生泄漏.jpg",
+        "effectLocation": [
+          119.31331720,
+          26.02545971
+        ],
+        "actionValue": "1、截断污染：①迅速关闭事故储罐与其他储罐之间的连接阀，防止其他储罐的物料流入液氨储罐；②关闭厂区的雨水闸阀，避免泄漏废液流入雨水管网进入外环境水体；③利用无火花工具对泄漏点进行封堵。\n2、降低浓度：采用喷雾水流对事故附近的空气进行稀释，抑制蒸汽的挥发，通过水枪的稀释使现场的氨气逐渐散去。\n3、转移废物：①建立临时围堰对事故废水进行暂存，利用槽车进行转移；②打开应急池切换阀，使得部分污染废水自流到应急池暂存。",
+        "actionImageA": [
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/05/5-3/截断污染.png",
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/05/5-3/降低浓度.jpg",
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/05/5-3/转移废物.jpg"
+        ],
+        "imageLocationA": [
+          119.31333393,
+          26.02547817
+        ],
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "coordinate": [
+          {
+            "location": [
+              119.31331784,
+              26.02569750
+            ],
+            "name": "处置点"
+          },
+          {
+            "location": [
+              119.31334466,
+              26.02544443
+            ],
+            "name": "处置点"
+          },
+          {
+            "location": [
+              119.31244075,
+              26.02579391
+            ],
+            "name": "处置点"
+          }
+        ],
+        "infoName": "液氨泄漏应急处置措施",
+        "infoContent": "①少量泄漏：撤退区域内所有人员；防止吸入蒸气，防止接触液体或气体；处置人员应使用呼吸器；禁止进入氨气可能汇集的局限空间，并加强通风；只能在保证安全的情况下堵漏；泄漏的容器应转移到安全地带，并且仅在确保安全的情况下才能打开阀门泄压；可用砂土、蛭石等惰性吸收材料收集和吸附泄漏物；收集的泄漏物应放在贴有相应标签的密闭容器中，以便废弃处理。\n②大量泄漏：疏散场所内所有未防护人员，并向上风向转移；泄漏处置人员应穿上全封闭重型防化服，佩戴好空气呼吸器，在做好个人防护措施后，用喷雾水流对泄漏区域进行稀释；通过水枪的稀释，使现场的氨气渐渐散去，利用无火花工具对泄漏点进行封堵。"
+      },
+      {
+        "eventId": 4,
+        "eventLink": "应急监测",
+        "eventAction": "点位布设",
+        "effectImage": "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/01/1-1/液氨储罐管道阀门松动发生泄漏.jpg",
+        "effectLocation": [
+          119.31331720,
+          26.02545971
+        ],
+        "actionValue": "应急领导小组指挥应急监测组对本次事故开展应急监测，需进行大气监测布点和水体监测布点。方案考虑如下：针对大气监测布点，在液氨储罐泄漏事故点上风向100m布设背景点、事故点中心范围500m范围内的污染区域加强布点，在事故点中心1km范围的进行监控点位布设。针对水体监测布点，在B企业外排口设置监测点，随时监控，避免污染流入外环境。-10km范围内每1km布设1个点位进行监测监控。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "coordinate": [
+          {
+            "location": [
+              119.31403130,
+              26.02488043
+            ],
+            "name": "气布点1"
+          },
+          {
+            "location": [
+              119.31109428,
+              26.02626390
+            ],
+            "name": "气布点1"
+          },
+          {
+            "location": [
+              119.30920601,
+              26.02722799
+            ],
+            "name": "气布点1"
+          },
+          {
+            "location": [
+              119.31060076,
+              26.02524197
+            ],
+            "name": "气布点1"
+          },
+          {
+            "location": [
+              119.30989265,
+              26.02368013
+            ],
+            "name": "气布点1"
+          },
+          {
+            "location": [
+              119.31418419,
+              26.02315951
+            ],
+            "name": "气布点1"
+          },
+          {
+            "location": [
+              119.30935621,
+              26.03048652
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.31178093,
+              26.03112279
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.30641651,
+              26.02545407
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.31555748,
+              26.03145057
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.31366426,
+              26.02487996
+            ],
+            "name": "水布点1"
+          }
+        ]
+      },
+      {
+        "eventId": 4,
+        "eventLink": "应急监测",
+        "eventAction": "调用设备",
+        "effectImage": "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/01/1-1/液氨储罐管道阀门松动发生泄漏.jpg",
+        "effectLocation": [
+          119.31331720,
+          26.02545971
+        ],
+        "actionValue": "根据应急监测布点方案，结合事故情况，大气需重点监测的指标为氨气，水体需重点监测的指标为氨。调用设备包括：便携式氨气检测仪、便携式多功能水质检测仪。",
+        "actionImageA": [
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/06/6-2/便携式氨气检测仪.png",
+          "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/06/6-2/便携式多功能水质检测仪.jpg"
+        ],
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "coordinate": [
+          {
+            "location": [
+              119.31403130,
+              26.02488043
+            ],
+            "name": "气布点1"
+          },
+          {
+            "location": [
+              119.31109428,
+              26.02626390
+            ],
+            "name": "气布点1"
+          },
+          {
+            "location": [
+              119.30920601,
+              26.02722799
+            ],
+            "name": "气布点1"
+          },
+          {
+            "location": [
+              119.31060076,
+              26.02524197
+            ],
+            "name": "气布点1"
+          },
+          {
+            "location": [
+              119.30989265,
+              26.02368013
+            ],
+            "name": "气布点1"
+          },
+          {
+            "location": [
+              119.31418419,
+              26.02315951
+            ],
+            "name": "气布点1"
+          },
+          {
+            "location": [
+              119.30935621,
+              26.03048652
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.31178093,
+              26.03112279
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.30641651,
+              26.02545407
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.31555748,
+              26.03145057
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.31366426,
+              26.02487996
+            ],
+            "name": "水布点1"
+          }
+        ]
+      },
+      {
+        "eventId": 4,
+        "eventLink": "应急监测",
+        "eventAction": "开展监测",
+        "effectImage": "/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/01/1-1/液氨储罐管道阀门松动发生泄漏.jpg",
+        "effectLocation": [
+          119.31331720,
+          26.02545971
+        ],
+        "actionValue": "应急监测组根据布点监测方案，携带监测仪器，分组进行各点位现场监测工作。",
+        "actionImageA": "",
+        "imageLocationA": "",
+        "actionImageB": "",
+        "imageLocationB": "",
+        "actionImageC": "",
+        "imageLocationC": "",
+        "actionImageD": "",
+        "imageLocationD": "",
+        "actionDetailsA": "",
+        "actionDetailsB": "",
+        "coordinate": [
+          {
+            "location": [
+              119.31403130,
+              26.02488043
+            ],
+            "name": "气布点1"
+          },
+          {
+            "location": [
+              119.31109428,
+              26.02626390
+            ],
+            "name": "气布点1"
+          },
+          {
+            "location": [
+              119.30920601,
+              26.02722799
+            ],
+            "name": "气布点1"
+          },
+          {
+            "location": [
+              119.31060076,
+              26.02524197
+            ],
+            "name": "气布点1"
+          },
+          {
+            "location": [
+              119.30989265,
+              26.02368013
+            ],
+            "name": "气布点1"
+          },
+          {
+            "location": [
+              119.31418419,
+              26.02315951
+            ],
+            "name": "气布点1"
+          },
+          {
+            "location": [
+              119.30935621,
+              26.03048652
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.31178093,
+              26.03112279
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.30641651,
+              26.02545407
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.31555748,
+              26.03145057
+            ],
+            "name": "气布点2"
+          },
+          {
+            "location": [
+              119.31366426,
+              26.02487996
+            ],
+            "name": "水布点1"
+          }
+        ]
+      }
+    ]
+  }
+}

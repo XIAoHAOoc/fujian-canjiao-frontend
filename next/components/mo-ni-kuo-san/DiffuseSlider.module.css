@@ -1,0 +1,225 @@
+.container {
+  position: fixed;
+  display: flex;
+  z-index: 4;
+  background: rgba(42, 50, 78, 0.8);
+  white-space: nowrap;
+  width: 600px;
+  --height: 50px;
+  height: var(--height);
+  user-select: none;
+  right: 300px;
+  top: 200px;
+}
+
+.content {
+  height: 0px;
+  width: 500px;
+  background: rgba(250, 250, 250, 0.8);
+  margin: 0 auto;
+  transition: height 0.2s;
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+ 
+.xxx {
+  display: flex;
+  flex: 1;
+  justify-content: flex-start;
+  align-items: flex-end;
+  box-shadow: 0px 2px 4px -1px rgba(0, 0, 0, 0.2), 0px 4px 5px 0px rgba(0, 0, 0, 0.14), 0px 1px 10px 0px rgba(0, 0, 0, 0.12);
+}
+
+.ffffff {
+  display: flex;
+}
+
+.progress {
+  position: absolute;
+  z-index: -1;
+  appearance: none;
+  width: var(--width);
+  height: var(--height);
+
+  &::-webkit-progress-bar {
+    background-color: transparent;
+  }
+
+  &::-webkit-progress-value {
+    background-color: color-mod(#82b1ff alpha(10%));
+  }
+}
+
+.ticks {
+  position: absolute;
+
+  width: var(--width);
+  display: flex;
+  align-items: flex-end;
+  flex: 1;
+}
+
+.tick {
+  position: absolute;
+  border-right: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.tick:hover {
+  height: 100%;
+  background: red;
+}
+
+.tick::before {
+  content: '';
+  position: absolute;
+  width: 4px;
+  left: -2px;
+  height: 100%;
+}
+
+.tickLabel {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  height: 20px;
+  width: 65px;
+  line-height: 20px;
+  z-index: -1;
+  color: #40a9ff;
+  font-size: 16;
+  user-select: none;
+  padding-left: 5px;
+  bottom: 40px;
+  color: #fff;
+  background-color: RGBA(0, 0, 0, 0.5);
+}
+
+.wrapperDiv {
+  width: 200px;
+  height: 200px;
+  position: absolute;
+  bottom: -240px;
+  z-index: -1;
+  background-color: rgba(255, 255, 255, 0.8);
+  animation: mymove 0.1s 1;
+  -webkit-animation: mymove 0.1s 1;
+  animation-fill-mode: forwards;
+}
+
+@-webkit-keyframes mymove {
+  from {
+    bottom: -240px;
+  }
+
+  to {
+    bottom: 84px;
+  }
+}
+
+.wrapperDivHide {
+  width: 200px;
+  height: 200px;
+  position: absolute;
+  bottom: -240px;
+  z-index: -1;
+  background-color: rgba(255, 255, 255, 0.8);
+  animation: mymove2 0.1s 1;
+  -webkit-animation: mymove2 0.1s 1;
+  animation-fill-mode: forwards;
+}
+
+@-webkit-keyframes mymove2 {
+  from {
+    bottom: 40px;
+  }
+
+  to {
+    bottom: -240px;
+  }
+}
+
+.wrapperTr {
+  height: 30px;
+}
+
+.wrapperNameTd {
+  width: 95px;
+  padding-left: 10px;
+}
+
+.range {
+  position: absolute;
+  appearance: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: var(--width);
+  z-index: 1;
+
+  /*设置左右宽度比例*/
+
+  --thumbWidth: 1px;
+
+  --thumbColor: color-mod(#ff1744 alpha(30%));
+  height: var(--height);
+  outline: none;
+  padding: 0px;
+  margin: 0px;
+  background: transparent;
+
+  @mixin thumb() {
+    appearance: none;
+    text-align: center;
+    width: var(--thumbWidth);
+    height: var(--height);
+    padding: 0px;
+    margin: 0px;
+
+    background: var(--thumbColor);
+    box-shadow: rgba(0, 0, 0, 0.16) 0px 3px 10px, rgba(0, 0, 0, 0.23) 0px 3px 10px;
+  }
+
+  &::-webkit-slider-thumb {
+    @include thumb(0.8);
+  }
+
+  &::-moz-range-thumb {
+    @include thumb(0.8);
+  }
+
+  &::-ms-thumb {
+    @include thumb(0.8);
+  }
+}
+
+.antdSilder {
+  position: absolute;
+  justify-content: center;
+  align-items: center;
+  width: 420px;
+  z-index: 0;
+
+  /*设置左右宽度比例*/
+
+  --thumbWidth: 1px;
+
+  --thumbColor: color-mod(#ff1744 alpha(30%));
+
+  outline: none;
+  padding: 0px;
+  margin: 0px;
+  margin-left: 10px;
+  background: transparent;
+  & :global {
+    & .ant-slider-mark {
+      display: none;
+    }
+  }
+}
+.antdSpin {
+  & :global {
+    & .ant-spin-text {
+      color: #fff;
+    }
+  }
+}

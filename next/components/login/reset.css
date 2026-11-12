@@ -1,0 +1,24 @@
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+span,
+i,
+ul,
+li,
+label {
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+header,
+footer,
+article,
+div,
+input {
+  box-sizing: border-box;
+}

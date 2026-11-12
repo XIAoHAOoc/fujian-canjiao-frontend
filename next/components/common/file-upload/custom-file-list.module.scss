@@ -1,0 +1,15 @@
+.file-item {
+  &:hover {
+    .delete-btn {
+      opacity: 1;
+      @apply transition-all ease-linear;
+    }
+  }
+}
+.delete-btn {
+  opacity: 0;
+  @apply cursor-pointer ml-2;
+}
+.image {
+  @apply w-16 h-12 object-cover #{!important};
+}

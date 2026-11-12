@@ -1,0 +1,72 @@
+const assert=require('assert/strict'),fs=require('fs/promises'),mysql=require('mysql2/promise'),ExcelJS=require('exceljs'),JSZip=require('jszip'),{randomUUID}=require('crypto');
+const {run,verify}=require('./risk-comparison.cjs'),{runRiskModel}=require('./risk-models.cjs'),catalog=require('./risk-catalog.json'),{createApp,initializeSchema}=require('./server.cjs');
+const config=require('../.local/config.json'),database=`fjcj_comparison_test_${Date.now()}_${process.pid}`,password='Comparison-Test-2026!';
+const options={host:'127.0.0.1',port:config.dbPort,user:'root',password:config.dbPassword,charset:'utf8mb4',timezone:'Z'};let root,pool,server,base;
+const prediction='课前预测：裂口面积加倍，其他参数不变时泄漏速率应加倍。';
+const observation='实际速率加倍符合公式，库存耗尽前累计质量加倍；本实验不模拟液位下降。';
+const input=(id,changes={})=>({...structuredClone(catalog.find(c=>c.id===id).example),parameterSource:'虚构课堂参数，用于独立公式核验',...changes});
+const fixture=(model,changes={})=>{const output=runRiskModel(model,input(model,changes));return {id:randomUUID(),name:'虚构比较来源',model,version:output.version,output,createdAt:'2026-11-08T00:00:00Z'};};
+async function req(url,token,body,status=200,method=body?'POST':'GET',binary=false){const r=await fetch(base+url,{method,headers:{...(token?{authorization:`Bearer ${token}`} :{}),...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})}),d=binary?Buffer.from(await r.arrayBuffer()):await r.json();assert.equal(r.status,status,`${url}: ${binary?'binary':JSON.stringify(d).slice(0,600)}`);return d;}
+async function main(){
+ const a=fixture('liquid-leak'),b=fixture('liquid-leak',{area:.0002}),sources={[a.id]:a,[b.id]:b},values={baselineId:a.id,experimentId:b.id,prediction,observation};
+ const r=await run(values,async id=>sources[id]),raw=JSON.stringify(r),c=r.comparison.metrics.find(m=>m.key==='rate');
+ assert.equal(c.percent,100);assert.ok(Math.abs(c.delta-0.2879140496745514)<1e-14);assert.equal(r.comparison.singleVariable,true);verify(JSON.parse(raw));assert.equal(JSON.stringify(a.output),JSON.stringify(runRiskModel('liquid-leak',input('liquid-leak'))));
+ const low=fixture('risk-grade',{substances:[{name:'虚构A',quantity:.01,threshold:2,basis:'课堂临界量'}]}),high=fixture('risk-grade');
+ const grade=await run({...values,baselineId:low.id,experimentId:high.id},async id=>id===low.id?low:high);verify(JSON.parse(JSON.stringify(grade)));assert.equal(grade.comparison.metrics.find(m=>m.key==='grade').baseline,'简单分析');
+ for(const mutate of [x=>x.input.observation+='篡改',x=>x.baseline.output.metrics[0].value=99,x=>x.comparison.metrics[0].percent=0,x=>x.experiment.id=randomUUID()]){const changed=JSON.parse(raw);mutate(changed);assert.throws(()=>verify(changed),{status:409});}
+ for(const change of [{extra:1},{baselineId:b.id},{prediction:'短'},{observation:''},{experimentId:'bad-id'}])await assert.rejects(()=>run({...values,...change},async id=>sources[id]));
+ console.log('PASS 独立面积手算100%、原快照不变、低Q分支JSON往返、预测/解释/快照/指标篡改及错误拦截');
+ root=await mysql.createConnection(options);await root.query(`CREATE DATABASE ${database}`);pool=mysql.createPool({...options,database});await initializeSchema(pool,{...config,adminPassword:password});
+ server=await new Promise(resolve=>{const s=createApp(pool,{...config,database}).listen(0,'127.0.0.1',()=>resolve(s));});base=`http://127.0.0.1:${server.address().port}/local-api`;
+ const admin=await req('/login',null,{username:'admin',password}),users={};
+ for(const [username,role]of [['teacher','teacher'],['student','student'],['observer','student'],['outsider','student']]){const u=await req('/users',admin.token,{username,displayName:username,role,password},201);users[username]={id:u.id,...await req('/login',null,{username,password})};}
+ const {student:s,teacher:t,observer:o,outsider:x}=users;
+ const createSource=async(changes={},eventId,token=s.token)=>req('/ops/models',token,{name:'虚构来源'+(changes.area||''),model:'liquid-leak',input:input('liquid-leak',changes),...(eventId?{eventId}:{})},201);
+ const aa=await createSource(),bb=await createSource({area:.0002});
+ const create=async(baselineId=aa.id,experimentId=bb.id,eventId,token=s.token,extra={})=>req('/ops/models',token,{name:'面积比较实验',model:'risk-comparison',input:{baselineId,experimentId,prediction,observation,...extra},...(eventId?{eventId}:{})},201);
+ const saved=await create(),loaded=await req(`/ops/models/${saved.id}/comparison`,s.token);assert.equal(loaded.input.prediction,prediction);assert.equal(loaded.baseline.sha256,saved.baseline.sha256);assert.equal((await req('/ops/models',s.token)).filter(m=>m.modelType==='risk-comparison').length,1);
+ const before=(await req('/ops/models',s.token)).length;
+ await req('/ops/models',s.token,{name:'无效比较',model:'risk-comparison',input:{...values,baselineId:aa.id,experimentId:bb.id,observation:''}},400);
+ const outsiderSource=await createSource({},null,x.token);
+ await req('/ops/models',s.token,{name:'越权来源',model:'risk-comparison',input:{...values,baselineId:aa.id,experimentId:outsiderSource.id}},403);assert.equal((await req('/ops/models',s.token)).length,before);
+ for(const suffix of ['comparison','export','export.docx'])await req(`/ops/models/${saved.id}/${suffix}`,x.token,undefined,403);
+ console.log('PASS HTTP保存后重开预测/解释/来源哈希、无效输入不入库、个人来源与三种读取导出隔离');
+ const w=new ExcelJS.Workbook();await w.xlsx.load(await req(`/ops/models/${saved.id}/export`,s.token,undefined,200,'GET',true));
+ assert.equal(w.getWorksheet('结果对照').getCell('F2').value,100);assert.equal(w.getWorksheet('基准原始曲线').getCell('B42').value,aa.series.at(-1).mass);assert.ok(w.getWorksheet('实验记录').getColumn(2).values.includes(prediction));assert.ok(w.getWorksheet('实验记录').getColumn(2).values.includes(saved.baseline.sha256));
+ const doc=await JSZip.loadAsync(await req(`/ops/models/${saved.id}/export.docx`,s.token,undefined,200,'GET',true)),xml=await doc.file('word/document.xml').async('string');
+ for(const text of [prediction,observation,aa.id,bb.id,saved.baseline.sha256,String(aa.metrics.find(m=>m.key==='rate').value),'100'])assert.ok(xml.includes(text),text);
+ console.log('PASS Word含双来源/哈希/预测/解释与原值，Excel百分比与双曲线保留数值类型');
+ const event=await req('/ops/events',t.token,{name:'虚构比较课堂',category:'课堂',description:'软件验收',location:'虚构',occurredAt:'2026-11-08T12:00:00Z',lon:119.3,lat:26},201);
+ await req(`/ops/events/${event.id}/members`,t.token,{version:1,members:[{userId:s.id,role:'operator'},{userId:o.id,role:'observer'}]},200,'PUT');
+ const ea=await createSource({},event.id),eb=await createSource({area:.0002},event.id),shared=await create(ea.id,eb.id,event.id);
+ await req(`/ops/models/${shared.id}/comparison`,o.token);await req(`/ops/models/${shared.id}/export.docx`,t.token,undefined,200,'GET',true);
+ await req('/ops/models',o.token,{name:'只读不保存',model:'risk-comparison',eventId:event.id,input:{...values,baselineId:ea.id,experimentId:eb.id}},403);
+ await req('/ops/models',s.token,{name:'不可混范围',model:'risk-comparison',eventId:event.id,input:{...values,baselineId:aa.id,experimentId:eb.id}},403);
+ await req('/ops/models',s.token,{name:'不可混范围',model:'risk-comparison',input:{...values,baselineId:ea.id,experimentId:eb.id}},403);
+ const manual=await req('/ops/manual/records',s.token,{workflow:'chemical-scenario',title:'虚构比较实训',eventId:event.id},201),path=`/ops/manual/records/${manual.id}`;
+ let record=await req(path,s.token);
+ const fill=(step)=>Object.fromEntries(step.fields.map(f=>[f.key,f.type==='model'?[shared.id]:f.type==='files'?[]:'课堂独立复核：按教材核对工况和原始资料，仅用于教学验证。']));
+ await req(path,s.token,{version:record.version,step:'inventory',values:{...fill(record.definition.steps[0]),models:[saved.id]},completeStep:true},403,'PUT');
+ for(const step of record.definition.steps){record=await req(path,s.token);await req(path,s.token,{version:record.version,step:step.id,values:fill(step),completeStep:true},200,'PUT');}
+ record=await req(path,s.token);await req(path+'/submit',s.token,{version:record.version});record=await req(path,t.token);
+ await req(path+'/review',t.token,{version:record.version,status:'returned',feedback:'解释库存边界后再提交'});record=await req(path,s.token);
+ await req(path+'/submit',s.token,{version:record.version});record=await req(path,t.token);await req(path+'/review',t.token,{version:record.version,status:'approved',score:94,feedback:'比较依据完整，按课堂标准评分'});
+ record=await req(path,t.token);assert.equal(record.score,94);assert.equal(record.status,'approved');
+ const manualDoc=await JSZip.loadAsync(await req(path+'/export.docx',t.token,undefined,200,'GET',true)),manualXml=await manualDoc.file('word/document.xml').async('string');
+ for(const text of [prediction,observation,shared.baseline.sha256,'94'])assert.ok(manualXml.includes(text),text);
+ assert.equal(manualXml.split('已保存比较实验（含学生预测与解释）').length-1,1,'同一比较多步引用时正文只展开一次');
+ await req(path,s.token,{version:record.version,step:'results',values:fill(record.definition.steps[3])},409,'PUT');
+ console.log('PASS 事件共享/只读/跨范围隔离，5步实训引用比较、提交、退回、重交、94分及Word完整证据');
+ const original=(await pool.query('SELECT output_json FROM operation_model WHERE id=?',[shared.id]))[0][0].output_json;
+ const corrupt=JSON.parse(original);corrupt.input.observation+='篡改';await pool.query('UPDATE operation_model SET output_json=? WHERE id=?',[JSON.stringify(corrupt),shared.id]);
+ for(const suffix of ['comparison','export','export.docx'])await req(`/ops/models/${shared.id}/${suffix}`,t.token,undefined,409);await req(path+'/export.docx',t.token,undefined,409);
+ await pool.query('UPDATE operation_model SET output_json=? WHERE id=?',[original,shared.id]);
+ const personal=await req('/ops/manual/records',s.token,{workflow:'chemical-scenario',title:'不允许事件比较带入个人'},201),pr=await req('/ops/manual/records/'+personal.id,s.token);
+ await req('/ops/manual/records/'+pr.id,s.token,{version:pr.version,step:'inventory',values:{...fill(pr.definition.steps[0]),models:[shared.id]},completeStep:true},403,'PUT');
+ const role=await req('/ops/admin/access/roles',admin.token,{name:'比较模型只读',pages:['models'],menus:['models'],apis:['models.read']},201);
+ await req(`/ops/admin/access/users/${s.id}`,admin.token,{version:0,roleIds:[role.id]},200,'PUT');
+ await req('/ops/models',s.token,{name:'禁止保存',model:'risk-comparison',input:{...values,baselineId:aa.id,experimentId:bb.id}},403);
+ console.log('PASS 损坏比较禁止读取/单独导出/实训导出，个人实训隔离和功能角色只读限制');
+ await fs.writeFile('.local/risk-comparison-saved-proof.json',JSON.stringify({at:new Date().toISOString(),groups:5,baseline:aa.id,experiment:bb.id,comparison:saved.id,sourceSha256:saved.baseline.sha256,percent:100,formalScore:94,testDatabaseRemoved:true},null,2));
+}
+main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{if(server)await new Promise(r=>server.close(r));if(pool)await pool.end();if(root){assert.match(database,/^fjcj_comparison_test_\d+_\d+$/);await root.query(`DROP DATABASE IF EXISTS ${database}`);await root.end();}});

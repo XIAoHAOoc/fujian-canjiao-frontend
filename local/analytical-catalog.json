@@ -1,0 +1,25 @@
+[
+ {"id":"gas","fields":[
+  ["rate","持续排放速率 Q（g/s）"],
+  ["wind","风速 u（m/s）"],
+  ["horizontalDiffusion","横向扩散系数 Dy（m²/s）"],
+  ["verticalDiffusion","垂直扩散系数 Dz（m²/s）"],
+  ["height","有效排放高度 H（m）"],
+  ["background","背景浓度 C₀（mg/m³，可选）"],
+  ["decayRate","一阶衰减系数 λ（1/s，可选）"],
+  ["range","下风计算距离（100～50000m）"],
+  ["crossRange","横向半宽（50～20000m）"],
+  ["lon","源点经度（WGS84）"],
+  ["lat","源点纬度（WGS84）"],
+  ["bearing","烟羽去向方位角（正北0°，正东90°）"]
+ ]},
+ {"id":"river","fields":[
+  ["mass","瞬时释放质量 M（kg）"],
+  ["velocity","河流流速 u（m/s）"],
+  ["diffusion","纵向扩散系数 D（m²/s）"],
+  ["area","过水断面 A（m²）"],
+  ["time","释放后时间 t（s）"],
+  ["background","背景浓度 C₀（mg/L）"],
+  ["range","下游计算距离（m）"]
+ ]}
+]

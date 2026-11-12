@@ -1,0 +1,482 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 18px;
+}
+
+.event-select {
+  height: 40px;
+  background: linear-gradient(
+    90deg,
+    rgba(204, 247, 255, 0) 0%,
+    rgba(25, 219, 255, 0.5) 25%,
+    rgba(25, 219, 255, 0.5) 50%,
+    rgba(204, 246, 255, 0) 100%
+  );
+  margin: 16px 0;
+  pointer-events: auto;
+  font-size: 18px;
+  font-family: AlibabaPuHuiTiM;
+  color: #f5fdff;
+  line-height: 25px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.event-select-icon {
+  width: 17px;
+  height: 16px;
+  background: url('../../../public/icon/icon操作箭头下@2x.png') no-repeat center center / 100% 100%;
+  margin-left: 24px;
+  cursor: pointer;
+}
+
+.event-list {
+  width: 500px;
+  height: 470px;
+  background: rgba(20, 36, 51, 0.6);
+  border: 1px solid;
+  border-image: linear-gradient(180deg, rgba(27, 217, 255, 1), rgba(51, 153, 255, 0.1)) 1 1;
+  backdrop-filter: blur(6px);
+  padding: 16px;
+  pointer-events: auto;
+}
+
+.event-detail {
+  width: 522px;
+  height: 416px;
+  background: url('../../../public/jiao-xue/背景@2x.png') no-repeat center center / 100% 100%;
+  padding: 16px;
+  pointer-events: auto;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.event-list-items {
+  height: 336px;
+  overflow-y: auto;
+}
+
+.event-list-item {
+  background: rgba(2, 22, 26, 0.2);
+  font-size: 16px;
+  font-family: AlibabaPuHuiTiR;
+  color: #e6fbff;
+  line-height: 22px;
+  margin-bottom: 8px;
+  padding: 10px 10px;
+  cursor: pointer;
+}
+
+.event-list-item:hover {
+  background: linear-gradient(90deg, rgba(27, 217, 255, 0.3) 0%, rgba(27, 217, 255, 0) 100%);
+  border: 1px solid;
+  border-image: linear-gradient(270deg, rgba(230, 253, 255, 0), rgba(102, 229, 255, 1)) 1 1;
+  font-size: 16px;
+  font-family: AlibabaPuHuiTiR;
+  color: #00d4ff;
+  line-height: 20px;
+  margin-bottom: 8px;
+  padding: 10px 10px;
+  cursor: pointer;
+}
+
+.event-list-item-active {
+  background: linear-gradient(90deg, rgba(27, 217, 255, 0.3) 0%, rgba(27, 217, 255, 0) 100%);
+  border: 1px solid;
+  border-image: linear-gradient(270deg, rgba(230, 253, 255, 0), rgba(102, 229, 255, 1)) 1 1;
+  font-size: 16px;
+  font-family: AlibabaPuHuiTiR;
+  color: #00d4ff;
+  line-height: 20px;
+  margin-bottom: 8px;
+  padding: 10px 10px;
+  cursor: pointer;
+}
+
+.scene {
+  height: 100%;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.scene-nav {
+  pointer-events: auto;
+  width: 100%;
+  height: 56px;
+  background: rgba(10, 38, 51, 0.2);
+  backdrop-filter: blur(2px);
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.scene-title-scene {
+  height: 40px;
+  background: url('../../../public/jiao-xue/title-scene.png') no-repeat center center / 100% 100%;
+  font-size: 18px;
+  font-family: AlibabaPuHuiTiM;
+  color: #00d4ff;
+  line-height: 25px;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+}
+
+.scene-title {  
+  height: 40px;
+  background: url('../../../public/jiao-xue/title.png') no-repeat center center / 100% 100%;
+  font-size: 18px;
+  font-family: AlibabaPuHuiTiM;
+  color: #00d4ff;
+  line-height: 25px;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  justify-content: space-between;
+}
+
+.scene-right {
+  display: flex;
+  align-items: center;
+}
+
+.scene-btn {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-family: AlibabaPuHuiTiR;
+  color: #e1e5e6;
+  line-height: 20px;
+}
+
+.scene-btn-l {
+  width: 80px;
+  height: 32px;
+  background: url('../../../public/jiao-xue/btn-l.png') no-repeat center center / 100% 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 8px;
+  margin-right: 8px;
+  cursor: pointer;
+}
+
+.scene-btn-r {
+  width: 80px;
+  height: 32px;
+  background: url('../../../public/jiao-xue/btn-r.png') no-repeat center center / 100% 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-right: 8px;
+  margin-left: 8px;
+  cursor: pointer;
+}
+
+.scene-btn-r-complete {
+  min-width: 156px;
+  height: 32px;
+  background: url('../../../public/jiao-xue/btn-r.png') no-repeat center center / 100% 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px 0 8px;
+  margin-left: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.scene-info-active {
+  width: 140px;
+  height: 44px;
+  background: url('../../../public/jiao-xue/info-active.png') no-repeat center center / 100% 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  margin: 0 24px;
+  font-size: 16px;
+  font-family: AlibabaPuHuiTiM;
+  color: #e6fbff;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.scene-info {
+  width: 140px;
+  height: 44px;
+  background: url('../../../public/jiao-xue/info.png') no-repeat center center / 100% 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  margin: 0 24px;
+  font-size: 16px;
+  font-family: AlibabaPuHuiTiR;
+  color: #e1e5e6;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.scene-scene {
+  pointer-events: auto;
+  width: 73%;
+  height: 90%;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.scene-scene-img {
+  width: 100%;
+  flex: 8;
+  background: rgba(216, 216, 216, 0.2);
+  backdrop-filter: blur(6px);
+  border: 1px solid;
+  border-image: linear-gradient(0deg, rgba(230, 253, 255, 0), rgba(102, 229, 255, 1)) 1 1;
+  display: flex;
+  align-items: flex-end;
+  position: relative;
+}
+
+.scene-scene-items {
+  width: 100%;
+  flex: 2.5;
+  background: rgba(20, 41, 51, 0.6);
+  border: 1px solid;
+  border-image: linear-gradient(180deg, rgba(230, 253, 255, 0), rgba(102, 229, 255, 1)) 1 1;
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 24px 16px 24px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.scene-scene-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  margin-right: 24px;
+}
+
+.scene-scene-item:nth-last-child(1) {
+  margin-right: 0;
+}
+
+.scene-scene-item-img {
+  width: 172px;
+  height: 96px;
+  background: rgba(216, 216, 216, 0.2);
+  backdrop-filter: blur(6px);
+  margin-bottom: 8px;
+}
+
+.scene-scene-item-btn {
+  width: 160px;
+  height: 56px;
+  background: url('../../../public/jiao-xue/scene-btn.png') no-repeat center center / 100% 100%;
+  font-size: 16px;
+  font-family: AlibabaPuHuiTiR;
+  color: #e6fbff;
+  line-height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scene-scene-item-btn:hover {
+  width: 160px;
+  height: 56px;
+  background: url('../../../public/jiao-xue/scene-btn-active.png') no-repeat center center / 100%
+    100%;
+  font-size: 16px;
+  font-family: AlibabaPuHuiTiR;
+  color: #00d4ff;
+  line-height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scene-scene-item-btn-active {
+  width: 160px;
+  height: 56px;
+  background: url('../../../public/jiao-xue/scene-btn-active.png') no-repeat center center / 100%
+    100%;
+  font-size: 16px;
+  font-family: AlibabaPuHuiTiR;
+  color: #00d4ff;
+  line-height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scene-info-box {
+  width: 600px;
+  max-height: 800px;
+  background: url('../../../public/jiao-xue/背景@2x.png') no-repeat center center / 100% 100%;
+  padding: 16px;
+  pointer-events: auto;
+  overflow-y: auto;
+  position: absolute;
+  top: 200px;
+  right: 16px;
+  font-size: 18px;
+  color: #fff;
+  margin-right: 10px;
+}
+
+.uiMarker {
+  width: 400px;
+  height: 400px;
+  display: flex;
+  justify-content: center;
+  margin-top: -30px;
+}
+
+.effectImage {
+  min-width: 100px;
+  max-width: 420px;
+  min-height: 100px;
+  background: rgba(20, 41, 51, 0.5);
+  box-shadow: inset 0px 0px 20px 6px rgba(255, 85, 51, 0.5);
+  border: 1px solid;
+  border-image: linear-gradient(180deg, rgba(255, 212, 204, 0.4), rgba(255, 106, 77, 1)) 1 1;
+  backdrop-filter: blur(4px);
+  padding: 10px 20px 20px 20px;
+  position: relative;
+  & :global {
+    & .ant-carousel .slick-dots-bottom {
+      bottom: 36px !important;
+    }
+  }
+}
+
+.effectImage::before {
+  content: '';
+  position: absolute;
+  bottom: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 10px solid transparent;
+  border-right: 10px solid transparent;
+  border-top: 15px solid rgb(244, 83, 51);
+}
+
+.actionUiMarker {
+  width: 400px;
+  height: 400px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  margin-bottom: -30px;
+}
+
+.actionImage {
+  min-width: 100px;
+  max-width: 420px;
+  min-height: 100px;
+  background: rgba(20, 41, 51, 0.5);
+  box-shadow: inset 0px 0px 20px 6px rgba(20, 41, 51, 0.6);
+  border: 1px solid;
+  border-image: linear-gradient(180deg, rgba(230, 253, 255, 0.4), rgba(102, 229, 255, 1)) 1 1;
+  backdrop-filter: blur(4px);
+  padding: 10px 20px 20px 20px;
+  position: relative;
+  & :global {
+    & .ant-carousel .slick-dots-bottom {
+      bottom: 36px !important;
+    }
+  }
+}
+
+.actionImage::before {
+  content: '';
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 10px solid transparent;
+  border-right: 10px solid transparent;
+  border-bottom: 15px solid rgba(102, 229, 255, 1);
+}
+
+.imgAndName {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 16px;
+  color: #fff;
+  margin-right: 10px;
+}
+
+.imgAndName-name {
+  width: 150px !important;
+  margin: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.circle-red {
+  height: 32px;
+  background: rgba(20, 41, 51, 0.4);
+  box-shadow: inset 0px 0px 10px 2px rgba(255, 85, 51, 0.5);
+  border: 1px solid rgba(255, 127, 102, 0.8);
+  backdrop-filter: blur(4px);
+  padding: 16px;
+  color: #fff;
+  line-height: 2px;
+  font-size: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.circle-yellow {
+  height: 32px;
+  background: rgba(20, 41, 51, 0.4);
+  box-shadow: inset 0px 0px 10px 2px rgba(255, 214, 51, 0.5);
+  border: 1px solid rgba(255, 224, 102, 0.8);
+  backdrop-filter: blur(4px);
+  padding: 16px;
+  color: #fff;
+  line-height: 2px;
+  font-size: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.circle-green {
+  height: 32px;
+  background: rgba(20, 41, 51, 0.4);
+  box-shadow: inset 0px 0px 10px 2px rgba(82, 255, 51, 0.5);
+  border: 1px solid rgba(125, 255, 102, 0.8);
+  backdrop-filter: blur(4px);
+  padding: 16px;
+  color: #fff;
+  line-height: 2px;
+  font-size: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,0 +1,21 @@
+image:
+  name: docker/compose:latest
+  entrypoint: ["/bin/sh", "-c"]
+
+services:
+  - name: docker:dind
+    alias: docker
+    command: ["--tls=false"]
+
+build-job:
+  stage: build
+  when: manual
+  variables:
+    DOCKER_HOST: tcp://10.10.20.200:2375/
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_DRIVER: overlay2
+  script:
+    - docker build -t="scet-fujian-canjiao:0.0.1" .
+      --build-arg assetPrefix=https://dev.scet.com.cn/project/fjcj/app
+      --build-arg basePath=/project/fjcj/app
+    - docker-compose up -d scet-fujian-canjiao

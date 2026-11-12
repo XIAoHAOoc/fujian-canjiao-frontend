@@ -1,0 +1,30 @@
+{
+    "name": "fjcj",
+    "cwd": "./",
+    "max_memory_restart": "2048M",
+    "log_date_format": "YYYY-MM-DD HH:mm:ss SSS",
+    "script": "src/main.js",
+    "--instances": 1,
+    "exec_mode": "cluster_mode",
+    "--kill_timeout": 10000,
+    "env": {
+        "mysql_host": "127.0.0.1",
+        "mysql_port": 3306,
+        "mysql_username": "system",
+        "mysql_password": "Scet#2023",
+        "mysql_database": "fujian_canjiao",
+        "DATABASE_URL": "mysql://system:Scet#2023@127.0.0.1:3306/fujian_canjiao",
+        "mysql_ssl": "../cert/ca-cert.pem",
+        "REDIS_URL": "redis://127.0.0.1:6379",
+        "authUrl": "http://211.80.233.138/auth",
+        "signinUrl": "http://211.80.233.138/login",
+        "onlyofficeUrl": "http://211.80.233.138:1234/",
+        "distDir": "./.next",
+        "port": 8689,
+        "assetPrefix": "/",
+        "basePath": "/app",
+        "PRIVATE_KEY": "LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlDV2dJQkFBS0JnR3c0OHZHSndZSlgxdStCSzIvZld5U3pBeG5iaERSUEYzQ1ZERzAvTWhieHhwcEw4RnZPCmR3YTVTbDlzVzhuOVhlZzBrU3ZDM1dXK21WNVowOFRqOVFuaHI3d1BSQkkwOFlHYW5DUytQUkVQWWxzanBtd0MKZ3hIZnpvR1R2ZTFTN2Fjb3dKQU1ia0ZGRDljcG43Y012eTNFVUxKOSt0TVhKcDJZZHJPRlMvWm5BZ01CQUFFQwpnWUJIUWZnMU1nOUlVNjRpWlZyRWZyejBuU29kakh5d05LT3FiWG1STlZzMTRGeDBuQ3ZYUjByNEVtajJDOU1rClhML0lkVlJoREIzYk1IU3J1MW5FK3BRTTNkYm90dWNRTktpYmNHd0lhamY5OFVOZW5YZDZLVklwbnR0WThuNFYKUWNBeUlpMHVhNlBzOVplWUJqYmpSNG9QWVYvWFFEekgyTW5nS2VNM1Y5TmJnUUpCQU13aUdzbDVrRFZicnhZVgp5aVgwMGtaUGE2RTBYNmd2VldhUmlFWFhLZ0ZUNGZvN0dvOGl0aWFua2wxVjI1dlU2MUdjWjl1cmZHNnhDZ1pCCko4R0VFWjBDUVFDSHVFNGlxLzhJcFRMbk1wVHZDWFJjU1p4Q2J0N2huRHpsQ2NQNHo2YS9yUVFaakVvblNJekYKV0ZZV0pKZVZHSEhYSW5GY2JMZEEvR2V5RlJOdmJaclRBa0JwNDljWlpDSFdTL1VLODhxazNkYWwrbFRPanFpQQpTZTEzQTA4NVMxL1N5SHlVblV3dHE4ZnBUVXV6ZHZJd1o4YVoweFJjOHh2ZEg2RWZsWFRXQVhoUkFrQm5KQVNWClN0cTFLajVsLzBXNTV4aDc3aUVIUjVTd0pma05Jbi9BL2FXK2N2RHpyVzdKTGRSMVFTMmpCRW9DTDZLTUdRdkgKYm9OUnFyL3ZVUjhGQm1tckFrQVRKNndnWVoxenNEazlTd0xvR2RUSlhJakEydUdaQlluakxlOG5FSVZxaHpHUgpFNkIzWHJBYk5SYlVNRDBBcXQ4amJpZmp6dGxzVjRrYU5Wam9TbTNhCi0tLS0tRU5EIFJTQSBQUklWQVRFIEtFWS0tLS0t",
+        "PUBLIC_KEY": "LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlHZU1BMEdDU3FHU0liM0RRRUJBUVVBQTRHTUFEQ0JpQUtCZ0d3NDh2R0p3WUpYMXUrQksyL2ZXeVN6QXhuYgpoRFJQRjNDVkRHMC9NaGJ4eHBwTDhGdk9kd2E1U2w5c1c4bjlYZWcwa1N2QzNXVyttVjVaMDhUajlRbmhyN3dQClJCSTA4WUdhbkNTK1BSRVBZbHNqcG13Q2d4SGZ6b0dUdmUxUzdhY293SkFNYmtGRkQ5Y3BuN2NNdnkzRVVMSjkKK3RNWEpwMllkck9GUy9abkFnTUJBQUU9Ci0tLS0tRU5EIFBVQkxJQyBLRVktLS0tLQ==",
+        "NODE_ENV": "production"
+    }
+}

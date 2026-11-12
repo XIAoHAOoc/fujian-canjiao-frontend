@@ -1,0 +1,25 @@
+.groupModal {
+  @apply absolute top-5 w-[400px] right-5;
+}
+
+.reonsibiltyModal {
+  @apply absolute top-5 w-[500px] left-5;
+}
+.sreonsibiltyModal {
+  @apply absolute top-64 min-w-[458px] left-10 w-auto;
+}
+.usersModal {
+  @apply absolute top-64 w-[458px] right-10;
+}
+
+.user-item {
+  background-size: 100% 100%;
+  background-image: url('../../../public/角色分配与组织体系/背景@2x.png');
+}
+.user-item-active {
+  background-image: url('../../../public/角色分配与组织体系/背景@2x (1).png');
+}
+.user-item-disabled {
+  @apply cursor-not-allowed; 
+  background-image: url('../../../public/角色分配与组织体系/icon／其他／标题点2@2x.png');
+}

@@ -1,0 +1,41 @@
+.title {
+  font-family: AlibabaPuHuiTiM;
+  color: #f5fdff;
+  line-height: 24px;
+  display: flex;
+  margin-bottom: 16px;
+}
+
+.title-icon {
+  width: 24px;
+  height: 24px;
+  background: url('../../../public/icon/icon其他标题点@2x.png') no-repeat center center / 100% 100%;
+}
+
+.title-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.title-line1 {
+  width: 30px;
+  height: 2px;
+  background: #00d4ff;
+  margin-right: 6px;
+}
+
+.title-line2 {
+  width: 6px;
+  height: 2px;
+  background: #e6fbff;
+  margin-right: 6px;
+}
+
+.title-line3 {
+  flex: 1;
+  height: 2px;
+  background: rgba(0, 213, 255, 0.2);
+  margin-right: 6px;
+}

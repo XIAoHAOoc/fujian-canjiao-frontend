@@ -1,0 +1,13 @@
+.customtable {
+  overflow: hidden;
+  @apply rounded border-[var(--theme-primary-color)] border;
+  tr {
+  }
+  td {
+    @apply border-[var(--theme-primary-color)] border text-center h-10 p-2 px-4;
+  }
+}
+
+.index {
+  @apply w-[80%] h-full;
+}

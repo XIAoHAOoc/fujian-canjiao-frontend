@@ -1,0 +1,22 @@
+.hb-video-wrap {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  flex-direction: column;
+  & .video {
+    width: 100%;
+    flex: 1 1 auto;
+    height: 100%;
+    & :global {
+      & .video-js .vjs-error-display .vjs-modal-dialog-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+      & .video-js .vjs-error-display::before {
+        display: none !important;
+      }
+    }
+  }
+}

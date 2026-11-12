@@ -1,0 +1,13 @@
+{
+ "chemicalId":"EPA原包物质编号","chemicalName":"原包物质名称","chemicalPage":"原交互物质列表页码（从0开始）",
+ "sourceType":"源项分支","stackHeight":"烟囱高度（m）","stackTemperature":"烟囱出口温度（℃）","volumeFlowMinute":"烟囱出口体积流量（m³/min）","knownMolecularWeight":"分子量已知","molecularWeight":"污染物分子量（g/mol）","sourceRoughnessCm":"原烟羽分支固定的源区粗糙度（cm）",
+ "poolArea":"液池面积（m²）","evaporationModel":"原程序自动选择的蒸发模型","knownPoolTemperature":"液池温度已知（Clewell）","poolTemperature":"液池温度（℃，Clewell）",
+ "liquidDensityFallback":"原物性缺项，采用默认液体密度","vaporDensityFallback":"原临界物性缺项，蒸气密度回退",
+ "release":"释放类型","output":"计算目标","mass":"瞬时释放质量（kg）","rateKgMinute":"质量速率（kg/min）","durationMinutes":"释放持续时间（min）",
+ "levels":"核定浓度阈值（从低到高）","contourUnit":"阈值单位","thresholdBasis":"阈值来源、单位及平均时间适用依据","hasHistoricalExposureLimits":"原包有历史职业限值（本次不采用）","times":"事故开始后采样时刻（min）",
+ "lat":"纬度（°，北纬为正）","lon":"经度（°，东经为正）","utcOffset":"标准时间UTC偏移（h）","localTime":"事故当地标准时间",
+ "elevation":"站点海拔（m）","windHeight":"风速测量高度（m）","roughness":"地表粗糙度（cm）","temperature":"环境温度（℃）",
+ "wind":"风速（m/s）","windFrom":"风向来向（°）","cloud":"云量（八分量）","cloudCategory":"原程序云型编号（1高/2中/3低）",
+ "snow":"地面积雪","wet":"地面潮湿","inversion":"逆温层底高（m，0无）","height":"源高（m）",
+ "averageMinutes":"浓度平均时间（min）","elapsedMinutes":"事故开始后时刻（min）","receptorX":"受体下风距离（m）","receptorY":"受体横向距离（m）","receptorZ":"受体高度（m）","basis":"参数来源、气相判定及适用依据"
+}

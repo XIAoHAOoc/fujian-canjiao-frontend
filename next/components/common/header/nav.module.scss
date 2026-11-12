@@ -1,0 +1,80 @@
+.nav {
+  @apply w-full h-full flex items-center;
+
+  > li {
+    display: block;
+    height: 48px;
+  }
+}
+
+.nav-item {
+  position: relative;
+  display: block;
+  height: 100%;
+  margin: 0 25px;
+  font-family: AlibabaPuHuiTiR;
+  font-size: 16px;
+
+  background: linear-gradient(
+    to right,
+    rgba(26, 59, 69, 0) 0%,
+    rgb(33, 74, 88) 50%,
+    rgba(26, 59, 69, 0) 100%
+  );
+  border: 1px solid rgba(95, 137, 146, 0.8);
+  border-left: none;
+  border-right: none;
+  border-radius: 0;
+  @apply text-[var(--theme-color)] flex justify-center items-center;
+  &::before,
+  &::after {
+    content: '';
+    display: block;
+    width: 34px;
+    height: 34px;
+    transform: rotate(45deg);
+    position: absolute;
+
+    border: 1px solid rgba(95, 137, 146, 0.8);
+    border-right: none;
+    border-top: none;
+  }
+  &::before {
+    left: -17px;
+  }
+
+  &::after {
+    right: -17px;
+    border: 1px solid rgba(95, 137, 146, 0.8);
+    border-left: none;
+    border-bottom: none;
+  }
+}
+.active {
+  background: linear-gradient(
+    to top,
+    rgba(21, 109, 136) 0%,
+    rgba(21, 109, 136, 0) 70%,
+    rgba(21, 109, 136, 0) 100%
+  );
+  border-bottom: 2px solid rgb(26, 190, 233);
+  &::before {
+    background: linear-gradient(
+      0deg,
+      rgba(21, 109, 136, 1) 0%,
+      rgba(21, 109, 136, 0) 70%,
+      rgba(21, 109, 136, 0) 100%
+    );
+    border-bottom: 2px solid rgb(26, 190, 233);
+  }
+
+  &::after {
+    background: linear-gradient(
+      -90deg,
+      rgba(21, 109, 136, 1) 0%,
+      rgba(21, 109, 136, 0) 70%,
+      rgba(21, 109, 136, 0) 100%
+    );
+    border-right: 2px solid rgb(26, 190, 233);
+  }
+}

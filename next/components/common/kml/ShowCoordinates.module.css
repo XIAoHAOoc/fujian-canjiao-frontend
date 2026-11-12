@@ -1,0 +1,454 @@
+.show-coordinates {
+  position: absolute;
+  z-index: 2;
+  background: #137683;
+  bottom: 16px;
+  right: 16px;
+  min-width: 225px;
+  background: rgba(23, 36, 46, 0.6);
+  border-top: 2px solid #00deff;
+  backdrop-filter: blur(4px);
+  padding: 9px 16px 16px 16px;
+  border-radius: 3px;
+  transition: height ease 0.2s;
+  width: 10%;
+  display: flex;
+  flex-direction: column;
+  & .show-coordinates-item {
+    font-size: 14px;
+    color: #fafeff;
+    font-family: AlibabaPuHuiTiM;
+    line-height: 22px;
+    margin-top: 12px;
+    display: flex;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    & .show-coordinates-active-no {
+      width: 24px;
+      height: 24px;
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
+      background-image: url('./images/atclive-no.png');
+      margin-right: 7px;
+    }
+    & .show-coordinates-active-yes {
+      width: 24px;
+      height: 24px;
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
+      background-image: url('./images/atclive-yes.png');
+      margin-right: 7px;
+    }
+    & .show-coordinates-top-icon1 {
+      width: 24px;
+      height: 24px;
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
+      background-image: url('./images/coordinates.png');
+      margin-right: 7px;
+    }
+    & .show-coordinates-top-icon2-active-yes {
+      width: 24px;
+      height: 24px;
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
+      background-image: url('./images/Open.png');
+      margin: 0 0 0 auto;
+      cursor: pointer;
+    }
+    & .show-coordinates-top-icon2-active-no {
+      width: 24px;
+      height: 24px;
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
+      background-image: url('./images/Open.png');
+      transform: rotate(-90deg);
+      margin: 0 0 0 auto;
+      cursor: pointer;
+    }
+    & .show-coordinates-icon {
+      width: 24px;
+      height: 24px;
+      margin-right: 7px;
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
+    }
+  }
+  & :global {
+    & .ant-checkbox-wrapper {
+      font-size: 14px;
+      font-family: AlibabaPuHuiTiM;
+      line-height: 22px;
+      color: #fafeff;
+    }
+    & .ant-checkbox-wrapper-checked {
+      font-size: 14px;
+      font-family: AlibabaPuHuiTiM;
+      line-height: 22px;
+      color: #00deff;
+    }
+    & .ant-checkbox-inner {
+      width: 18px;
+      height: 18px;
+      background: transparent;
+      border-color: #fff;
+      border-radius: 4px;
+    }
+    & .ant-checkbox-checked .ant-checkbox-inner {
+      width: 18px;
+      height: 18px;
+      background: rgb(55, 196, 225);
+      border-color: rgb(55, 196, 225);
+      border-radius: 4px;
+    }
+    & .ant-checkbox-checked .ant-checkbox-inner::after {
+      border-bottom: 0.5px solid #000;
+      border-right: 0.5px solid #000;
+    }
+    & .ant-checkbox-wrapper:hover .ant-checkbox-inner,
+    & .ant-checkbox:hover .ant-checkbox-inner,
+    & .ant-checkbox-input:focus + .ant-checkbox-inner {
+      border-color: #fff;
+    }
+  }
+}
+
+.show-coordinates-draw {
+  position: absolute;
+  z-index: 2;
+  background: #137683;
+  bottom: 16px;
+  right: 260px;
+  min-width: 225px;
+  background: rgba(23, 36, 46, 0.6);
+  border-top: 2px solid #00deff;
+  backdrop-filter: blur(4px);
+  padding: 9px 16px 16px 16px;
+  border-radius: 3px;
+  transition: height ease 0.2s;
+  width: 10%;
+  display: flex;
+  flex-direction: column;
+  & .show-coordinates-item-tab {
+    font-size: 14px;
+    color: #fff;
+    font-family: AlibabaPuHuiTiM;
+    display: flex;
+
+    align-items: center;
+    width: 100%;
+    height: 32px;
+    background: linear-gradient(180deg, rgba(51, 187, 255, 0.1) 0%, rgba(27, 217, 255, 0.6) 100%);
+    border-radius: 2px;
+    margin: 8px 0;
+    padding-left: 10px;
+
+    & .left-draw {
+      display: flex;
+      width: 50%;
+      justify-content: flex-start;
+      cursor: pointer;
+    }
+
+    & .clear {
+      display: flex;
+      width: 50%;
+      justify-content: flex-end;
+      margin-right: 8px;
+      cursor: pointer;
+    }
+
+    & .show-coordinates-icon {
+      width: 24px;
+      height: 24px;
+      margin-right: 7px;
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
+    }
+  }
+
+  & .show-coordinates-item {
+    font-size: 14px;
+    color: #fafeff;
+    font-family: AlibabaPuHuiTiM;
+    line-height: 22px;
+    margin-top: 12px;
+    display: flex;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+
+    & .show-coordinates-top-icon1 {
+      width: 24px;
+      height: 24px;
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
+      background-image: url('./images/coordinates.png');
+      margin-right: 7px;
+    }
+    & .show-coordinates-top-icon2-active-yes {
+      width: 24px;
+      height: 24px;
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
+      background-image: url('./images/Open.png');
+      margin: 0 0 0 auto;
+      cursor: pointer;
+    }
+    & .show-coordinates-top-icon2-active-no {
+      width: 24px;
+      height: 24px;
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
+      background-image: url('./images/Open.png');
+      transform: rotate(-90deg);
+      margin: 0 0 0 auto;
+      cursor: pointer;
+    }
+    & .show-coordinates-icon {
+      width: 24px;
+      height: 24px;
+      margin-right: 7px;
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
+    }
+  }
+  & :global {
+    & .ant-checkbox-wrapper {
+      font-size: 14px;
+      font-family: AlibabaPuHuiTiM;
+      line-height: 22px;
+      color: #fafeff;
+    }
+    & .ant-checkbox-wrapper-checked {
+      font-size: 14px;
+      font-family: AlibabaPuHuiTiM;
+      line-height: 22px;
+      color: #00deff;
+    }
+    & .ant-checkbox-inner {
+      width: 18px;
+      height: 18px;
+      background: transparent;
+      border-color: #fff;
+      border-radius: 4px;
+    }
+    & .ant-checkbox-checked .ant-checkbox-inner {
+      width: 18px;
+      height: 18px;
+      background: rgb(55, 196, 225);
+      border-color: rgb(55, 196, 225);
+      border-radius: 4px;
+    }
+    & .ant-checkbox-checked .ant-checkbox-inner::after {
+      border-bottom: 0.5px solid #000;
+      border-right: 0.5px solid #000;
+    }
+    & .ant-checkbox-wrapper:hover .ant-checkbox-inner,
+    & .ant-checkbox:hover .ant-checkbox-inner,
+    & .ant-checkbox-input:focus + .ant-checkbox-inner {
+      border-color: #fff;
+    }
+  }
+}
+
+.node {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+.tableItem {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 15px;
+}
+.labelName {
+  display: flex;
+  justify-content: flex-start;
+}
+.border {
+  width: 300px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+}
+.titleStyle {
+  border-left: 3px solid rgb(10 198 247);
+  font-size: 18px;
+  padding-left: 6px;
+  font-family: Alibaba-PuHuiTi-M, Alibaba-PuHuiTi;
+  font-weight: normal;
+  color: #f5fdff;
+  line-height: 24px;
+  width: 60%;
+}
+
+.operation {
+  width: 40%;
+  height: 100%;
+  display: flex;
+  font-family: Alibaba-PuHuiTi-M, Alibaba-PuHuiTi;
+  font-weight: normal;
+  color: #f5fdff;
+  font-size: 16px;
+  justify-content: center;
+}
+
+.editor {
+  cursor: pointer;
+  color: #00d4ff;
+}
+
+.detail {
+  cursor: pointer;
+  color: #00d4ff;
+  margin-left: 10px;
+}
+
+.eventInfo {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  & .info {
+    width: 100%;
+    display: flex;
+    margin-bottom: 8px;
+    font-size: 16px;
+    color: #00d4ff;
+    & .word {
+      width: 25%;
+      display: flex;
+      justify-content: flex-end;
+      color: #fff;
+    }
+    & .addBtn {
+      margin-left: 24px;
+    }
+  }
+
+  & :global {
+    & .ant-tabs-card.ant-tabs-top > .ant-tabs-nav .ant-tabs-tab + .ant-tabs-tab {
+      background: rgba(21, 182, 214, 0.2);
+      color: #fff;
+      border: 1px solid rgba(21, 182, 214, 0.2);
+    }
+    & .ant-tabs-card > .ant-tabs-nav .ant-tabs-tab {
+      background: rgba(21, 182, 214, 0.2);
+      color: #fff;
+      border: 1px solid rgba(21, 182, 214, 0.2);
+    }
+    & .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+      color: #16fffb;
+    }
+    & .ant-tabs-card.ant-tabs-top > .ant-tabs-nav .ant-tabs-tab-active {
+      border-bottom-color: rgba(21, 182, 214, 0.2);
+    }
+    & .ant-tabs-top > .ant-tabs-nav::before {
+      border-bottom-color: rgba(21, 182, 214, 0.2);
+    }
+    & .ant-tabs-tab-active {
+      color: #00d4ff !important;
+      background: rgb(69 209 238 / 50%) !important;
+      border: 1px solid rgba(21, 182, 214, 0.2) !important;
+    }
+    & .ant-select-single.ant-select-open .ant-select-selection-item {
+      color: #00d4ff;
+    }
+    & .ant-tabs-tab:hover {
+      color: #16fffb !important;
+    }
+    & .ant-select-selector {
+      color: #00d4ff;
+      background: transparent;
+      border: 1px solid #00d4ff;
+    }
+    & .ant-select:not(.ant-select-customize-input) .ant-select-selector {
+      color: #00d4ff;
+      background: transparent;
+      border: 1px solid #00d4ff;
+    }
+    & .ant-select-selector:hover {
+      color: #00d4ff;
+      border: 1px solid #00d4ff;
+    }
+    & .ant-select .ant-select-arrow {
+      color: #00d4ff;
+    }
+    & .ant-btn-default {
+      color: #00d4ff !important;
+      background: transparent !important;
+      border: 1px solid #00d4ff !important;
+    }
+    & .ant-btn-default:hover {
+      color: #00d4ff;
+      background: transparent;
+      border: 1px solid #00d4ff;
+    }
+    & .ant-input {
+      color: #00d4ff;
+      background: transparent;
+      border: 1px solid #00d4ff;
+      &::placeholder {
+        color: #fff;
+      }
+    }
+    & .ant-input:hover {
+      color: #00d4ff;
+      background: transparent;
+      border: 1px solid #00d4ff;
+    }
+    & .ant-input-affix-wrapper {
+      color: #00d4ff;
+      background: transparent;
+      border: 1px solid #00d4ff;
+    }
+    & .ant-table-wrapper .ant-table {
+      color: #00d4ff;
+      line-height: 0.8;
+      background: transparent;
+      border-bottom: 1px solid #00d4ff;
+    }
+    & .ant-table-wrapper .ant-table-thead > tr > th {
+      color: #00d4ff;
+      background: transparent;
+      border: 1px solid #00d4ff;
+    }
+    &
+      .ant-table-wrapper
+      .ant-table-thead
+      > tr
+      > th:not(:last-child):not(.ant-table-selection-column):not(.ant-table-row-expand-icon-cell):not([colspan])::before {
+      background-color: transparent;
+    }
+    & .ant-table-wrapper .ant-table-tbody > tr > td {
+      border: 1px solid #00d4ff;
+    }
+    & .ant-table-row:hover > td {
+      background: transparent !important;
+    }
+  }
+}
+
+& .btnSubmit {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  margin-top: 15px;
+  & .updateBtn {
+    margin-right: 15px;
+  }
+  & :global {
+    & .ant-btn-default {
+      color: #00d4ff !important;
+      background: transparent !important;
+      border: 1px solid #00d4ff !important;
+    }
+    & .ant-btn-default:hover {
+      color: #00d4ff;
+      background: transparent;
+      border: 1px solid #00d4ff;
+    }
+  }
+}

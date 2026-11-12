@@ -1,0 +1,25 @@
+const assert=require('assert/strict'),fs=require('fs'),vm=require('vm'),ts=require('typescript');
+const {reference,metadata,fields,chemicalDetail,searchChemicals}=require('./investigation-reference.cjs');
+assert.equal(metadata.count,3490);assert.equal(metadata.namedCount,982);assert.equal(reference.colors.length,6);assert.equal(reference.odors.length,14);
+const raw=JSON.parse(fs.readFileSync('.local/reference/investigation/chemical.json'));
+assert.equal(raw.response.data.total,reference.chemicals.length);assert.deepEqual(reference.chemicals,raw.response.data.list);
+for(const [name,rows]of [['colour',reference.colors],['smell',reference.odors]])assert.deepEqual(rows,JSON.parse(fs.readFileSync(`.local/reference/investigation/scjx-monitoring-substances-${name}.json`)).response.data.list);
+for(const row of reference.chemicals){const detail=chemicalDetail(row.id);for(const field of detail.fields)assert.equal(field.value,row[field.key]);assert.ok(detail.excerpt.includes(`物质条目 ${row.id}`));}
+console.log('PASS 原站3490物质、6颜色及14气味逐项对照，无中文名称或缺失物性不补造');
+assert.equal(searchChemicals().list.length,30);assert.equal(searchChemicals('',2).list[0].id,reference.chemicals[30].id);
+assert.ok(searchChemicals('71-43-2').list.some(row=>row.id===648));assert.ok(searchChemicals('苯').total>1);
+assert.ok(searchChemicals(' ABRIN ').list.some(row=>row.id===977));assert.equal(chemicalDetail(977).title,'Abrin');
+assert.ok(fields.some(field=>field.key==='lc50'));assert.ok(fields.some(field=>field.key==='hazardClass'));
+assert.ok(!chemicalDetail(977).fields.some(row=>row.key==='name'));assert.equal(chemicalDetail(977).fields.find(row=>row.key==='pac1').value,reference.chemicals.find(row=>row.id===977).pac1);
+assert.equal(searchChemicals('软件验收无匹配物质').total,0);
+assert.throws(()=>searchChemicals([],1));assert.throws(()=>searchChemicals('x'.repeat(201)));assert.throws(()=>searchChemicals('',0));assert.throws(()=>searchChemicals('',1.5));assert.throws(()=>chemicalDetail(-1),{status:404});
+console.log('PASS 中文/CAS/英文检索、分页与空结果、字段大小写及来源信息、无效输入拦截');
+const compiled=ts.transpileModule(fs.readFileSync('next/components/local-operations/investigation-reference-data.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,context={exports:{}};vm.runInNewContext(compiled,context);
+const {appendInvestigationEvidence,unknownPollutant,surveyGuidance}=context.exports;
+const excerpt=chemicalDetail(648).excerpt,added=appendInvestigationEvidence('学生已有现场核实记录',excerpt);
+assert.ok(added.value.startsWith('学生已有现场核实记录'));assert.ok(added.value.includes('不构成现场确认'));assert.equal(added.changed,true);
+assert.equal(appendInvestigationEvidence(added.value,excerpt).changed,false);assert.equal(appendInvestigationEvidence(undefined,excerpt).value,excerpt);
+assert.throws(()=>appendInvestigationEvidence('x'.repeat(12000),excerpt),/12000/);
+assert.equal(unknownPollutant('污染源已知、污染物未知'),true);assert.equal(unknownPollutant('污染源未知、污染物未知'),true);assert.equal(unknownPollutant('污染物已知、污染源未知'),false);
+assert.ok(surveyGuidance('污染物已知、污染源未知').includes('技术溯源'));
+console.log('PASS 摘录追加保留原文、重复不覆盖、长度约束与四类情景指引，不自动确认物质');

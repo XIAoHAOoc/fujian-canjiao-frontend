@@ -1,0 +1,78 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+* {
+  font-family: AlibabaPuHuiTiR;
+  list-style: none;
+}
+html,
+body {
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  padding: 0;
+  margin: 0;
+}
+
+#__next {
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+.container-white-card {
+  overflow-x: hidden;
+  pointer-events: auto;
+  padding: 12px;
+  width: 100%;
+  height: 100%;
+  background: #e6f0f2;
+  overflow-y: auto;
+}
+
+.layout-white-card {
+  width: 100%;
+  background: #fafeff;
+  box-shadow: 0px 2px 8px 0px rgba(147, 152, 153, 0.1);
+  border-radius: 12px;
+  backdrop-filter: blur(2px);
+}
+
+@layer components {
+  .layout-style-container {
+    @apply w-full h-full overflow-x-hidden overflow-y-auto p-4;
+  }
+
+  .layout-style-card {
+    background: rgba(20, 36, 51, 0.6);
+    border: 1px solid;
+    border-image: linear-gradient(180deg, rgba(27, 217, 255, 1), rgba(51, 153, 255, 0.1)) 1 1;
+    backdrop-filter: blur(6px);
+    @apply pointer-events-auto p-4;
+  }
+
+  .theme-bg {
+    background: rgba(20, 36, 51, 0.6);
+    border: 1px solid;
+    border-image: linear-gradient(180deg, rgba(27, 217, 255, 1), rgba(51, 153, 255, 0.1)) 1 1;
+    backdrop-filter: blur(6px);
+  }
+
+  .theme-btn-bg {
+    background: linear-gradient(180deg, rgba(51, 187, 255, 0.1) 0%, rgba(27, 217, 255, 0.6) 100%);
+    border-radius: 2px;
+    border: 1px solid;
+    border-image: linear-gradient(
+        360deg,
+        rgba(0, 217, 255, 1),
+        rgba(179, 243, 255, 0.5),
+        rgba(128, 212, 255, 0.2),
+        rgba(204, 246, 255, 0.8)
+      )
+      1 1;
+  }
+
+  .text-indent-2 {
+    text-indent: 2em;
+  }
+}

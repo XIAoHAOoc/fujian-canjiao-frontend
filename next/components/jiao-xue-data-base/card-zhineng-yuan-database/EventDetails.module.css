@@ -1,0 +1,40 @@
+.container {
+  display: flex;
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+}
+.Legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  height: 90px;
+
+  text-align: left;
+  color: #fff;
+}
+.Legendf {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  height: 90px;
+  margin: 16.5px 0px;
+  text-align: left;
+  color: #fff;
+}
+.typeface {
+  display: flex;
+  flex-direction: column;
+}
+.border {
+  display: flex;
+  flex-direction: column;
+  background-color: rgba(23, 36, 46, 0.7);
+  width: 180px; 
+  padding: 5; 
+  border-radius: 10px;
+}
+.icon {
+  display: flex;
+  flex-direction: column;
+}

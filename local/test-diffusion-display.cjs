@@ -1,0 +1,48 @@
+const assert = require('assert/strict');
+const { concentrationFill, diffusionDisplay } = require('./diffusion-display.cjs');
+const { runModel } = require('./models.cjs');
+const work = require('./event-diffusion.cjs');
+const grid = (n, fn) => Array.from({ length: n }, (_, x) => Array.from({ length: n }, (_, y) => ({ x, y, lon: x, lat: y, concentration: fn(x, y) }))).flat();
+const area = f => Math.abs(f.geometry.coordinates[0].reduce((sum, p, i, r) => { const q = r[(i + 1) % r.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-8, `${a} != ${b}`);
+const plane = concentrationFill(grid(3, x => x).reverse(), .5);
+near(plane.features.reduce((sum, f) => sum + area(f), 0), 3);
+assert.equal(plane.clipped, true);
+for (const f of plane.features) for (const [x, y] of f.geometry.coordinates[0]) { assert.ok(x >= .5 && x <= 2 && y >= 0 && y <= 2); }
+assert.ok(plane.features.every(f => f.properties.style.outline === false));
+console.log('PASS 独立平面网格手算面积、阈值边缘插值、网格裁切与无内部描边');
+const hill = concentrationFill(grid(3, (x, y) => x === 1 && y === 1 ? 2 : 0), 1);
+const hole = concentrationFill(grid(3, (x, y) => x === 1 && y === 1 ? 0 : 2), 1);
+near(hill.features.reduce((n, f) => n + area(f), 0) + hole.features.reduce((n, f) => n + area(f), 0), 4);
+assert.equal(hill.clipped, false);
+assert.equal(concentrationFill(grid(3, () => 0), 1).features.length, 0);
+near(concentrationFill(grid(3, () => 2), 1).features.reduce((n, f) => n + area(f), 0), 4);
+for (const data of [grid(3, () => 2).slice(1), [...grid(3, () => 2).slice(1), grid(3, () => 2)[1]]]) assert.throws(() => concentrationFill(data, 1));
+console.log('PASS 高浓度孤岛、低浓度空洞保留、全域超阈值、无超阈值及坏网格拦截');
+const wrapping = grid(2, () => 2).map(p => ({ ...p, lon: p.x ? -179.99 : 179.99 }));
+const wrapped = concentrationFill(wrapping, 1);
+near(wrapped.features.reduce((sum, f) => sum + area(f), 0), .02);
+assert.ok(wrapped.features.every(f => f.geometry.coordinates[0].every((p, i, r) => !i || Math.abs(p[0] - r[i - 1][0]) <= 180)));
+console.log('PASS 跨日期线面分割不产生横跨全球的填色');
+async function main() {
+  const input = { rate: 10, wind: 2, horizontalDiffusion: 10, verticalDiffusion: 5, height: 50, range: 5000, crossRange: 1000, lon: 117.62064546, lat: 23.78396298, bearing: 90 };
+  const output = runModel('gas', input), source = { id: '00000000-0000-4000-8000-000000000001', name: '虚构公式核验', model: 'gas', version: output.version, output };
+  const result = await work.run({ scenario: work.preset('ach-hcn'), parameters: work.parameterPreset('ach-hcn'), model: '本地高斯烟羽', phase: 'initial', mode: 'calculation', modelId: source.id, mapping: { level: .3, basis: '虚构参数和阈值，仅用于公式、定向范围及地图显示核验。' } }, async () => source);
+  const snapshot = JSON.stringify(result), display = diffusionDisplay(result);
+  assert.ok(display.fillCount > 0);
+  assert.equal(display.clipped, false);
+  assert.equal(JSON.stringify(result), snapshot, '不能改写原求解快照');
+  assert.deepEqual(display.features.slice(display.fillCount), result.features);
+  const vertices = display.features.filter(f => f.geometry.type === 'Polygon').flatMap(f => f.geometry.coordinates[0]);
+  const xs = vertices.map(p => p[0]), ys = vertices.map(p => p[1]);
+  assert.ok(Math.min(...xs) > input.lon);
+  assert.ok((Math.max(...xs) - Math.min(...xs)) * Math.cos(input.lat * Math.PI / 180) / (Math.max(...ys) - Math.min(...ys)) > 5);
+  const rotated = runModel('gas', { ...input, bearing: 0 });
+  const rotatedFill = concentrationFill(rotated.grid, .3);
+  assert.ok(rotatedFill.features.flatMap(f => f.geometry.coordinates[0]).every(p => p[1] > input.lat));
+  assert.notDeepEqual(concentrationFill(runModel('gas', { ...input, rate: 20 }).grid, .3).features.map(f => f.geometry), display.features.filter(f => f.geometry.type === 'Polygon').map(f => f.geometry));
+  assert.deepEqual(diffusionDisplay({ ...result, input: { ...result.input, mode: 'reference' } }).features, []);
+  await work.verify(result);
+  console.log('PASS 真实高斯结果定向非圆区域、旋转风向、源强变化、快照不变及旧示意不上图');
+}
+main().catch(e => { console.error(e); process.exitCode = 1; });

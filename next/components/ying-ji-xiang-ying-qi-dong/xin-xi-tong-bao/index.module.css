@@ -1,0 +1,131 @@
+.container {
+  pointer-events: auto;
+  width: 1122px;
+  max-height: 90%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.flow {
+  width: 100%;
+  height: 90%;
+  background: rgba(20, 41, 51, 0.7);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(102, 229, 255, 0.6);
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow-y: hidden;
+}
+
+.flow-items {
+  width: 100%;
+  height: 56px;
+  background: rgba(10, 38, 51, 0.2);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  margin: 8px 0;
+}
+
+.flow-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  margin-right: 24px;
+}
+
+.flow-item:nth-last-child(1) {
+  margin-right: 0;
+}
+
+.flow-item-btn {
+  width: 160px;
+  height: 56px;
+  background: url('../../../public/jiao-xue/scene-btn.png') no-repeat center center / 100% 100%;
+  font-size: 16px;
+  font-family: AlibabaPuHuiTiR;
+  color: #e6fbff;
+  line-height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.flow-item-btn-no-hover {
+  width: 160px;
+  height: 56px;
+  background: url('../../../public/jiao-xue/scene-btn.png') no-repeat center center / 100% 100%;
+  font-size: 16px;
+  font-family: AlibabaPuHuiTiR;
+  color: #e6fbff;
+  line-height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.flow-item-btn:hover {
+  width: 160px;
+  height: 56px;
+  background: url('../../../public/jiao-xue/scene-btn-active.png') no-repeat center center / 100%
+    100%;
+  font-size: 16px;
+  font-family: AlibabaPuHuiTiR;
+  color: #00d4ff;
+  line-height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.flow-item-btn-active {
+  width: 160px;
+  height: 56px;
+  background: url('../../../public/jiao-xue/scene-btn-active.png') no-repeat center center / 100%
+    100%;
+  font-size: 16px;
+  font-family: AlibabaPuHuiTiR;
+  color: #00d4ff;
+  line-height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.box {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.btnBottom {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+  margin-bottom: 16;
+}
+
+.exit {
+  width: 18px;
+  height: 18px;
+  background: url('../../../public/ying-ji-xiang-ying-qi-dong/icon／操作／关闭2@2x.png') no-repeat
+    center center / 100% 100%;
+  cursor: pointer;
+}
+
+.down {
+  position: absolute;
+  bottom: 40px;
+  right: 48px;
+}

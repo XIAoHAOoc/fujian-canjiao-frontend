@@ -1,0 +1,401 @@
+.container {
+  width: 100%;
+  height: 100%;
+  background: rgba(23, 36, 46, 0.6);
+  display: flex;
+  flex-direction: column;
+  padding: 25px 20px;
+  & .title {
+    font-size: 18px;
+    font-family: AlibabaPuHuiTiR;
+    color: #fafdff;
+    line-height: 18px;
+    border-left: 3px solid #0080ff;
+    padding: 0 5px;
+    margin-bottom: 25px;
+  }
+  & .content {
+    width: 100%;
+    display: flex;
+    & .steps {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-bottom: 60px;
+      & .state {
+        width: 16px;
+        height: 16px;
+        border: 1px solid #0080ff;
+        border-radius: 50%;
+        font-size: 14px;
+        font-family: Roboto-Regular, Roboto;
+        font-weight: 400;
+        color: #0080ff;
+        line-height: 16px;
+        text-align: center;
+      }
+      & .line {
+        width: 0px;
+        height: 100%;
+        border-right: 1px dashed rgba(0, 128, 255, 0.6);
+      }
+      & .arrow {
+        width: 10px;
+        height: 10px;
+        background-repeat: no-repeat;
+        background-size: 100% 100%;
+        background-image: url('./arrow.png');
+      }
+    }
+    & .form {
+      flex: 1;
+      padding-left: 13px;
+      display: flex;
+      flex-direction: column;
+      & .form-item {
+        display: flex;
+        flex-direction: column;
+        font-size: 16px;
+        font-family: AlibabaPuHuiTiR;
+        color: #c5d6e6;
+        line-height: 22px;
+        margin-top: 20px;
+      }
+      & .form-title {
+        font-size: 16px;
+        font-family: AlibabaPuHuiTiM;
+        color: #0080ff;
+        line-height: 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+      }
+      & .btn {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 20px;
+      }
+      & .pollution-source {
+        display: flex;
+        width: 100%;
+        height: 100%;
+        & .pollution-source-left {
+          display: flex;
+          width: 50%;
+          height: 100%;
+          flex-direction: column;
+        }
+        & .pollution-source-right {
+          display: flex;
+          width: 50%;
+          height: 100%;
+        }
+      }
+      & .form-table {
+        width: 448px;
+        display: flex;
+        & .form-table-content {
+          width: calc(100% / 3);
+          height: 100%;
+          border: 1px solid rgba(204, 234, 255, 0.2);
+          display: flex;
+          flex-direction: column;
+          & .form-table-header {
+            display: flex;
+            width: 100%;
+            height: 32px;
+            background: rgba(51, 153, 255, 0.2);
+            & .header-word {
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              width: 100%;
+              font-size: 16px;
+              font-family: AlibabaPuHuiTiR;
+              color: #afbecc;
+              line-height: 32px;
+              border-bottom: 1px solid rgba(204, 234, 255, 0.2);
+            }
+          }
+          & .body-content {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            & .body-content-value {
+              display: flex;
+              width: 100%;
+              height: 32px;
+              font-size: 16px;
+              font-family: AlibabaPuHuiTiR;
+              color: #f5faff;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              background: rgba(51, 153, 255, 0.2);
+              border-bottom: 1px solid rgba(204, 234, 255, 0.2);
+              & :global {
+                & .ant-select-selector {
+                  height: 32px !important;
+                  background: transparent;
+                  border-radius: 2px;
+                  border: 1px solid transparent;
+                  font-size: 16px;
+                  font-family: AlibabaPuHuiTiR;
+                  color: #f5faff;
+                }
+                & .ant-select-selection-item {
+                  display: flex;
+                  align-items: center;
+                }
+                & .ant-select-arrow {
+                  font-size: 16px;
+                  font-family: AlibabaPuHuiTiR;
+                  color: #f5faff;
+                }
+              }
+            }
+            & .background-color-green {
+              width: 122px;
+              height: 32px;
+              background: #99ff33;
+            }
+            & .background-color-yellow {
+              width: 122px;
+              height: 32px;
+              background: #f5f500;
+            }
+            & .background-color-orange {
+              width: 122px;
+              height: 32px;
+              background: rgb(235, 127, 39);
+            }
+            & .background-color-red {
+              width: 122px;
+              height: 32px;
+              background: #ff5533;
+            }
+          }
+        }
+
+        & .form-table-center-content {
+          width: calc(100% / 3);
+          height: 100%;
+          border-top: 1px solid rgba(204, 234, 255, 0.2);
+          border-bottom: 1px solid rgba(204, 234, 255, 0.2);
+          display: flex;
+          flex-direction: column;
+          & .form-table-header {
+            display: flex;
+            width: 100%;
+            height: 32px;
+            background: rgba(51, 153, 255, 0.2);
+            & .header-word {
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              width: 100%;
+              font-size: 16px;
+              font-family: AlibabaPuHuiTiR;
+              color: #afbecc;
+              line-height: 32px;
+              border-bottom: 1px solid rgba(204, 234, 255, 0.2);
+            }
+          }
+          & .body-content {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            & .body-content-value {
+              display: flex;
+              width: 100%;
+              height: 32px;
+              font-size: 16px;
+              font-family: AlibabaPuHuiTiR;
+              color: #f5faff;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              background: rgba(51, 153, 255, 0.2);
+              border-bottom: 1px solid rgba(204, 234, 255, 0.2);
+              & :global {
+                & .ant-select-selector {
+                  height: 32px !important;
+                  background: transparent;
+                  border-radius: 2px;
+                  border: 1px solid transparent;
+                  font-size: 16px;
+                  font-family: AlibabaPuHuiTiR;
+                  color: #f5faff;
+                }
+                & .ant-select-selection-item {
+                  display: flex;
+                  align-items: center;
+                }
+                & .ant-select-arrow {
+                  font-size: 16px;
+                  font-family: AlibabaPuHuiTiR;
+                  color: #f5faff;
+                }
+              }
+            }
+            & :global {
+              & .ant-input {
+                border: 1px solid transparent;
+              }
+              & .ant-input:hover {
+                border: 1px solid transparent;
+              }
+            }
+          }
+        }
+      }
+      & .form-eight {
+        display: flex;
+        flex-direction: column;
+        & :global {
+          & .ant-radio-group {
+            display: flex;
+            align-items: center;
+            flex-wrap: unset;
+          }
+          & .ant-radio-wrapper {
+            width: 30% !important;
+            font-size: 16px;
+            color: #f5faff;
+            line-height: 22px;
+            margin-top: 16px;
+            margin-right: 0;
+            display: flex;
+            white-space: nowrap;
+          }
+        }
+      }
+      & :global {
+        & .ant-checkbox-disabled + span {
+          color: #c5d6e6;
+          font-size: 16px;
+        }
+      }
+    }
+  }
+  & :global {
+    & .ant-form-item {
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+    }
+    & .ant-form-horizontal & .ant-form-item-label {
+      flex: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    & .ant-form-horizontal & .ant-form-item-control {
+      flex: 5;
+    }
+    & .ant-form-item-label > label {
+      color: #c5d6e6;
+      font-size: 16px;
+    }
+    & .ant-radio-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    & .ant-radio-wrapper {
+      width: 50%;
+      font-size: 16px;
+      color: #f5faff;
+      line-height: 22px;
+      margin-top: 16px;
+      margin-right: 0;
+    }
+    & .ant-radio-inner {
+      background-color: transparent;
+      border-color: #afbecc;
+    }
+    & .ant-radio-inner::after {
+      background: transparent;
+      border: 6px solid #0080ff;
+      width: 30px;
+      height: 30px;
+      margin-top: -15px;
+      margin-left: -15px;
+    }
+    & .ant-select {
+      font-size: 16px;
+      font-family: Roboto-Regular, Roboto;
+      font-weight: 400;
+      color: #fafcff;
+    }
+    & .ant-select:not(& .ant-select-customize-input) & .ant-select-selector {
+      height: 40px;
+      background-color: rgba(175, 190, 204, 0.2);
+      border-radius: 2px;
+      border: none;
+    }
+    & .ant-select-single & .ant-select-selector & .ant-select-selection-item,
+    & .ant-select-single & .ant-select-selector & .ant-select-selection-placeholder {
+      line-height: 40px;
+    }
+    & .ant-btn-primary {
+      color: #f5faff;
+      border-color: #3399ff !important;
+      background: rgba(175, 190, 204, 0.2) !important;
+    }
+    & .ant-btn {
+      color: #f5faff;
+      background: rgba(175, 190, 204, 0.2);
+      border: 1px solid rgba(175, 190, 204, 0.6);
+    }
+    & .ant-input {
+      color: #fafcff;
+      height: 40px;
+      background-color: rgba(175, 190, 204, 0.2);
+      border-radius: 2px;
+      border: none;
+    }
+    & .ant-input-affix-wrapper {
+      color: #fafcff;
+      height: 40px;
+      background-color: rgba(175, 190, 204, 0.2);
+      border-radius: 2px;
+      border: none;
+      & .ant-input {
+        background-color: transparent;
+        border: none;
+      }
+    }
+    & .ant-checkbox-wrapper {
+      color: #c5d6e6;
+      font-size: 16px;
+    }
+    & .ant-checkbox-inner {
+      background-color: transparent;
+    }
+    & .ant-checkbox-checked & .ant-checkbox-inner {
+      background-color: #0080ff;
+    }
+    & .ant-radio-disabled + span {
+      color: #c5d6e6;
+    }
+  }
+  & .suffixIcon {
+    width: 12px;
+    height: 12px;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    background-image: url('./suffixIcon.png');
+  }
+  & .to-long-small {
+    & :global {
+      & .ant-form-item-label > label {
+        color: #c5d6e6;
+        font-size: 14px;
+      }
+    }
+  }
+}

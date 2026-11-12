@@ -1,0 +1,4 @@
+.form-card {
+  @apply absolute w-[37.5rem] #{!important};
+  max-height: calc(100% - 1.25rem);
+}

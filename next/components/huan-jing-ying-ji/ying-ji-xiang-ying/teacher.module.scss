@@ -1,0 +1,27 @@
+.tiptext {
+  @apply text-white text-lg mb-2 max-w-3xl;
+}
+
+.tika {
+  @apply max-w-[43.75rem];
+}
+
+.wait-card {
+  @apply max-w-[50rem] absolute right-0 top-0;
+}
+
+.wait-disabled {
+  @apply border-[#ccc] cursor-no-drop;
+  > p,
+  span {
+    color: #ccc;
+  }
+}
+
+.wait-active {
+  @apply border-[var(--theme-primary-color)] cursor-pointer;
+  > p,
+  span {
+    color: var(--theme-color);
+  }
+}

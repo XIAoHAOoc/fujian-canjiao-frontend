@@ -1,0 +1,62 @@
+const fs=require('fs'),assert=require('assert/strict'),mysql=require('mysql2/promise'),{randomUUID}=require('crypto');
+const {createApp,initializeSchema}=require('./server.cjs'),{library}=require('./cases.cjs'),{validate}=require('./case-authoring.cjs');
+const config=JSON.parse(fs.readFileSync('.local/config.json','utf8')),database=`fjcj_case_test_${Date.now()}_${process.pid}`,options={host:'127.0.0.1',port:config.dbPort,user:'root',password:config.dbPassword,timezone:'Z',charset:'utf8mb4'},password='Case-Authoring-Test-2026!';
+let root,pool,server,base;
+async function req(url,token,body,status=200,method=body?'POST':'GET',binary=false){const response=await fetch(base+url,{method,headers:{authorization:`Bearer ${token}`,...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});const data=binary?Buffer.from(await response.arrayBuffer()):await response.json();assert.equal(response.status,status,`${method} ${url}: ${JSON.stringify(data).slice(0,400)}`);return data;}
+async function main(){
+ for(const c of library)assert.equal(validate(c).stages.length,6);const def=JSON.parse(JSON.stringify(library[0]));def.eventName='仅测试教师编写的案例';
+ assert.throws(()=>validate({...def,stages:def.stages.slice(0,5)}));const badCard=JSON.parse(JSON.stringify(def));badCard.stages[0].actions[0].infoContent='';assert.throws(()=>validate(badCard));const badCoordinate=JSON.parse(JSON.stringify(def));badCoordinate.stages[0].actions[0].effectLocation=[190,0];assert.throws(()=>validate(badCoordinate));
+ console.log('PASS 五个内置案例可规范化保存，六幕、成对信息卡、动作位置及素材路径校验');
+ root=await mysql.createConnection(options);await root.query(`CREATE DATABASE ${database}`);pool=mysql.createPool({...options,database});await initializeSchema(pool,{...config,adminPassword:password});await initializeSchema(pool,{...config,adminPassword:password});server=await new Promise(resolve=>{const s=createApp(pool,{...config,database}).listen(0,'127.0.0.1',()=>resolve(s));});base=`http://127.0.0.1:${server.address().port}/local-api`;
+ const login=async username=>(await req('/login','',{username,password})).token,admin=await login('admin'),users={};for(const [username,role]of [['teacher','teacher'],['other','teacher'],['student','student'],['student2','student']]){const u=await req('/users',admin,{username,role,displayName:username,password},201);users[username]={id:u.id,token:await login(username)};}
+ const t=users.teacher,o=users.other,s=users.student,s2=users.student2;assert.equal((await req('/ops/cases',s.token)).length,5);assert.equal((await req('/ops/cases',t.token)).find(c=>c.eventId===1).canEdit,false);await req('/ops/cases/1',t.token,{definition:def,published:true,version:1},403,'PUT');
+ // Recreate an older install where a teacher had already been assigned local ID 5.
+ await pool.execute('DELETE FROM operation_case_revision WHERE case_id=5');await pool.execute('DELETE FROM operation_case WHERE id=5 AND builtin=1');
+ const legacy=JSON.stringify({...def,eventId:5,eventName:'已有教师案例，占用原站编号'});
+ await pool.execute('INSERT INTO operation_case(id,owner_id,definition_json,published) VALUES(5,?,?,1)',[t.id,legacy]);
+ await pool.execute('INSERT INTO operation_case_revision(case_id,version,definition_json,published) VALUES(5,1,?,1)',[legacy]);
+ await initializeSchema(pool,{...config,adminPassword:password});await initializeSchema(pool,{...config,adminPassword:password});
+ const after=await req('/ops/cases',s.token),restored=after.filter(c=>c.eventName.includes('违法偷排石化废液'));
+ assert.equal(restored.length,1);assert.notEqual(restored[0].eventId,5);
+ assert.equal((await req('/ops/cases/5/progress',s.token)).definition.eventName,'已有教师案例，占用原站编号');
+ const relocated=(await req(`/ops/cases/${restored[0].eventId}/progress`,s.token)).definition;
+ assert.equal(relocated.stages[0].actions[0].eventId,restored[0].eventId);
+ console.log('PASS 老安装中编号5已占用时保留教师案例及版本，原站案例分配新编号且重启不重复');
+ await req('/ops/cases',s.token,{definition:def},403);const saved=await req('/ops/cases',t.token,{definition:def},201),id=saved.id;
+ assert.ok((await req('/ops/cases',t.token)).some(c=>c.eventId===id&&!c.published));assert.ok(!(await req('/ops/cases',o.token)).some(c=>c.eventId===id));assert.ok(!(await req('/ops/cases',s.token)).some(c=>c.eventId===id));await req(`/ops/cases/${id}/progress`,s.token,undefined,403);await req(`/ops/cases/${id}`,o.token,{definition:def,published:true,version:1},403,'PUT');
+ await req(`/ops/cases/${id}`,t.token,{definition:def,published:true,version:1},200,'PUT');const studentCase=(await req('/ops/cases',s.token)).find(c=>c.eventId===id);assert.equal(studentCase.definitionVersion,2);assert.equal(studentCase.stages[0].actions[0].eventId,id);
+ const geometryKeys=['circle','line','coordinate'];
+ const geometryOf=d=>d.stages.flatMap(st=>st.actions.map(a=>geometryKeys.map(key=>a[key]||[])));
+ assert.deepEqual(geometryOf(studentCase),geometryOf(def));
+ console.log('PASS 内置案例复制权限、教师草稿隔离、学生禁写、发布后可学及初始化不重复');
+ const learning=`/ops/cases/${id}/progress`;
+ const actionId=def.stages[2].actions[1].id;
+ let progress=await req(learning,s.token);assert.equal(progress.caseVersion,2);
+ const cursor={version:progress.version,caseVersion:2,stage:2,completedActions:['1.1'],resumeActionId:actionId};
+ progress=await req(learning,s.token,cursor,200,'PUT');
+ assert.equal((await req(learning,s.token)).resumeActionId,actionId);
+ assert.equal((await req(learning,s2.token)).resumeActionId,null);
+ await req(learning,s.token,cursor,409,'PUT');
+ await req(learning,s.token,{...cursor,version:progress.version,resumeActionId:def.stages[0].actions[0].id},400,'PUT');
+ progress=await req(learning,s.token,{...cursor,version:progress.version,resumeActionId:undefined},200,'PUT');
+ assert.equal(progress.resumeActionId,actionId);
+ const changed=JSON.parse(JSON.stringify(def));changed.stages[0].description='新版幕布说明';changed.stages[0].actions[0].infoContent='新版信息卡正文与验证依据';changed.stages[0].actions[1].imageLocationA=[119.3,26.1];await req(`/ops/cases/${id}`,t.token,{definition:changed,published:true,version:2},200,'PUT');await req(`/ops/cases/${id}`,t.token,{definition:def,published:true,version:2},409,'PUT');
+ const old=await req(`/ops/cases/${id}/progress`,s.token),fresh=await req(`/ops/cases/${id}/progress`,s2.token);assert.equal(old.caseVersion,2);assert.equal(old.latestVersion,3);assert.notEqual(old.definition.stages[0].description,'新版幕布说明');assert.equal(fresh.caseVersion,3);assert.equal(fresh.definition.stages[0].actions[0].infoContent,'新版信息卡正文与验证依据');assert.deepEqual(old.completedActions,['1.1']);
+ assert.deepEqual(old.definition.stages[0].actions[1].imageLocationA,def.stages[0].actions[1].imageLocationA);assert.deepEqual(fresh.definition.stages[0].actions[1].imageLocationA,[119.3,26.1]);
+ assert.equal(old.resumeActionId,actionId);
+ const updated=await req(`/ops/cases/${id}/progress/latest`,s.token,{version:old.version});assert.equal(updated.caseVersion,3);assert.equal(updated.stage,0);assert.equal(updated.resumeActionId,null);assert.deepEqual(updated.completedActions,[]);await req(`/ops/cases/${id}/progress/latest`,s.token,{version:old.version},409);
+ console.log('PASS 案例修订不覆盖已保存学习版本，新学习者使用新版，显式切换与旧版本冲突保护');
+ const json=await req(`/ops/cases/export.json?ids=${id}`,t.token);assert.equal(json.format,'local-case-library-1');assert.equal(json.cases.length,1);const preview=await req('/ops/cases/preview',o.token,json);assert.equal(preview.definitions[0].eventName,def.eventName);assert.deepEqual(geometryOf(preview.definitions[0]),geometryOf(def));let oldCount=(await req('/ops/cases',o.token)).length;
+ const imported=await req('/ops/cases/import',o.token,preview,201);assert.equal(imported.count,1);assert.equal((await req('/ops/cases/import',o.token,preview,201)).repeated,true);assert.equal((await req('/ops/cases',o.token)).length,oldCount+1);const importedCase=(await req('/ops/cases',o.token)).find(c=>c.eventId===imported.ids[0]);assert.equal(importedCase.published,false);
+ const invalid=JSON.parse(JSON.stringify(preview));invalid.requestId=randomUUID();invalid.definitions.push({...def,stages:[]});oldCount=(await req('/ops/cases',o.token)).length;await req('/ops/cases/import',o.token,invalid,400);assert.equal((await req('/ops/cases',o.token)).length,oldCount);await req('/ops/cases/import',s.token,preview,403);
+ const xlsx=await req(`/ops/cases/export.xlsx?ids=${id}`,s.token,undefined,200,'GET',true);assert.equal(xlsx.slice(0,2).toString(),'PK');await req(`/ops/cases/export.json?ids=${imported.ids[0]}`,s.token,undefined,409);
+ console.log('PASS 所选Excel/完整JSON真实导出、导入先预览、草稿创建、幂等与无效批次整批回滚');
+ const second=await req('/ops/cases',t.token,{definition:{...def,eventName:'第二测试案例'}},201);
+ await req('/ops/cases/batch-archive',t.token,{archived:true,targets:[{id,version:3},{id:second.id,version:99}]},409);assert.ok((await req('/ops/cases',t.token)).some(c=>c.eventId===id));await req('/ops/cases/batch-archive',o.token,{archived:true,targets:[{id,version:3}]},403);
+ await req('/ops/cases/batch-archive',t.token,{archived:true,targets:[{id,version:3},{id:second.id,version:1}]});assert.ok(!(await req('/ops/cases',s.token)).some(c=>c.eventId===id));assert.equal((await req('/ops/cases?archived=true',t.token)).length,2);assert.equal((await req(`/ops/cases/${id}/progress`,s.token)).caseVersion,3);await req(`/ops/cases/${id}/progress`,s2.token,undefined,403);
+ await req('/ops/cases/batch-archive',t.token,{archived:false,targets:[{id,version:4},{id:second.id,version:2}]});assert.ok((await req('/ops/cases',s.token)).some(c=>c.eventId===id));assert.equal((await req(`/ops/cases/${id}/progress`,s.token)).completedActions.length,0);
+ console.log('PASS 批量删除的版本/权限事务、可恢复删除、原学习版本保留与恢复后重新可见');
+ await initializeSchema(pool,{...config,adminPassword:password});assert.equal((await req('/ops/cases',t.token)).find(c=>c.eventId===id).definitionVersion,5);const [[count]]=await pool.query('SELECT COUNT(*) n FROM operation_case_revision WHERE case_id=?',[id]);assert.equal(Number(count.n),5);const [audit]=await pool.query("SELECT action FROM teaching_audit WHERE subject_id=?",[String(id)]);for(const a of ['case.create','case.update','case.archive','case.restore','case.learning.latest'])assert.ok(audit.some(x=>x.action===a));
+ console.log('PASS 重启兼容初始化不重置案例、完整版本及发布/删除/恢复/学习切换审计');
+}
+main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{if(server)await new Promise(r=>server.close(r));if(pool)await pool.end();if(root){await root.query(`DROP DATABASE IF EXISTS ${database}`);await root.end();}});

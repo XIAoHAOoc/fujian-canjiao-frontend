@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>虚构课堂样式示例</name>
+ <Style id="route-normal"><LineStyle><color>800000ff</color><width>4</width></LineStyle></Style>
+ <Style id="route-highlight"><LineStyle><color>ff00ffff</color><width>8</width></LineStyle></Style>
+ <StyleMap id="route"><Pair><key>normal</key><styleUrl>#route-normal</styleUrl></Pair><Pair><key>highlight</key><styleUrl>#route-highlight</styleUrl></Pair></StyleMap>
+ <Style id="area"><LineStyle><color>ffff0000</color><width>3</width></LineStyle><PolyStyle><color>6600ff00</color><fill>1</fill><outline>0</outline></PolyStyle></Style>
+ <Folder><name>虚构课堂样式</name>
+  <Placemark><name>课堂路线（虚构）</name><description>普通半透明红线，鼠标经过变为黄色粗线。</description><styleUrl>#route</styleUrl><LineString><coordinates>119.301,26.080 119.306,26.083 119.311,26.080</coordinates></LineString></Placemark>
+  <Placemark><name>含内环区域（虚构）</name><description>绿色填充，不显示边界；内环应保持空白。</description><styleUrl>#area</styleUrl><Polygon><outerBoundaryIs><LinearRing><coordinates>119.302,26.075 119.310,26.075 119.310,26.079 119.302,26.079 119.302,26.075</coordinates></LinearRing></outerBoundaryIs><innerBoundaryIs><LinearRing><coordinates>119.305,26.076 119.307,26.076 119.307,26.078 119.305,26.078 119.305,26.076</coordinates></LinearRing></innerBoundaryIs></Polygon></Placemark>
+  <Placemark><name>课堂监测点（虚构）</name><Style><IconStyle><color>ffff00ff</color><scale>1.5</scale></IconStyle><LabelStyle><color>ff003366</color><scale>1.2</scale></LabelStyle></Style><Point><coordinates>119.306,26.081</coordinates></Point></Placemark>
+ </Folder>
+</Document></kml>

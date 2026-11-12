@@ -1,0 +1,68 @@
+{
+  "statusCode": 200,
+  "msg": "成功",
+  "data": {
+    "list": [
+      {
+        "eventId": 1,
+        "eventType": "装卸输送类事件",
+        "pollutantType": "易燃危险品",
+        "sceneObject": "区域（流域）",
+        "pollutionType": "综合环境污染",
+        "eventName": "F省Q市Q区D码头碳九泄漏事件",
+        "pollutantName": "裂解碳九",
+        "cas": "/",
+        "eventCharacteristic": "泄漏",
+        "eventTime": "2018年11月4日00:51",
+        "eventLocation": "码头输油管",
+        "eventBackground": "码头吊机故障，操作工违规操作，人工拖拽输油软管，输油软管下拉长度受限而破裂，导致裂解碳九发生泄漏。",
+        "consequence": "1、码头附近海域水体、空气等受到污染；\n2、周边69名居民身体不适接受治疗。"
+      },
+      {
+        "eventId": 2,
+        "eventType": "生产运行类事件",
+        "pollutantType": "可燃性有机物",
+        "sceneObject": "园区（企业）",
+        "pollutionType": "大气环境污染",
+        "eventName": "F省G市H园区TL公司芳烃PX项目联合装置区爆炸着火事件",
+        "pollutantName": "二甲苯",
+        "cas": "106-42-3",
+        "eventCharacteristic": "泄漏、爆炸、火灾",
+        "eventTime": "2015年4月6日18:56",
+        "eventLocation": "二甲苯装置",
+        "eventBackground": "二甲苯装置开工引料操作过程出现压力和流量波动引发液击，管线开裂泄漏出物料，扩散后被鼓风机吸入风道，进入炉膛，被炉膛内高温引爆，爆炸火焰引燃罐内物料，造成爆炸着火事故。",
+        "consequence": "1、造成6人受伤，13名周边群众留院观察；\n2、直接经济损失9457万元。"
+      },
+      {
+        "eventId": 3,
+        "eventType": "交通运输类事件",
+        "pollutantType": "易燃液体",
+        "sceneObject": "区域（道路）",
+        "pollutionType": "水体环境污染",
+        "eventName": "A市X区K国道甲醇储罐槽车翻车泄漏",
+        "pollutantName": "甲醇",
+        "cas": "67-56-1",
+        "eventCharacteristic": "泄漏",
+        "eventTime": "2021年5月6日10:56",
+        "eventLocation": "甲醇储罐槽车",
+        "eventBackground": "甲醇储罐槽车在行驶过程中操作不当碰撞道路防护栏，发生了车辆侧翻，导致甲醇储罐破损发生泄漏，泄漏液顺着道路流入沟渠，进去附近水域。",
+        "consequence": "1、水域中水体受到污染，危害了水生生物；\n2、道路周边居住区群众身体不适，撤离和转移群众。"
+      },
+      {
+        "eventId": 4,
+        "eventType": "生产储存类事件",
+        "pollutantType": "有毒气体",
+        "sceneObject": "企业",
+        "pollutionType": "大气环境污染",
+        "eventName": "N省C市Y园区B企业液氨储罐泄漏事件",
+        "pollutantName": "甲醇",
+        "cas": "7664-41-7",
+        "eventCharacteristic": "泄漏",
+        "eventTime": "2021年6月28日15:21",
+        "eventLocation": "液氨储罐",
+        "eventBackground": "液氨储罐开工运行输料过程中，由于液氨输送管道长期没有维护保养导致老化破损，在输料过程中液氨从破损位置泄漏，导致泄漏液进入厂内雨污水管网，泄漏氨气引起厂内员工身体不适。",
+        "consequence": "1、厂内雨污水管网受到严重污染，影响了正常的生产运行；\n2、引起厂内大部分员工身体不适，进行紧急转移撤离。"
+      }
+    ]
+  }
+}

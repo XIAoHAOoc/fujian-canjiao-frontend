@@ -1,0 +1,38 @@
+.container {
+  width: 580px;
+  pointer-events: auto;
+  top: 8%;
+  position: absolute;
+  height: 800px; 
+  display: flex;
+  overflow: hidden;
+  margin-left: 30px;
+  & .left-import {
+    width: 50%;
+    height: 100%;
+  }
+  & .right-tip {
+    display: flex;
+    width: 50%;
+    height: 100%;
+    justify-content: flex-end;
+    pointer-events: none;
+    z-index: 10;
+    & .right-button {
+      pointer-events: auto;
+      margin-top: -20px;
+      display: flex;
+      & .dataLayers {
+        height: 40px;
+        text-align: center;
+        color: #fff;
+        cursor: pointer;
+        line-height: 30px;
+      }
+    }
+  }
+  & .right-marker {
+    pointer-events: auto;
+    z-index: 11;
+  }
+}

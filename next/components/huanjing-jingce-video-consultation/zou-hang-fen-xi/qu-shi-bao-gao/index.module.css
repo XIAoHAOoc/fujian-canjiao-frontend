@@ -1,0 +1,27 @@
+.container {
+  /* width: 100%; */
+  height: 100%;
+  background: #e6f0f2;
+  padding: 24px;
+  pointer-events: auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+
+  & .card {
+    background: #fafeff;
+    box-shadow: 0px 2px 8px 0px rgba(147, 152, 153, 0.1);
+    border-radius: 12px;
+    padding: 0.625rem;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  & .descript {
+    & :global {
+      .ant-descriptions-item {
+        padding: 0 1px;
+      }
+    }
+  }
+}

@@ -1,0 +1,80 @@
+[
+ {"id":"risk-grade","title":"环境风险潜势与评价等级初判","goal":"从危险物质清单计算 Q，再核对工艺评分 M 和各环境要素敏感程度 E，推导 P、分要素潜势与综合评价工作等级。","reference":"HJ 169-2018 第4.3节、第6章、附录B–D","fields":[],"media":[["air","大气"],["surface","地表水"],["ground","地下水"]],"example":{"substances":[{"name":"虚构物质 A","quantity":12,"threshold":2,"basis":"课堂假定 A 的临界量为 2 t"},{"name":"虚构物质 B","quantity":20,"threshold":5,"basis":"课堂假定 B 的临界量为 5 t"}],"processScore":15,"air":"E1","surface":"E2","ground":"excluded"}},
+ {"id":"liquid-leak","title":"非闪蒸液体泄漏","goal":"核对液位和绝压，手算小孔泄漏速率，并比较裂口面积和持续时间的作用。","reference":"HJ 169-2018 F.1；教材第7.2.1节，125页起（PDF第134页起）","fields":[["pressure","容器绝压 P（Pa）",1,1000000000],["ambientPressure","环境绝压 P0（Pa）",1,10000000],["area","裂口面积 A（m²）",0.000000000001,100],["coefficient","液体泄漏系数 Cd（无量纲，注明选取依据）",0.0001,1],["density","液体密度 ρ（kg/m³）",0.001,50000],["head","裂口上方液位 h（m）",0,1000],["duration","假定工况持续时间（s）",0.001,2592000],["inventory","可泄漏库存上限（kg）",0.000000001,1000000000000]],"example":{"pressure":101325,"ambientPressure":101325,"area":0.0001,"coefficient":0.65,"density":1000,"head":1,"duration":60,"inventory":100}},
+ {"id":"gas-leak","title":"理想气体泄漏","goal":"用绝压比区分临界与次临界流，核对摩尔质量、温度和速率单位。","reference":"HJ 169-2018 F.2–F.5；教材第7.2.2节，134页起（PDF第143页起）","fields":[["pressure","容器绝压 P（Pa）",1,1000000000],["ambientPressure","环境绝压 P0（Pa）",1,10000000],["area","裂口面积 A（m²）",0.000000000001,100],["coefficient","气体泄漏系数 Cd（无量纲，注明选取依据）",0.0001,1],["molarMass","摩尔质量 M（kg/mol，注意不是g/mol）",0.0001,10],["temperature","容器气体温度 T（K）",1,5000],["gamma","比热容比 γ（无量纲）",1.001,2],["duration","假定工况持续时间（s）",0.001,2592000],["inventory","可泄漏库存上限（kg）",0.000000001,1000000000000]],"example":{"pressure":500000,"ambientPressure":101325,"area":0.0001,"coefficient":1,"molarMass":0.028,"temperature":300,"gamma":1.4,"duration":60,"inventory":100}},
+ {
+  "id":"pool-heat-evaporation",
+  "title":"液池热量蒸发（地面导热）",
+  "goal":"估算低沸点液池从地面吸热造成的蒸发，比较地面材质、面积和时长对蒸发速率与累计蒸发量的影响。",
+  "reference":"HJ 169-2018 F.1.4.2、式 F.11 和表 F.2；教材第 7.2.4 节，印刷第 146 页（PDF 第 155 页）",
+  "note":"采用 F.11 的地面导热项。确认液池已形成、存在正温差、计算期间地面导热占主导，再填写初始液池质量和蒸发时段。时段应由情景确定；公式不推算沸腾结束的时刻。",
+  "surfacePresets":[
+   {"label":"水泥","conductivity":1.1,"diffusivity":0.000000129},
+   {"label":"土地（含水 8%）","conductivity":0.9,"diffusivity":0.00000043},
+   {"label":"干涸土地","conductivity":0.3,"diffusivity":0.00000023},
+   {"label":"湿地","conductivity":0.6,"diffusivity":0.00000033},
+   {"label":"砂砾地","conductivity":2.5,"diffusivity":0.0000011}
+  ],
+  "fields":[
+   ["area","液池接触地面的面积 S（m²）",0.000001,100000000],
+   ["ambientTemperature","初始环境温度 T₀（K，作为地面初温）",1,5000],
+   ["boilingTemperature","当地绝压下的液体沸点 Tᵦ（K）",1,5000],
+   ["conductivity","地面热导系数 λ（W/(m·K)）",0.0001,10000],
+   ["diffusivity","地面热扩散系数 α（m²/s）",0.000000000001,1],
+   ["latentHeat","沸点下的汽化热 H（J/kg）",1,100000000],
+   ["duration","假定热量蒸发时段 t（s）",0.001,2592000],
+   ["availableMass","该时段开始时的液池质量（kg）",0.000000001,1000000000000]
+  ],
+  "example":{"area":10,"ambientTemperature":300,"boilingTemperature":290,"conductivity":1.1,"diffusivity":0.000000129,"latentHeat":250000,"duration":100,"availableMass":30}
+ },
+ {
+  "id":"pool-evaporation",
+  "title":"液池质量蒸发",
+  "goal":"区分泄漏到地面的液体与进入空气的蒸气。先用课堂算例核对蒸发速率，再改变风速或液池半径，比较源强与库存限制。",
+  "reference":"HJ 169-2018 F.1.4.3、表 F.3；教材第 7.2.4 节，145–146 页（PDF 第 154–155 页）",
+  "note":"蒸气压取液池表面温度对应值，计算式中的温度取环境温度。非圆形液池由面积换算等效半径 r=√(面积/π)。蒸气压必须低于环境绝压；C 类在表 F.3 中无系数。已有液池质量应来自同一情景的物料衡算。",
+  "fields":[
+   ["vaporPressure","液池表面蒸气压 p（Pa）",0.000001,10000000],
+   ["ambientPressure","环境绝压（Pa，用于检查沸腾条件）",1,10000000],
+   ["molarMass","摩尔质量 M（kg/mol）",0.0001,10],
+   ["temperature","环境温度 T0（K）",1,5000],
+   ["wind","风速 u（m/s）",0.1,100],
+   ["radius","液池等效半径 r（m）",0.001,10000],
+   ["duration","假定质量蒸发时段（s）",0.001,2592000],
+   ["availableMass","该时段开始时的液池质量（kg）",0.000000001,1000000000000]
+  ],
+  "choices":[{"key":"stability","label":"大气稳定度（表 F.3）","values":["A/B","D","E/F"]}],
+  "example":{"vaporPressure":2000,"ambientPressure":101325,"molarMass":0.06,"temperature":300,"wind":2,"radius":3,"stability":"D","duration":600,"availableMass":20}
+ },
+ {
+  "id":"flash-evaporation",
+  "title":"过热液体闪蒸估算",
+  "goal":"给定已核定的液体泄漏速率，求泄漏液体中的闪蒸比例、蒸气速率及尚未蒸发的液体量。",
+  "reference":"HJ 169-2018 附录 F.1.4.1，式 F.9、F.10",
+  "note":"填写释放压力下的沸点，以及同一情景下选取的比热容和汽化热。液体泄漏速率来自独立核算。结果限于 F.9、F.10 的部分闪蒸阶段。",
+  "fields":[
+   ["liquidRate","已核定的液体泄漏速率 QL（kg/s）",0.000000001,1000000000],
+   ["storageTemperature","储存温度 TT（K）",1,5000],
+   ["boilingTemperature","释放压力下的沸点 Tb（K）",1,5000],
+   ["specificHeat","液体定压比热容 Cp（J/(kg·K)）",1,1000000],
+   ["latentHeat","液体汽化热 Hv（J/kg）",1,100000000],
+   ["duration","恒定泄漏工况时长（s）",0.001,2592000],
+   ["inventory","本时段可泄漏液体库存（kg）",0.000000001,1000000000000]
+  ],
+  "example":{"liquidRate":0.5,"storageTemperature":310,"boilingTemperature":290,"specificHeat":2500,"latentHeat":250000,"duration":120,"inventory":30}
+ },
+ {
+  "id":"evaporation-balance",
+  "title":"液体蒸发阶段物料衡算",
+  "goal":"用同一事故情景的已保存计算核对泄出液体、各阶段蒸发量、暂留或移出的液体和末段液体余量。",
+  "reference":"HJ 169-2018 F.1.4.4、式 F.13 的分阶段累计思路；教材第 7.2.4 节，印刷第 145–146 页（PDF 第 154–155 页）",
+  "note":"先在当前范围内保存各阶段计算。使用闪蒸记录时，其中的泄出液体总量已包含闪蒸蒸气和剩余液体，只选一条起始记录。按情景选择适用阶段并说明转段依据。",
+  "fields":[],
+  "stages":[
+   {"key":"originId","label":"起始阶段（非闪蒸液体泄漏或过热液体闪蒸）","models":["liquid-leak","flash-evaporation"],"required":true},
+   {"key":"heatId","label":"液池热量蒸发（地面导热，选填）","models":["pool-heat-evaporation"]},
+   {"key":"massId","label":"液池质量蒸发（选填）","models":["pool-evaporation"]}
+  ]
+ },
+ {"id":"richardson","title":"模型适用性筛选","goal":"按当前受体距离比较排放时长，计算 Ri，选择平坦地形下应进一步核验的候选扩散模型。","reference":"HJ 169-2018 附录 G.1–G.2；教材第7.3节，147页起（PDF第156页起）","fields":[["releaseDensity","进入大气后的初始密度 ρrel（kg/m³）",0.0001,50000],["airDensity","环境空气密度 ρa（kg/m³）",0.0001,100],["wind10","10m高处风速 Ur（m/s）",0.1,100],["duration","进入大气的排放时长 Td（s）",0.001,2592000],["distance","最近受体/计算点距离 X（m）",0.001,10000000],["rate","进入大气的恒定排放速率 Q（kg/s）",0.000000000001,1000000000],["sourceDiameter","初始源直径 Drel（m，连续排放分支使用）",0.0001,10000]],"example":{"releaseDensity":2,"airDensity":1.2,"wind10":2,"duration":600,"distance":100,"rate":0.1,"sourceDiameter":1}}
+]

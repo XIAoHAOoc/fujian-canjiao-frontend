@@ -1,0 +1,426 @@
+.slab-content {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column; 
+  background: rgba(23, 36, 46, 0.6); 
+  backdrop-filter: blur(4px);
+  & .basic-param-title {
+    width: 100%;
+    height: 70px;
+    display: flex;
+    padding: 20px;
+    & .title {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      & .tip {
+        width: 3px;
+        height: 16px;
+        background: #0080ff;
+        margin-right: 5px;
+      }
+      & .name {
+        font-size: 18px;
+        font-family: AlibabaPuHuiTiR;
+        color: #fafdff;
+        line-height: 25px;
+      }
+    }
+    & .source-caculate {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: flex-end;
+      & :global {
+        & .ant-btn {
+          width: 104px;
+          height: 30px;
+          background: #3399ff;
+          border-radius: 4px;
+          font-size: 16px;
+          font-family: AlibabaPuHuiTiR;
+          color: #fafdff;
+          border-color: #3399ff;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+        }
+        & .ant-btn:hover {
+          color: #fafdff;
+          background: #3399ff;
+          border-color: #3399ff;
+        }
+      }
+    }
+  }
+  & .basic-param-content {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    & .content {
+      width: 100%;
+      padding: 0 9px 23px 20px;
+      & :global {
+        & .ant-tabs-tab {
+          font-size: 14px;
+          font-family: AlibabaPuHuiTiR;
+          color: #afbecc;
+          line-height: 20px;
+        }
+        & .ant-tabs-tab & .ant-tabs-tab-active & .ant-tabs-tab-btn {
+          color: #fff !important;
+        }
+        & .ant-tabs-top > .ant-tabs-nav::before {
+          border-bottom: 1px solid rgba(204, 234, 255, 0.1);
+        }
+      }
+      & .coordinate {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        padding: 0 12px 0 23px;
+        & .coordinate-word {
+          font-size: 16px;
+          font-family: AlibabaPuHuiTiR;
+          color: #afbecc;
+          line-height: 22px;
+          margin-top: 3px;
+          margin-bottom: 14px;
+        }
+        & .coordinate-pro {
+          width: 100%;
+          height: 100%;
+          display: flex;
+          align-items: center;
+          & .title {
+            font-size: 16px;
+            font-family: AlibabaPuHuiTiR;
+            color: #afbecc;
+            line-height: 22px;
+            margin-right: 16px;
+          }
+          & .selects {
+            width: 100%;
+            display: flex;
+            flex: 1;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+          }
+          & :global {
+            & .ant-select-selector {
+              height: 40px !important;
+              background: rgba(51, 153, 255, 0.2);
+              border-radius: 2px;
+              border: 1px solid transparent;
+              font-size: 16px;
+              font-family: AlibabaPuHuiTiR;
+              color: #f5faff;
+            }
+            & .ant-select-selection-item {
+              display: flex;
+              align-items: center;
+            }
+            & .ant-select-arrow {
+              font-size: 16px;
+              font-family: AlibabaPuHuiTiR;
+              color: #f5faff;
+            }
+            & .ant-input {
+              height: 40px !important;
+              background: rgba(51, 153, 255, 0.2);
+              border-radius: 2px;
+              border: 1px solid transparent;
+              font-size: 16px;
+              font-family: AlibabaPuHuiTiR;
+              color: #f5faff;
+            }
+            & .ant-input-group-addon {
+              height: 40px !important;
+              background: transparent;
+              border-radius: 2px;
+              border: 1px solid transparent;
+              font-size: 16px;
+              font-family: AlibabaPuHuiTiR;
+              color: #f5faff;
+            }
+          }
+        }
+        & .title {
+          margin: 15px 0px;
+          font-size: 18px;
+          font-family: AlibabaPuHuiTiR;
+          color: #afbecc;
+          line-height: 22px; 
+        }
+        & .selects {
+          width: 100%;
+          display: flex;
+          flex: 1;
+          align-items: center;
+          justify-content: center;
+          margin-bottom: 20px;
+        }
+        & :global {
+          & .ant-select-selector {
+            height: 40px !important;
+            background: rgba(51, 153, 255, 0.2);
+            border-radius: 2px;
+            border: 1px solid transparent;
+            font-size: 16px;
+            font-family: AlibabaPuHuiTiR;
+            color: #f5faff;
+          }
+          & .ant-select-selection-item {
+            display: flex;
+            align-items: center;
+          }
+          & .ant-select-arrow {
+            font-size: 16px;
+            font-family: AlibabaPuHuiTiR;
+            color: #f5faff;
+          }
+          & .ant-input {
+            height: 40px !important;
+            background: rgba(51, 153, 255, 0.2);
+            border-radius: 2px;
+            border: 1px solid transparent;
+            font-size: 16px;
+            font-family: AlibabaPuHuiTiR;
+            color: #f5faff;
+          }
+          & .ant-input-group-addon {
+            height: 40px !important;
+            background: transparent;
+            border-radius: 2px;
+            border: 1px solid transparent;
+            font-size: 16px;
+            font-family: AlibabaPuHuiTiR;
+            color: #f5faff;
+          }
+        }
+        & .form-table {
+          width: 448px;
+          height: 384px;
+          margin-top: 20px;
+          display: flex;
+          & .form-table-content {
+            width: calc(100% / 3);
+            height: 100%;
+            border: 1px solid rgba(204, 234, 255, 0.2);
+            display: flex;
+            flex-direction: column;
+            & .form-table-header {
+              display: flex;
+              width: 100%;
+              height: 32px;
+              background: rgba(51, 153, 255, 0.2);
+              & .header-word {
+                display: flex;
+                align-items: center;
+                width: 100%;
+                font-size: 16px;
+                font-family: AlibabaPuHuiTiR;
+                color: #afbecc;
+                line-height: 22px;
+                margin-left: 15px;
+              }
+            }
+            & .body-content {
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              width: 100%;
+              height: 50px;
+              & .body-content-value {
+                display: flex;
+                width: 122px;
+                height: 32px;
+                font-size: 16px;
+                font-family: AlibabaPuHuiTiR;
+                color: #f5faff;
+                display: flex;
+                align-items: center;
+                background: rgba(51, 153, 255, 0.2);
+                padding-left: 14px;
+                & :global {
+                  & .ant-select-selector {
+                    height: 32px !important;
+                    background: transparent;
+                    border-radius: 2px;
+                    border: 1px solid transparent;
+                    font-size: 16px;
+                    font-family: AlibabaPuHuiTiR;
+                    color: #f5faff;
+                  }
+                  & .ant-select-selection-item {
+                    display: flex;
+                    align-items: center;
+                  }
+                  & .ant-select-arrow {
+                    font-size: 16px;
+                    font-family: AlibabaPuHuiTiR;
+                    color: #f5faff;
+                  }
+                }
+              }
+              & .background-color-green {
+                width: 122px;
+                height: 32px;
+                background: #99ff33;
+              }
+              & .background-color-yellow {
+                width: 122px;
+                height: 32px;
+                background: #f5f500;
+              }
+              & .background-color-orange {
+                width: 122px;
+                height: 32px;
+                background: rgb(235, 127, 39);
+              }
+              & .background-color-red {
+                width: 122px;
+                height: 32px;
+                background: #ff5533;
+              }
+            }
+          }
+
+          & .form-table-center-content {
+            width: calc(100% / 3);
+            height: 100%;
+            border-top: 1px solid rgba(204, 234, 255, 0.2);
+            border-bottom: 1px solid rgba(204, 234, 255, 0.2);
+            display: flex;
+            flex-direction: column;
+            & .form-table-header {
+              display: flex;
+              width: 100%;
+              height: 32px;
+              background: rgba(51, 153, 255, 0.2);
+              & .header-word {
+                display: flex;
+                align-items: center;
+                width: 100%;
+                font-size: 16px;
+                font-family: AlibabaPuHuiTiR;
+                color: #afbecc;
+                line-height: 22px;
+                margin-left: 15px;
+              }
+            }
+            & .body-content {
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              width: 100%;
+              height: 50px;
+              & .body-content-value {
+                display: flex;
+                width: 122px;
+                height: 32px;
+                font-size: 16px;
+                font-family: AlibabaPuHuiTiR;
+                color: #f5faff;
+                display: flex;
+                align-items: center;
+                background: rgba(51, 153, 255, 0.2);
+                padding-left: 14px;
+                & :global {
+                  & .ant-select-selector {
+                    height: 32px !important;
+                    background: transparent;
+                    border-radius: 2px;
+                    border: 1px solid transparent;
+                    font-size: 16px;
+                    font-family: AlibabaPuHuiTiR;
+                    color: #f5faff;
+                  }
+                  & .ant-select-selection-item {
+                    display: flex;
+                    align-items: center;
+                  }
+                  & .ant-select-arrow {
+                    font-size: 16px;
+                    font-family: AlibabaPuHuiTiR;
+                    color: #f5faff;
+                  }
+                }
+              }
+              & .body-content-value-input {
+                display: flex;
+                width: 122px;
+                height: 32px;
+                font-size: 16px;
+                font-family: AlibabaPuHuiTiR;
+                color: #f5faff;
+                display: flex;
+                align-items: center;
+                background: rgba(51, 153, 255, 0.2);
+                & :global {
+                  & .ant-select-selector {
+                    height: 32px !important;
+                    background: transparent;
+                    border-radius: 2px;
+                    border: 1px solid transparent;
+                    font-size: 16px;
+                    font-family: AlibabaPuHuiTiR;
+                    color: #f5faff;
+                  }
+                  & .ant-select-selection-item {
+                    display: flex;
+                    align-items: center;
+                  }
+                  & .ant-select-arrow {
+                    font-size: 16px;
+                    font-family: AlibabaPuHuiTiR;
+                    color: #f5faff;
+                  }
+                }
+              }
+              & :global {
+                & .ant-input {
+                  border: 1px solid transparent;
+                }
+                & .ant-input:hover {
+                  border: 1px solid transparent;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  & :global {
+    & .ant-radio-group {
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+    & .ant-radio-wrapper {
+      width: 50%;
+      font-size: 16px;
+      color: #f5faff;
+      line-height: 22px;
+      margin-top: 16px;
+      margin-right: 0;
+    }
+    & .ant-radio-inner {
+      background-color: transparent;
+      border-color: #afbecc;
+    }
+    & .ant-radio-inner::after {
+      background: transparent;
+      border: 6px solid #0080ff;
+      width: 30px;
+      height: 30px;
+      margin-top: -15px;
+      margin-left: -15px;
+    }
+  }
+}

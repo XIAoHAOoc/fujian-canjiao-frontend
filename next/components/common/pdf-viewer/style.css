@@ -1,0 +1,118 @@
+:host {
+  display: flex;
+}
+
+.pdf-viewer { 
+  top: 0px;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 102;
+  width: 850px; 
+  height: 590px;
+  display: flex;
+  justify-content: flex-start;
+  flex-direction: column;
+  background: rgba(82, 86, 89, 0.8);
+}
+
+.loading {
+  position: absolute;
+  top: 54px;
+  bottom: 0;
+  left: 300px;
+  right: 0;
+  z-index: 103;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: flex-start;
+  flex-direction: column;
+  background: rgba(82, 86, 89, 0.8);
+}
+input[type='number'] {
+  &::-webkit-outer-spin-button,
+  &::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+  } 
+  -moz-appearance: textfield;
+}
+.content {
+  padding: 0 26px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 54px;
+  background: #222;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.page-control {
+  display: flex;
+  align-items: center;
+}
+
+.title {
+  flex: 1;
+  font-size: 20px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+}
+
+.close {
+  cursor: pointer;
+  display: flex;
+  align-items: center; 
+}
+
+.img-box {
+  display: flex;
+  flex: 1;
+  height: 100%;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  overflow-y: scroll;
+}
+
+.pdfpage {
+  object-fit: contain;
+  user-select: none;
+  transition: height 0.3s; 
+  height: 100%;
+  transform-origin: 50% 0%; 
+  transition: all 0.3s;
+  background-color: #fff;
+}
+.fail {
+  height: 100%;
+  width: 40%;
+  background-color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.buttons {
+  position: absolute;
+  bottom: 40px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  height: 80px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.zoom {
+  height: 36px;
+  width: 36px;
+  background-color: #ffffff;
+  border-radius: 25px; 
+  font-size: 30px;
+  text-align: center;
+  line-height: 36px;
+  cursor: pointer;
+}

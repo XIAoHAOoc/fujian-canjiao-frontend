@@ -1,0 +1,21 @@
+.box {
+  pointer-events: auto;
+  width: 420px;
+  max-height: 400px;
+  min-height: 100px;
+  background: rgba(20, 41, 51, 0.6);
+  border: 1px solid;
+  border-image: linear-gradient(180deg, rgba(230, 253, 255, 0.4), rgba(102, 229, 255, 1)) 1 1;
+  backdrop-filter: blur(6px);
+  padding: 16px;
+  font-size: 18px;
+  font-family: Roboto-Regular, Roboto;
+  font-weight: 400;
+  color: #f5fdff;
+  line-height: 28px;
+}
+
+.box-content {
+  max-height: 90%;
+  overflow-y: auto;
+}

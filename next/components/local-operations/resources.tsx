@@ -1,0 +1,23 @@
+import { useState } from 'react';
+import { Alert, Button, Card, Form, InputNumber, Select, Space, Typography } from 'antd';
+import { filterResources, resourceDistanceKm } from './spatial-search';
+import { attempt, f, Grid, Loaded, opts, stamp, useLoad } from './common';
+import s from '../../styles/local-operations.module.css';
+export default function Resources({ api, e, catalog, user, act, revision }: any) {
+  const inventory = useLoad(api, '/ops/inventory', revision), dispatches = useLoad(api, e ? `/ops/events/${e.id}/dispatches` : null, revision);
+  const [searchForm] = Form.useForm(), [search, setSearch] = useState<any>(null), [showInventory, setShowInventory] = useState(false);
+  const resourceDefs = catalog.filter(d => d.group === '应急资源');
+  const create = () => act('建立资源库存 · 选择资料类别', [f('kind', '资源类别', 'select', opts(resourceDefs, 'key', 'label'))], async value => {
+    const records = await api(`/ops/records?kind=${value.kind}`);
+    // Open the dependent form after this dialog has completed closing.
+    setTimeout(() => act('登记资源总量', [f('recordId', '已有资源资料', 'select', opts(records.filter(r => user.role === 'admin' || r.ownerId === user.id), 'id', 'title')), f('unit', '数量单位（例如：台、套、人）'), f('total', '可管理总量（最多三位小数）', 'number')], v => api('/ops/inventory', { method: 'POST', body: v })), 0);
+  });
+  const manager = e?.canManage && e.stage !== 'closed';
+  return <div className={s.stack}><div className={s.bar}><Typography.Title level={3}>资源搜索条件</Typography.Title>{user.role !== 'student' && <Button type="primary" onClick={create}>登记库存</Button>}</div><Form form={searchForm} layout="horizontal" onFinish={values => { setSearch(values); setShowInventory(true); }} initialValues={{ radius: 5 }}>
+<Form.Item label="位置" required><Space><Form.Item name="lon" noStyle rules={[{required:true,message:'填写经度'}]}><InputNumber aria-label="资源搜索经度" min={-180} max={180} placeholder="经度" /></Form.Item><Form.Item name="lat" noStyle rules={[{required:true,message:'填写纬度'}]}><InputNumber aria-label="资源搜索纬度" min={-90} max={90} placeholder="纬度" /></Form.Item></Space></Form.Item>
+<Form.Item name="radius" label="半径" rules={[{required:true}]}><InputNumber min={.001} max={20000} addonAfter="km" style={{width:'100%'}} /></Form.Item><Form.Item name="kind" label="资源类型"><Select allowClear placeholder="请选择资源类型" options={opts(resourceDefs,'key','label')} /></Form.Item><Space><Button type="primary" htmlType="submit">开始模拟</Button><Button onClick={() => { searchForm.resetFields(); setSearch(null); setShowInventory(false); }}>重置</Button><Button onClick={() => { setSearch(null); setShowInventory(true); }}>库存台账</Button></Space></Form>
+{showInventory && <Alert type="info" showIcon message={search ? '仅展示搜索半径内已有坐标的资源；未登记坐标的资源可在库存台账查看。' : '本地库存台账：调度和归还会实际更新可用数量。'} />}
+{showInventory && <><Card title="可用资源"><Loaded state={inventory}>{list => <Grid data={filterResources(list, search)} columns={[{ title: '资源', dataIndex: 'name' }, { title: '距离', render: (_, r) => search ? resourceDistanceKm(r.data, search)?.toFixed(2) + ' km' : '—' }, { title: '单位', dataIndex: 'unit' }, { title: '总量', dataIndex: 'total' }, { title: '已调度', dataIndex: 'reserved' }, { title: '可用', dataIndex: 'available' }, { title: '操作', render: (_, i) => <Space wrap>{i.canEdit && user.role !== 'student' && <Button type="link" onClick={() => act('调整资源总量', [f('total', `总量（${i.unit}）`, 'number'), f('reason', '盘点 / 调整依据', 'long')], v => api(`/ops/inventory/${i.id}`, { method: 'PUT', body: { ...v, version: i.version } }), { total: i.total })}>调整总量</Button>}{manager && <Button type="link" disabled={i.available <= 0} onClick={() => { const requestId = crypto.randomUUID(); act(`调度 ${i.name}`, [f('quantity', `调度数量（可用 ${i.available}${i.unit}）`, 'number'), f('purpose', '用途与接收记录', 'long')], v => api(`/ops/events/${e.id}/dispatches`, { method: 'POST', body: { ...v, inventoryId: i.id, requestId } })); }}>调度到当前事件</Button>}</Space> }]} />}</Loaded></Card>
+    {e ? <Card title={`当前事件调度台账 · ${e.name}`}><Loaded state={dispatches}>{list => <Grid data={list} columns={[{ title: '资源', dataIndex: 'name' }, { title: '调度', render: (_, d) => `${d.quantity} ${d.unit}` }, { title: '已归还', render: (_, d) => `${d.returned} ${d.unit}` }, { title: '用途', dataIndex: 'purpose' }, { title: '时间', render: (_, d) => stamp(d.created_at) }, { title: '操作', render: (_, d) => manager && d.returned < d.quantity && <Button type="link" onClick={() => act('归还资源', [f('quantity', `归还数量（待还 ${d.quantity - d.returned}${d.unit}）`, 'number'), f('reason', '交接及完好情况', 'long')], v => api(`/ops/dispatches/${d.id}/return`, { method: 'POST', body: { ...v, version: d.version } }), { quantity: d.quantity - d.returned })}>登记归还</Button> }]} />}</Loaded></Card> : <Alert message="选择事件后，可以调度资源并查看归还台账。" />}
+  </>} </div>;
+}

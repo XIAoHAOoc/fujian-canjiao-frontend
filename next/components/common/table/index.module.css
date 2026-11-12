@@ -1,0 +1,77 @@
+.container {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  flex: 1;
+
+  & :global {
+    & .table-toolbar {
+      & .table-toolbar-buttons > div :nth-child(1) button {
+        width: 88px;
+        height: 32px;
+        color: #f5fdff;
+        background: #15b6d6;
+        border-radius: 2px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      & .table-toolbar-buttons > div :nth-child(2) button {
+        width: 88px;
+        height: 32px;
+        background: #fff;
+        color: #ff7875;
+        border-color: #ffa39e;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      & .table-toolbar-buttons > div :nth-child(3) button {
+        width: 88px;
+        height: 32px;
+        background: #fff;
+        border: 1px solid #15b6d6;
+        color: #15b6d6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      & .table-toolbar-buttons > div :nth-child(4) button {
+        width: 88px;
+        height: 32px;
+        background: #fff;
+        border: 1px solid #15b6d6;
+        color: #15b6d6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      & .table-toolbar-extra > div button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+    }
+  }
+  & .linkBtn {
+    background: #15b6d6;
+    border-radius: 2px;
+    font-size: 14px;
+    font-family: AlibabaPuHuiTiR;
+    color: #f5fdff;
+  }
+}
+
+.loading-wrap {
+  height: 100%;
+  width: 100%;
+  overflow-y: hidden;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

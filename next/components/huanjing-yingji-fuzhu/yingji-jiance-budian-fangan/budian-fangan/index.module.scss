@@ -1,0 +1,31 @@
+.nav {
+  @apply h-[56px];
+  ul {
+    background: rgba(10, 38, 51, 0.2);
+    backdrop-filter: blur(2px);
+    @apply h-full;
+  }
+
+  .nav-item {
+    background: url('../../../../public/环境应急辅助/按钮背景@2x.png') no-repeat center center/ 100%
+      100%;
+    @apply flex justify-center items-center text-[var(--theme-color)] w-[160px] h-full relative;
+    &:not(:last-of-type) {
+      @apply mr-[26px];
+      &::after {
+        content: '';
+        background: rgba(179, 244, 255, 0.4);
+        @apply block w-[16px] h-[1px] absolute top-1/2 -right-[20px];
+      }
+    }
+  }
+
+  .nav-item-active {
+    background-image: url('../../../../public/环境应急辅助/按钮背景@2x (1).png');
+    &::after {
+      content: '';
+      background: #00d4ff !important;
+      box-shadow: 0px 0px 2px 0px rgba(87, 227, 255, 0.73);
+    }
+  }
+}

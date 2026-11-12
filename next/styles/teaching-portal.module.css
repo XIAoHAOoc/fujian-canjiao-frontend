@@ -1,0 +1,14 @@
+.portal { max-width:1440px; margin:0 auto; color:#1d3e46; padding:8px; }
+.heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:24px; }
+.heading h2 { margin:6px 0!important; }
+.grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
+.grid p { min-height:48px; line-height:1.8; }
+.muted { color:#71888e; min-height:0!important; }
+.section { margin-top:24px; }
+.join { display:flex; gap:12px; max-width:600px; margin:22px 0; }
+.instruction { padding:24px 0; line-height:1.9; }
+.portal :global(.ant-checkbox-group) { display:flex; flex-direction:column; gap:12px; }
+.portal :global(.ant-form-item) { margin-top:20px; }
+.portal :global(.ant-card) { border:1px solid #d7e5e9!important; }
+@media(max-width:1000px) { .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:600px) { .grid{grid-template-columns:1fr}.heading{align-items:flex-start;flex-direction:column}.join{flex-wrap:wrap}.portal{padding:0}.portal :global(.ant-steps){display:block}.portal :global(.ant-steps-item){padding-bottom:10px}.portal h2{font-size:22px!important} }

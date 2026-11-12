@@ -1,0 +1,9 @@
+ALTER TABLE operation_feature ADD COLUMN IF NOT EXISTS version INT NOT NULL DEFAULT 1;
+ALTER TABLE operation_feature ADD COLUMN IF NOT EXISTS archived BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE operation_feature ADD COLUMN IF NOT EXISTS properties_json LONGTEXT NULL;
+CREATE TABLE IF NOT EXISTS operation_feature_import (
+ request_id VARCHAR(36) PRIMARY KEY, event_id VARCHAR(36) NOT NULL, author_id VARCHAR(36) NOT NULL,
+ payload_hash CHAR(64) NOT NULL, result_json LONGTEXT NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(event_id) REFERENCES operation_event(id), FOREIGN KEY(author_id) REFERENCES teaching_user(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

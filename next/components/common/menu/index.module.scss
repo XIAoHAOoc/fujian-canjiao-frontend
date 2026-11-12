@@ -1,0 +1,174 @@
+.container { 
+  @apply bg-transparent;
+  & :global {    
+    .ant-layout-sider {      
+      .ant-layout-sider-children {
+        background: url('../../../public/menu/菜单栏-背景@2x.png') no-repeat center center / 100%
+          100%;
+        backdrop-filter: blur(3px);
+        
+        @apply overflow-y-auto overflow-x-hidden py-[10px];
+      }
+    }
+    .ant-menu {      
+      @apply bg-transparent;
+      
+    }
+    .ant-menu-root {     
+      > .ant-menu-submenu {        
+        > .ant-menu-sub {                   
+          > .ant-menu-submenu {                   
+            > .ant-menu-submenu-title {
+              padding-left: 60px !important;              
+              > .ant-menu-title-content {
+                font-size: 16px;
+              }
+            }
+
+            > .ant-menu-sub {              
+              > .ant-menu-item {               
+                > .ant-menu-title-content {
+                  font-size: 15px;
+                }
+              }
+            }
+          }
+
+          > .ant-menu-item {
+            padding-left: 60px !important;
+            margin-top: 10px !important; 
+            > .ant-menu-title-content {
+              font-size: 16px;
+            }
+          }
+        }
+      }
+    }
+
+    .ant-menu-sub {
+      overflow: hidden;
+    }
+
+    & .ant-menu-item-selected {
+      height: 48px;
+      color: #c4cbcc;
+      background: linear-gradient(90deg, rgba(51, 187, 255, 0.1) 0%, #00aacc 100%) !important;
+      box-shadow: 0px 4px 4px 0px rgba(61, 180, 204, 0.06);
+      border-radius: 0px 8px 8px 0px;
+      & .ant-menu-title-content {
+        color: #fff;
+      }
+    }
+    & .ant-menu-item:hover:not(.ant-menu-item-selected):not(.ant-menu-submenu-selected),
+    & .ant-menu-submenu-title:hover:not(.ant-menu-item-selected):not(.ant-menu-submenu-selected) {
+      color: #00aacc;
+    }
+    & .ant-menu-item:not(.ant-menu-item-selected):active {
+      height: 48px;
+      background: linear-gradient(90deg, rgba(51, 187, 255, 0.1) 0%, #00aacc 100%) !important;
+      box-shadow: 0px 4px 4px 0px rgba(61, 180, 204, 0.06);
+      border-radius: 0px 8px 8px 0px;
+    }
+    & .ant-menu-item:not(.ant-menu-item-disabled):focus-visible,
+    & .ant-menu-submenu-title:not(.ant-menu-item-disabled):focus-visible {
+      outline: none;
+    }
+
+    & .ant-menu-submenu-title {
+      height: 48px !important;
+    }
+    & .ant-menu-submenu-title:active {
+      background-color: transparent !important;
+    }
+
+    & .ant-menu-submenu-selected > .ant-menu-submenu-title {
+      height: 48px !important;
+      color: #c4cbcc;
+      background: linear-gradient(90deg, rgba(51, 187, 255, 0.1) 0%, #00aacc 100%) !important;
+      box-shadow: 0px 4px 4px 0px rgba(61, 180, 204, 0.06);
+      border-radius: 0px 8px 8px 0px;
+    }
+    & .ant-menu-submenu-selected .ant-menu-item-selected {
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+    & .ant-menu-submenu-selected .ant-menu-item:not(.ant-menu-item-selected):active {
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+
+    & .ant-menu-submenu-selected {
+      .ant-menu-sub {
+        .ant-menu-item-selected {
+          .ant-menu-title-content {
+            &::before {
+              content: '';
+              position: absolute;
+              top: 20px;
+              left: 40px;
+              width: 10px;
+              height: 10px;
+              background: radial-gradient(
+                #66e5ff 0%,
+                rgba(230, 253, 255, 0) 50%,
+                rgba(230, 253, 255, 0) 100%
+              );
+              border: 1px solid #66e5ff;
+              border-radius: 50%;
+              padding: 2px;
+              box-sizing: border-box;
+            }
+          }
+        }
+      }
+    }
+
+    & .ant-menu-submenu-expand-icon,
+    & .ant-menu-submenu-arrow {
+      color: #c4cbcc !important;
+    }
+
+    & .ant-menu .ant-menu-submenu-expand-icon,
+    & .ant-menu .ant-menu-submenu-arrow {
+      color: #00aacc;
+    }
+    & .ant-menu-title-content {
+      font-size: 16px;
+      font-family: AlibabaPuHuiTiR;
+      color: #c4cbcc;
+      line-height: 48px;
+    }
+    & .ant-menu-title-content:hover {
+      color: #00aacc;
+    }
+  }
+}
+
+.header {
+  height: 48px;
+
+  @apply bg-[#fafeff] flex justify-start items-center text-[var(--theme-color)] pl-5;
+}
+
+.sider {
+  @apply w-[280px] flex-none basis-auto min-w-0 max-w-[280px] #{!important};
+}
+
+.control-btn {
+  width: 16px;
+  height: 60px;
+  background: linear-gradient(180deg, rgba(4, 29, 41, 0.9) 0%, rgba(5, 32, 46, 0.8) 100%);
+  backdrop-filter: blur(3px);
+  border-radius: 0 10px 10px 0;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  @apply absolute top-1/2 pointer-events-auto -translate-y-1/2 z-[999999];
+}
+.siden-hidden {
+  @apply w-0 #{!important};
+}
+.theme-bg {
+  background: linear-gradient(90deg, rgba(5, 36, 51, 0.4) 0%, rgba(8, 54, 77, 0) 100%);
+  backdrop-filter: blur(2px);
+}
