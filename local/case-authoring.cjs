@@ -82,13 +82,7 @@ function register(app,c){
   const result=await tx(async db=>{
    await one(db,'SELECT id FROM teaching_user WHERE id=? FOR UPDATE',[req.localUser.id]);
    const r=await learningRow(db,req.params.id,req.localUser,true),before=await progress(db,req.localUser.id,r);
-   const stages=before.definition.stages, valid=new Set(stages.flatMap(s=>s.actions.map(a=>a.id)));
-   check(Number.isInteger(input.stage)&&input.stage>=0&&input.stage<stages.length,'演示环节无效');
-   check(Number.isInteger(input.version)&&input.version===before.version,'学习记录已在其他页面更新，请刷新记录后重试',409);
-   if(input.caseVersion!=null)check(input.caseVersion===before.caseVersion,'案例学习版本已变更，请刷新',409);
-   check(Array.isArray(input.completedActions)&&input.completedActions.length<=valid.size&&new Set(input.completedActions).size===input.completedActions.length&&input.completedActions.every(id=>typeof id==='string'&&valid.has(id)),'学习动作无效');
-   const cursor=input.resumeActionId===undefined?(input.stage===before.stage?before.resumeActionId:null):input.resumeActionId;
-   check(cursor===null||stages[input.stage].actions.some(action=>action.id===cursor),'续播动作不属于所选幕');
+   const cursor=validateProgressUpdate(input,before,check);
    await rows(db,`INSERT INTO operation_case_progress(user_id,case_id,case_version,stage_index,completed_json,resume_action_id,version)
     VALUES(?,?,?,?,?,?,1) ON DUPLICATE KEY UPDATE stage_index=VALUES(stage_index),completed_json=VALUES(completed_json),
     resume_action_id=VALUES(resume_action_id),version=version+1,updated_at=CURRENT_TIMESTAMP`,
@@ -99,4 +93,16 @@ function register(app,c){
  }));
  app.post(`${base}/cases/:id/progress/latest`,route(async(req,res)=>{const input=body(req);const out=await tx(async db=>{await one(db,'SELECT id FROM teaching_user WHERE id=? FOR UPDATE',[req.localUser.id]);const r=await row(db,req.params.id,req.localUser,false,true),before=await progress(db,req.localUser.id,r);check(input.version===before.version,'学习记录已更新，请刷新',409);if(before.caseVersion===r.version)return before;await rows(db,'INSERT INTO operation_case_progress(user_id,case_id,case_version,stage_index,completed_json,version) VALUES(?,?,?,0,\'[]\',1) ON DUPLICATE KEY UPDATE case_version=VALUES(case_version),stage_index=0,resume_action_id=NULL,completed_json=\'[]\',version=version+1,updated_at=CURRENT_TIMESTAMP',[req.localUser.id,r.id,r.version]);await audit(db,req.localUser,'case.learning.latest',String(r.id),{from:before.caseVersion,to:r.version,previousStage:before.stage,previousCompleted:before.completedActions,previousAction:before.resumeActionId});return progress(db,req.localUser.id,r);});res.json(out);}));
 }
-module.exports={initialize,register,validate,assignId,fields,stageNames};
+
+function validateProgressUpdate(input,before,check){
+ const stages=before.definition.stages, valid=new Set(stages.flatMap(s=>s.actions.map(a=>a.id)));
+ check(Number.isInteger(input.stage)&&input.stage>=0&&input.stage<stages.length,'演示环节无效');
+ check(Number.isInteger(input.version)&&input.version===before.version,'学习记录已在其他页面更新，请刷新记录后重试',409);
+ if(input.caseVersion!=null)check(input.caseVersion===before.caseVersion,'案例学习版本已变更，请刷新',409);
+ check(Array.isArray(input.completedActions)&&input.completedActions.length<=valid.size&&new Set(input.completedActions).size===input.completedActions.length&&input.completedActions.every(id=>typeof id==='string'&&valid.has(id)),'学习动作无效');
+ const cursor=input.resumeActionId===undefined?(input.stage===before.stage?before.resumeActionId:null):input.resumeActionId;
+ check(cursor===null||stages[input.stage].actions.some(action=>action.id===cursor),'续播动作不属于所选幕');
+ return cursor;
+}
+
+module.exports={initialize,register,validate,assignId,fields,stageNames,validateProgressUpdate};

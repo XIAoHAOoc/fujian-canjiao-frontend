@@ -4,27 +4,38 @@ assert.ok(fs.existsSync(file),'须按顶部六类提供独立子系统定义');
 const ctx={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,ctx);
 const {sections,visibleItems,resolveSubsystem,navigateSubsystem}=ctx.exports;
 assert.deepEqual(Array.from(sections,x=>x.id),['simulation','practical','spatial','consultation','support','system']);
-for(const group of sections){assert.ok(group.goal&&group.teacher.length&&group.student.length);for(const role of ['admin','teacher','student']){const items=visibleItems(group,role);const allowed=new Set(items.map(i=>i[0]));if(role==='student'&&group.id==='system')assert.equal(items.length,0);else for(const step of group[role==='student'?'student':'teacher'])assert.ok(allowed.has(step.module),`${group.id}/${role}/${step.module}`);}}
+const retired = ['teaching','roles','process','tasks','workbook'];
+for(const group of sections){
+ assert.ok(group.goal);
+ for(const role of ['admin','teacher','student']){
+  const items=visibleItems(group,role);
+  assert.ok(items.every(([module])=>!retired.includes(module)));
+  if(role==='student'&&group.id==='system')assert.equal(items.length,0);
+  else assert.ok(items.length>0,`${group.id}/${role}`);
+ }
+}
+assert.deepEqual(Array.from(visibleItems(sections[0],'student'),item=>item[0]),['cases']);
+assert.deepEqual(Array.from(visibleItems(sections[1],'student'),item=>item[0]),['records']);
+assert.ok(visibleItems(sections[2],'student').some(([module])=>module==='student-diffusion'));
 assert.equal(visibleItems(sections[5],'teacher').some(i=>i[0]==='system'),false);
 assert.equal(resolveSubsystem('templates','simulation').id,'system');
 assert.equal(resolveSubsystem('subsystem','support').id,'support');
 assert.equal(resolveSubsystem('subsystem','unknown').id,'simulation');
 assert.equal(resolveSubsystem('portal','support'),undefined);
-assert.equal(resolveSubsystem('workbook','consultation').id,'consultation');
+assert.equal(resolveSubsystem('workbook','consultation'),undefined);
 let next=navigateSubsystem({module:'cases',subsystem:'simulation',lesson:'recognition',attempt:'old',course:'old'},'subsystem',{subsystem:'practical'});
 assert.deepEqual(Object.keys(next).sort(),['module','subsystem']);assert.equal(next.subsystem,'practical');
 next=navigateSubsystem({module:'roles',subsystem:'practical',course:'real-course'},'process',{});
-assert.equal(next.course,'real-course');assert.equal(next.subsystem,'practical');
+assert.equal(next.course,undefined);assert.equal(next.subsystem,undefined);
 next=navigateSubsystem({module:'roles',subsystem:'practical',course:'real-course'},'teaching',{});assert.equal(next.course,undefined);
-next=navigateSubsystem({module:'roles',subsystem:'practical',course:'real-course'},'info',{});assert.equal(next.subsystem,'simulation');assert.equal(next.course,undefined);
+next=navigateSubsystem({module:'roles',subsystem:'practical',course:'real-course'},'cases',{});assert.equal(next.subsystem,'simulation');assert.equal(next.course,undefined);
 next=navigateSubsystem({module:'portal'},'system',{});assert.equal(next.subsystem,'system');
-next=navigateSubsystem({module:'workbook',subsystem:'support',lesson:'planning',attempt:'mine'},'map',{});assert.equal(next.subsystem,'spatial');assert.equal(next.attempt,'mine');
+next=navigateSubsystem({module:'plans',subsystem:'support',lesson:'planning',attempt:'mine',returnSubsystem:'support'},'map',{});assert.equal(next.subsystem,'spatial');assert.equal(next.attempt,'mine');
 assert.equal(next.returnSubsystem,'support');
-const back=navigateSubsystem(next,'workbook',{});assert.equal(back.subsystem,'support');assert.equal(back.returnSubsystem,undefined);
-const list=navigateSubsystem(back,'workbook',{lesson:'',attempt:''});assert.equal(list.lesson,undefined);assert.equal(list.attempt,undefined);
-const other=navigateSubsystem(back,'workbook',{lesson:'simulation',attempt:''});assert.equal(other.lesson,'simulation');assert.equal(other.attempt,undefined);
+const back=navigateSubsystem(next,'plans',{returnSubsystem:''});assert.equal(back.subsystem,'support');assert.equal(back.returnSubsystem,undefined);
+const list=navigateSubsystem(back,'plans',{lesson:'',attempt:''});assert.equal(list.lesson,undefined);assert.equal(list.attempt,undefined);
 next=navigateSubsystem(next,'portal',{});assert.equal(next.attempt,undefined);assert.equal(next.subsystem,undefined);
-console.log('PASS 顶部六分类、角色可见功能与指南、子系统归属、旧链接及上下文隔离');
+console.log('PASS 顶部六分类、师生菜单、课程入口下线、子系统归属及上下文隔离');
 const modelTool=navigateSubsystem({module:'diffusion-phases',form:'practice'},'models',{modelTab:'aftox-native',returnForm:'practice',returnModule:'diffusion-phases'});
 assert.equal(modelTool.modelTab,'aftox-native');assert.equal(modelTool.returnForm,'practice');
 const returnPractice=navigateSubsystem(modelTool,'diffusion-phases',{form:'practice',returnForm:'',returnModule:''});

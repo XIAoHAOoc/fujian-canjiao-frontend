@@ -1,7 +1,11 @@
 const {randomUUID}=require('crypto');
-const pages=[['event-flow','环境应急事件流程设置'],['cases','案例演示'],['info','案例与信息卡'],['teaching','教学课程'],['roles','组织体系'],['process','课程闭环程序'],['tasks','教学任务跟踪'],['events','事件管理'],['response','事件任务与过程'],['warning','监控预警实训'],['notification','信息报告通报'],['grading','响应分级'],['emergency-monitoring','应急监测实训'],['disposal','处置实训'],['termination','终止实训'],['recovery-training','后期处置'],['diffusion-phases','初中后期推演'],['chemical-safety','化工安全实训'],['risk-tools','风险源项计算'],['models','扩散解析模型'],['records','资料库'],['overview','工作总览'],['map','一张图'],['monitoring','实时监测'],['history','历史监测'],['manual-data','检测填报'],['monitor-data','检测与质控'],['tracks','走航分析'],['video','视频会商'],['resources','资源调度'],['isolation','隔离疏散'],['plans','监测方案'],['monitor-reports','监测报告'],['reports','事件报告'],['templates','教学案例配置'],['workbook','课次练习与反馈']].map(([key,label])=>({key,label}));
-const areas=[['teaching-media','教学图片素材'],['cases','案例与自学记录'],['courses','课程、组织、答题和评分'],['templates','教学任务案例'],['learning','课次练习与评阅'],['records','专业资料库'],['events','事件、成员和任务'],['monitoring','监测、点位、质控及预警'],['resources','库存与资源调度'],['map','地图标注与文件'],['models','扩散与风险计算'],['reports','报告与附件'],['video','会商信令'],['manual','分步实训'],['overview','业务总览']];
+const pages=[['event-flow','环境应急事件流程设置'],['cases','案例演示'],['info','案例与信息卡'],['events','事件管理'],['response','事件任务与过程'],['warning','监控预警实训'],['notification','信息报告通报'],['grading','响应分级'],['emergency-monitoring','应急监测实训'],['disposal','处置实训'],['termination','终止实训'],['recovery-training','后期处置'],['diffusion-phases','初中后期推演'],['chemical-safety','化工安全实训'],['risk-tools','风险源项计算'],['models','扩散解析模型'],['student-diffusion','学生扩散实验'],['records','资料库'],['overview','工作总览'],['map','一张图'],['monitoring','实时监测'],['history','历史监测'],['manual-data','检测填报'],['monitor-data','检测与质控'],['tracks','走航分析'],['video','视频会商'],['resources','资源调度'],['isolation','隔离疏散'],['plans','监测方案'],['monitor-reports','监测报告'],['reports','事件报告'],['templates','教学案例配置']].map(([key,label])=>({key,label}));
+const areas=[['teaching-media','教学图片素材'],['cases','案例与自学记录'],['templates','教学任务案例'],['records','专业资料库'],['events','事件、成员和任务'],['monitoring','监测、点位、质控及预警'],['resources','库存与资源调度'],['map','地图标注与文件'],['models','扩散与风险计算'],['teaching-diffusion','学生扩散实验与评阅'],['reports','报告与附件'],['video','会商信令'],['manual','分步实训'],['overview','业务总览']];
 const apis=areas.flatMap(([key,label])=>['read','write'].filter(a=>key!=='overview'||a==='read').map(action=>({key:`${key}.${action}`,label:`${label} · ${action==='read'?'读取/导出':'新增/修改/提交'}`})));
+const retiredPages = new Set(['teaching', 'roles', 'process', 'tasks', 'workbook']);
+const retiredApi = key => /^(?:courses|learning)\.(?:read|write)$/.test(key) ||
+  /^endpoint:\S+ \/(?:courses|learning)(?:\/|$)/.test(key);
+
 function scope(method,path){
  const p=path.split('?')[0].replace(/^\/local-api/,'');
  if(method==='POST'&&/^\/ops\/event-chats\/[^/]+\/read$/.test(p))return 'events.read';
@@ -18,6 +22,7 @@ function scope(method,path){
  else if(/^\/ops\/(inventory|dispatches)(?:\/|$)/.test(p)||/^\/ops\/events\/[^/]+\/dispatches(?:\/|$)/.test(p))area='resources';
  else if(/^\/ops\/features(?:\/|$)/.test(p)||/^\/ops\/events\/[^/]+\/features(?:\/|$)/.test(p)||p==='/ops/geojson')area='map';
  else if(/^\/ops\/(points|measurements|alerts)(?:\/|$)/.test(p)||/^\/ops\/events\/[^/]+\/(points|measurements(?:\.xlsx|-template\.xlsx)?|alerts|monitoring-summary|mobile-tracks)(?:\/|$)/.test(p))area='monitoring';
+ else if(/^\/ops\/teaching\/diffusion(?:\/|$)/.test(p))area='teaching-diffusion';
  else if(/^\/ops\/models(?:\/|$)/.test(p))area='models';else if(p==='/ops/dashboard')area='overview';else if(/^\/ops\/(events|tasks|flow-runs|event-chats)(?:\/|$)/.test(p))area='events';
  return area?`${area}.${method==='GET'?'read':'write'}`:'unclassified';
 }
@@ -35,8 +40,8 @@ async function access(db,u,app){
  const [roles]=await db.execute('SELECT r.* FROM system_role_user a JOIN system_role r ON r.id=a.role_id WHERE a.user_id=? ORDER BY r.name,r.id',[u.id]);
  const [departments]=await db.execute('SELECT d.id,d.name,d.parent_id FROM system_department_member m JOIN system_department d ON d.id=m.department_id WHERE m.user_id=?',[u.id]);
  const allowed=roles.filter(r=>!r.archived),union=key=>[...new Set(allowed.flatMap(r=>JSON.parse(r[key])))].sort();
- const grants=union('apis_json');
- return {restricted:u.role!=='admin'&&roles.length>0,version:u.access_version,department:departments[0]||null,roles:roles.map(r=>({id:r.id,name:r.name,archived:!!r.archived})),pages:union('pages_json'),menus:union('menus_json'),apis:grants,apiRoutes:endpoints(app).filter(item=>grants.includes(item.key))};
+ const grants=union('apis_json').filter(key=>!retiredApi(key));
+ return {restricted:u.role!=='admin'&&roles.length>0,version:u.access_version,department:departments[0]||null,roles:roles.map(r=>({id:r.id,name:r.name,archived:!!r.archived})),pages:union('pages_json').filter(key=>!retiredPages.has(key)),menus:union('menus_json').filter(key=>!retiredPages.has(key)),apis:grants,apiRoutes:endpoints(app).filter(item=>grants.includes(item.key))};
 }
 function allowed(req,method=req.method,requestPath=req.baseUrl+req.path){
  const a=req.localAccess;
@@ -57,7 +62,7 @@ function register(app,c){
  const lock=db=>one(db,'SELECT * FROM system_access_state WHERE id=1 FOR UPDATE');
  const changed=db=>rows(db,'UPDATE system_access_state SET version=version+1 WHERE id=1');
  const version=(r,v)=>check(Number.isInteger(v)&&v===r.version,'配置已更新，请刷新后重试',409);
- const list=async()=>({departments:await rows(pool,'SELECT * FROM system_department ORDER BY name,id'),roles:(await rows(pool,'SELECT * FROM system_role ORDER BY name,id')).map(r=>({id:r.id,name:r.name,description:r.description,archived:!!r.archived,version:r.version,pages:parse(r.pages_json),menus:parse(r.menus_json),apis:parse(r.apis_json)})),users:await rows(pool,'SELECT u.id,u.username,u.display_name AS displayName,u.role,u.active,u.access_version AS version,m.department_id AS departmentId FROM teaching_user u LEFT JOIN system_department_member m ON m.user_id=u.id ORDER BY u.username'),assignments:await rows(pool,'SELECT * FROM system_role_user'),catalog:{pages,apis,endpoints:endpoints(app)}});
+ const list=async()=>({departments:await rows(pool,'SELECT * FROM system_department ORDER BY name,id'),roles:(await rows(pool,'SELECT * FROM system_role ORDER BY name,id')).map(r=>({id:r.id,name:r.name,description:r.description,archived:!!r.archived,version:r.version,pages:parse(r.pages_json).filter(key=>!retiredPages.has(key)),menus:parse(r.menus_json).filter(key=>!retiredPages.has(key)),apis:parse(r.apis_json).filter(key=>!retiredApi(key))})),users:await rows(pool,'SELECT u.id,u.username,u.display_name AS displayName,u.role,u.active,u.access_version AS version,m.department_id AS departmentId FROM teaching_user u LEFT JOIN system_department_member m ON m.user_id=u.id ORDER BY u.username'),assignments:await rows(pool,'SELECT * FROM system_role_user'),catalog:{pages,apis,endpoints:endpoints(app)}});
  app.get(base,route(async(req,res)=>{admin(req.localUser);res.json(await list());}));
  async function department(db,id){const d=await one(db,'SELECT * FROM system_department WHERE id=?',[id]);check(d,'部门不存在',404);return d;}
  async function parent(db,id,target){if(!id)return null;const found=await department(db,id);check(!found.archived,'上级部门已删除');const seen=new Set([target]);let p=found;while(p){check(!seen.has(p.id),'部门不能成为自己或下级的子部门');seen.add(p.id);p=p.parent_id?await department(db,p.parent_id):null;}return id;}

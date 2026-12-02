@@ -12,9 +12,10 @@ if errorlevel 1 (
   exit /b 1
 )
 if not exist "node_modules\mysql2\package.json" (
-  echo Project dependencies are missing. Install them using pnpm 8 first.
+  echo Project dependencies are missing. See the installation section in the project guide.
+  if exist "install-classroom.cmd" echo Double-click install-classroom.cmd first.
   pause
   exit /b 1
 )
-node local\start.cjs
+node local\start.cjs %*
 if errorlevel 1 pause

@@ -1,5 +1,6 @@
 .viewport { width:100%; height:100%; position:relative; overflow:hidden; background:#13353b; color:#e6fbff; }
 .map { position:absolute; inset:0; }
+.returnToLab { position:absolute; z-index:8; top:12px; left:12px; }
 .mapNotice { position:absolute; left:22px; bottom:20px; display:flex; align-items:center; gap:12px; z-index:2; max-width:80%; font-size:13px; color:#c5e0e6; padding:8px 12px; background:#06242bdf; }
 .attribution { position:absolute; bottom:0; right:6px; font-size:10px; color:#c0d7dd; background:#06242bbb; z-index:2; padding:2px 5px; }
 .caseHeading { position:relative; margin:16px auto 16px; height:40px; width:max-content; max-width:90%; display:flex; align-items:center; justify-content:center; text-align:center; background:linear-gradient(90deg,rgba(204,247,255,0),rgba(25,219,255,.5),rgba(204,246,255,0)); color:#f5fdff; font-size:18px; font-weight:600; padding:0 24px; }

@@ -68,6 +68,7 @@ export default function EventDiffusion(props:any){
    {Object.entries(phaseNames).map(([value,label])=><Button key={value} disabled={!entered} type={entered&&phase===value?'primary':'default'} onClick={()=>choosePhase(value)}>{label}</Button>)}
    <Button onClick={openSolver} disabled={!entered||!canWrite||busy}>模型调用</Button>
    <Button onClick={()=>onChange('diffusion-phases')}>分步实训与教师评阅</Button>
+   <Button onClick={()=>onChange('student-diffusion',eventId?{event:eventId}:undefined)}>{user.role==='student'?'我的扩散实验':'学生实验设置'}</Button>
    <Button onClick={()=>setPanelOpen(v=>!v)}>{panelOpen?'收起参数面板':'展开参数面板'}</Button><Button onClick={()=>setHistoryOpen(true)}>推演记录（{saved.length}）</Button>
   </nav>
   {panelOpen&&<section ref={panelRef} className={s.panel} aria-label="事故模型与参数面板">

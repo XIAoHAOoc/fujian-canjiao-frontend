@@ -66,6 +66,26 @@ async function main() {
   admin = await req('/login', null, 'POST', { username: 'admin', password });
   const create = async (username, role) => { const r = await req('/users', admin.token, 'POST', { username, role, displayName: username, password }, 201); const a = await req('/login', null, 'POST', { username, password }); return { ...a, id: r.id }; };
   teacher = await create('teacher', 'teacher'); student = await create('student', 'student'); observer = await create('observer', 'student'); stranger = await create('stranger', 'teacher');
+  const roster = await post('/events', {
+    name: '批量加入学生验收', category: '教学', description: '验收按名单批量授权', location: '课堂', occurredAt: '2026-01-01T00:00:00Z'
+  }, 201);
+  const rosterPath = `/events/${roster.id}`;
+  await req(`/ops${rosterPath}/members`, teacher.token, 'PUT', { version: 1, members: [{ userId: observer.id, role: 'observer' }] });
+  const bulkPath = `${rosterPath}/members/students`;
+  await post(bulkPath, { version: 2, studentIds: [student.id] }, 403, observer.token);
+  await post(bulkPath, { version: 2, studentIds: [student.id] }, 403, stranger.token);
+  await post(bulkPath, { version: 2, studentIds: [student.id, stranger.id] }, 400);
+  const rosterBefore = await get(rosterPath);
+  assert.equal(rosterBefore.version, 2);
+  assert.deepEqual(rosterBefore.members.map(member => member.user_id), [observer.id]);
+  assert.deepEqual(await post(bulkPath, { version: 2, studentIds: [student.id, observer.id, student.id] }), { added: 1, existing: 1 });
+  await post(bulkPath, { version: 2, studentIds: [student.id] }, 409);
+  assert.deepEqual(await post(bulkPath, { version: 3, studentIds: [observer.id, student.id] }), { added: 0, existing: 2 });
+  const rosterAfter = await get(rosterPath);
+  assert.equal(rosterAfter.version, 3);
+  assert.deepEqual(new Map(rosterAfter.members.map(member => [member.user_id, member.role])), new Map([[observer.id, 'observer'], [student.id, 'operator']]));
+  await req(`/ops${rosterPath}`, student.token);
+  pass('课堂批量加入学生：权限、全批校验、去重、角色保留与版本冲突');
   const presentation = await get('/presentation'); assert.ok(presentation.mapTileUrl.includes('{x}') && presentation.mapTileUrl.includes('{y}') && presentation.mapTileUrl.includes('{z}')); assert.equal(presentation.source, 'original-project');
   await req('/ops/cases', null, 'GET', undefined, 401);
   const cases = await get('/cases'); assert.equal(cases.length, 5);
@@ -103,7 +123,9 @@ async function main() {
   const studentAgain = await req('/login', null, 'POST', { username: 'student', password });
   assert.deepEqual((await req('/ops/cases/3/progress', studentAgain.token)).completedActions, caseProgress.completedActions);
   pass('案例自学：5案例/30幕/100动作/36信息卡，原第五例路线、点位、资源与响应，学习版本和账号隔离');
-  const catalog = await get('/catalog'); assert.equal(catalog.length, 28); assert.ok(catalog.reduce((n, c) => n + c.fields.length, 0) >= 228);
+  const catalog = await get('/catalog');
+  assert.deepEqual(catalog.map(item => item.key), require('./catalog.json').map(item => item.key));
+  assert.ok(catalog.reduce((n, c) => n + c.fields.length, 0) >= 228);
   const empty = kind => Object.fromEntries(catalog.find(c => c.key === kind).fields.map(f => [f.key, f.required ? f.type === 'number' || f.type === 'integer' ? 1 : f.type === 'boolean' ? false : '验证内容' : null]));
   const record = async (kind, title, data = empty(kind), published = false) => post(`/records/${kind}`, { title, data, published }, 201);
   await post('/records/chemical', { title: '无权创建', data: {} }, 403, student.token);
@@ -121,7 +143,7 @@ async function main() {
   await post(`/records/${linked.id}/archive`, { version: 1, archived: true });
   await post(`/records/${target.id}/archive`, { version: 1, archived: true });
   await post(`/records/${target.id}/archive`, { version: 2, archived: false });
-  pass('28类资料：私有/发布权限、版本冲突、关联类型校验、归档引用保护与恢复');
+  pass(`${catalog.length}类资料：私有/发布权限、版本冲突、关联类型校验、归档引用保护与恢复`);
 
   const template = await req('/ops/catalog/yjfz-event-type/export?template=true', teacher.token, 'GET', undefined, 200, true);
   const workbook = new ExcelJS.Workbook(); await workbook.xlsx.load(template); assert.equal(workbook.worksheets[0].getRow(1).getCell(1).value, '资料标题');

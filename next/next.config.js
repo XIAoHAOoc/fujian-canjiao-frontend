@@ -2,13 +2,11 @@
 /**
  * @type {import('next').NextConfig}
  */
-const withTM = require('next-transpile-modules');
-const packages = require('../package.json');
 const path = require('path');
-const dotenv = require('dotenv');
 const fse = require('fs-extra');
 const { env } = require('process');
-const modules = Object.keys(packages.dependencies).filter((key) => key.indexOf('@scet') === 0);
+const localMode = env.LOCAL_MODE === 'true';
+const legacyNext = Number(require('next/package.json').version.split('.')[0]) < 16;
 
 if (fse.existsSync(path.join(__dirname, '../node_modules/maptalks/dist'))) {
   fse.copySync(
@@ -17,29 +15,24 @@ if (fse.existsSync(path.join(__dirname, '../node_modules/maptalks/dist'))) {
   );
 }
 
-if (fse.existsSync(path.join(__dirname, '../node_modules/cesium/Build/Cesium'))) {
+if (!localMode && fse.existsSync(path.join(__dirname, '../node_modules/cesium/Build/Cesium'))) {
   fse.copySync(
     path.join(__dirname, '../node_modules/cesium/Build/Cesium'),
     path.join(__dirname, './public/vendors/Cesium')
   );
 }
 
-dotenv.config();
-
-if (process.env.LOCAL_MODE !== 'true') console.log({
-  key: Buffer.from(process.env.PUBLIC_KEY, 'base64').toString('utf8'),
-  publicKey: Buffer.from(process.env.PUBLIC_KEY, 'base64').toString('utf8'),
-  baseUrl: process.env.assetPrefix || '',
-  basePath: process.env.basePath || '',
-  ENV: env.NODE_ENV
-});
+if (!localMode) require('dotenv').config();
+const publicKey = localMode ? '' : Buffer.from(env.PUBLIC_KEY, 'base64').toString('utf8');
 
 const nextConfig = {
   reactStrictMode: false,
-  swcMinify: false,
   distDir: process.env.distDir,
-  eslint: {
-    ignoreDuringBuilds: true
+  ...(legacyNext && { swcMinify: false, eslint: { ignoreDuringBuilds: true } }),
+  ...(!legacyNext && { outputFileTracingRoot: path.join(__dirname, '..') }),
+  env: {
+    NEXT_PUBLIC_FJCJ_BASE_PATH: env.basePath || '',
+    NEXT_PUBLIC_FJCJ_LOCAL_MODE: String(localMode)
   },
   typescript: {
     ignoreBuildErrors: true
@@ -47,38 +40,40 @@ const nextConfig = {
   assetPrefix: process.env.assetPrefix || '',
   basePath: process.env.basePath || '',
   images: { unoptimized: true },
-  redirects: async () => process.env.LOCAL_MODE === 'true' ? [
+  redirects: async () => localMode ? [
     { source: '/', destination: '/local-teaching', permanent: false },
     { source: '/app/local-teaching', destination: '/local-teaching', permanent: false }
   ] : [],
   rewrites: async () => {
     return [
-      ...(process.env.LOCAL_MODE === 'true'
+      ...(localMode
         ? [{ source: '/local-api/:path*', destination: `${process.env.LOCAL_API_URL || 'http://127.0.0.1:8083'}/local-api/:path*` }]
         : []),
-      ...(process.env.LOCAL_MODE === 'true' ? [] : [{
+      ...(localMode ? [] : [{
         source: '/:any*',
         destination: '/'
       }])
     ];
   },
 
-  publicRuntimeConfig: {
-    localMode: process.env.LOCAL_MODE === 'true',
-    key: Buffer.from(process.env.PUBLIC_KEY, 'base64').toString('utf8'),
-    publicKey: Buffer.from(process.env.PUBLIC_KEY, 'base64').toString('utf8'),
+  ...(!localMode && { publicRuntimeConfig: {
+    localMode,
+    key: publicKey,
+    publicKey,
     baseUrl: process.env.assetPrefix || '',
     basePath: process.env.basePath || '',
     authUrl: process.env.authUrl || 'https://dev.scet.com.cn/project/fjcj/auth',
     onlyofficeUrl: process.env.onlyofficeUrl || 'https://dev.scet.com.cn/onlyoffice/',
     signinUrl: process.env.signinUrl || 'https://dev.scet.com.cn/project/fjcj/auth/built-in/fujian-canjiao/signin.html',
     ENV: env.NODE_ENV
-  },
+  } }),
   compiler: {
     styledComponents: true
   },
   webpack: (config, { buildId, dev, isServer, defaultLoaders, webpack }) => {
-    if (process.env.LOCAL_MODE === 'true') {
+    if (localMode) {
+      if (dev) config.cache = { type: 'memory' };
+      config.plugins.push(new webpack.NormalModuleReplacementPlugin(/^\.\.\/legacy-entry$/, path.join(__dirname, 'classroom-entry.tsx')));
       config.plugins.push(new webpack.NormalModuleReplacementPlugin(/^\.\/hooks\/useContainerWidth$/, resource => {
         if (/[\\/]antd[\\/](es|lib)[\\/]table$/.test(resource.context)) {
           resource.request = path.join(__dirname, '../local/table-container-width.cjs');
@@ -102,4 +97,6 @@ const nextConfig = {
   }
 };
 
-module.exports = withTM(modules)(nextConfig);
+module.exports = localMode ? nextConfig : require('next-transpile-modules')(
+  Object.keys(require('../package.json').dependencies).filter(name => name.startsWith('@scet/'))
+)(nextConfig);

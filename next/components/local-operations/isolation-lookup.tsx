@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Card, Descriptions, Form, InputNumber, Select, Space } from 'antd';
 import Script from 'next/script';
-import getConfig from 'next/config';
+import { classroomBasePath } from './classroom-config';
 import { useLoad } from './common';
 import s from '../../styles/local-operations.module.css';
 
@@ -20,16 +20,17 @@ function RangeMap({ api, result, center, picking, onPick }: {
   api: any; result: Result | null; center: Coordinate; picking: boolean; onPick: (point: Coordinate) => void;
 }) {
   const settings = useLoad(api, '/ops/presentation');
-  const base = getConfig().publicRuntimeConfig.basePath || '';
+  const base = classroomBasePath;
   const host = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [mapState, setMapState] = useState<any>(null);
   const tileUrl = settings.data?.mapTileUrl;
+  const settingsReady = !!settings.data || !!settings.error;
 
   useEffect(() => { if ((window as any).maptalks) setReady(true); }, []);
   useEffect(() => {
-    if (!ready || !host.current || (!tileUrl && !settings.error)) return;
+    if (!ready || !host.current || !settingsReady) return;
     const m = (window as any).maptalks;
     const baseLayer = tileUrl ? new m.TileLayer('imagery', { urlTemplate: tileUrl }) : undefined;
     const map = new m.Map(host.current, { center: [119.30845466, 26.02760201], zoom: 15, baseLayer, attribution: false });
@@ -38,7 +39,7 @@ function RangeMap({ api, result, center, picking, onPick }: {
     observer.observe(host.current);
     setMapState({ m, map, overlay });
     return () => { observer.disconnect(); map.remove(); };
-  }, [ready, tileUrl, settings.error]);
+  }, [ready, tileUrl, settingsReady]);
 
   const pickHandler = useRef(onPick);
   pickHandler.current = onPick;

@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Empty, Image, Input, Modal, Select, Space, Spin, Tag, Typography, Popconfirm, message } from 'antd';
 import { SearchOutlined, LeftOutlined, RightOutlined, CheckCircleOutlined, ReloadOutlined, ReadOutlined } from '@ant-design/icons';
 import Script from 'next/script';
-import getConfig from 'next/config';
+import { classroomBasePath } from './classroom-config';
+import { returnToStudentLab } from './role-routes';
+import { useRouter } from 'next/router';
 import { useLoad, stamp } from './common';
 import {TeachingImage} from './media-input';
 import MapPhotoPlayer,{casePhotoSource} from './map-photo-player';
@@ -54,16 +56,34 @@ function sceneMapView(map,m,host,panel,points:PhotoPoint[],extents:any[]){
   return {center:center.toArray(),zoom,pitch:0,bearing:0};
 }
 
-export default function OriginalCases({ api, active, onChange, user }: any) {
+export default function OriginalCases(props: any) {
+  const {query} = useRouter();
+  const linked = props.active==='cases' && props.user?.role==='student' && typeof query.demo==='string' &&
+    typeof query.event==='string' && typeof query.experiment==='string'
+    ? {event:query.event,experiment:query.experiment} : undefined;
+  return <CasePlayer {...props} key={linked ? `${linked.event}:${linked.experiment}` : 'library'} linked={linked}/>;
+}
+
+function CasePlayer({ api: request, active, onChange, user, linked }: any) {
+  const fromExperiment = !!linked;
+  const demoPath = linked ? `/ops/teaching/diffusion/${encodeURIComponent(linked.experiment)}/demo` : '';
+  const context = linked ? `?eventId=${encodeURIComponent(linked.event)}` : '';
+  const api = useCallback((url:string,options?:any)=>demoPath && url.startsWith('/ops/media/')
+    ? request(`${demoPath}/media/${url.slice('/ops/media/'.length)}${context}`,options) : request(url,options),[request,demoPath,context]);
+  const returnToLab = () => returnToStudentLab(linked,()=>onChange('student-diffusion',linked));
   const [notice, noticeHolder] = message.useMessage();
-  const base = getConfig().publicRuntimeConfig.basePath || '', [selectedId, setSelectedId] = useState(1), [search, setSearch] = useState(''), [mode, setMode] = useState('list'), [action, setAction] = useState<any>(null);
-  const [revision, refresh] = useState(0), library = useLoad(api, '/ops/cases', revision), settings = useLoad(api, '/ops/presentation', revision);
-  const cases = library.data || [], latestSelected = cases.find(c => c.eventId === selectedId), progressState = useLoad(api, cases.some(c=>c.eventId===selectedId)?`/ops/cases/${selectedId}/progress`:null, revision);
+  const base = classroomBasePath, [libraryId, setSelectedId] = useState(1), [search, setSearch] = useState(''), [mode, setMode] = useState(fromExperiment ? 'detail' : 'list'), [action, setAction] = useState<any>(null);
+  const [revision, refresh] = useState(0), library = useLoad(api, fromExperiment ? null : '/ops/cases', revision), settings = useLoad(api, '/ops/presentation', revision);
+  const cases = library.data || [], latestSelected = cases.find(c => c.eventId === libraryId);
+  const progressUrl = fromExperiment ? demoPath+context : latestSelected ? `/ops/cases/${libraryId}/progress` : null;
+  const progressState = useLoad(api,progressUrl,revision);
   const [progress, setProgress] = useState<any>(null), [saving, setSaving] = useState(false), [saveError, setSaveError] = useState('');
   const [step,setStep]=useState(0),[replay,setReplay]=useState(0),stepHeading=useRef<HTMLHeadingElement>(null);
   const saveLock=useRef(false);
-  const selected=latestSelected&&(progress?.caseId===selectedId&&progress.definition?{...latestSelected,...progress.definition}:latestSelected);
-  useEffect(()=>{if(library.data&&!cases.some(c=>c.eventId===selectedId)){setSelectedId(cases[0]?.eventId||0);setMode('list');}},[library.data]);
+  const selectedId = fromExperiment ? progress?.caseId : libraryId;
+  const selected = fromExperiment ? progress?.definition : latestSelected &&
+    (progress?.caseId===selectedId&&progress.definition ? {...latestSelected,...progress.definition} : latestSelected);
+  useEffect(()=>{if(library.data&&!cases.some(c=>c.eventId===libraryId)){setSelectedId(cases[0]?.eventId||0);setMode('list');}},[library.data]);
   const [stageFilter, setStageFilter] = useState<string>('all'), [cardSearch, setCardSearch] = useState(''), [card, setCard] = useState<any>(null);
   const extraCards = useLoad(api, active === 'info' ? '/ops/records?kind=fzjx-teaching-information-card' : null, revision);
   const [mappedActions, setMappedActions] = useState<any[]>([]);
@@ -77,8 +97,9 @@ export default function OriginalCases({ api, active, onChange, user }: any) {
   const [photoLayout,setPhotoLayout]=useState<{scene:string;cards:PhotoCardPlacement[];markers:PhotoMarkerPlacement[]}|null>(null);
   const photoButtons=useRef(new Map<string,HTMLButtonElement>());
   const [mapReady, setMapReady] = useState(false), [mapState, setMapState] = useState('loading'), [retry, setRetry] = useState(0), mapRef = useRef<any>(null), host = useRef<HTMLDivElement>(null), layerRef = useRef<any>(null);
-  const progressReady = progress?.caseId === selectedId && !progressState.loading && !progressState.error;
-  const stage = progress?.caseId === selectedId ? progress.stage : 0, completed: string[] = progress?.caseId === selectedId ? progress.completedActions : [];
+  const progressMatches = !!progress && progress.caseId === selectedId;
+  const progressReady = progressMatches && !progressState.loading && !progressState.error;
+  const stage = progressMatches ? progress.stage : 0, completed: string[] = progressMatches ? progress.completedActions : [];
   useEffect(() => { setProgress(progressState.data); setSaveError(''); }, [progressState.data]);
   useEffect(() => { if ((window as any).maptalks) setMapReady(true); }, []);
   useEffect(()=>{
@@ -91,11 +112,12 @@ export default function OriginalCases({ api, active, onChange, user }: any) {
   useEffect(() => {
     if (!mapReady || !settings.data || !host.current) return;
     const m = (window as any).maptalks; let live = true, loaded = false;
-    const imagery = new m.TileLayer('imagery', { urlTemplate: settings.data.mapTileUrl, crossOrigin: 'Anonymous', attribution: false });
+    const tileUrl = settings.data.mapTileUrl;
+    const imagery = tileUrl ? new m.TileLayer('imagery', { urlTemplate: tileUrl, crossOrigin: 'Anonymous', attribution: false }) : null;
     const map = new m.Map(host.current, { center: [119.30845466, 26.02760201], zoom: 16, minZoom: 8, maxZoom: 18, baseLayer: imagery, attribution: false });
-    mapRef.current = map; layerRef.current = new m.VectorLayer('case-actions').addTo(map); setMapState('loading');
-    imagery.on('tileload', () => { loaded = true; if (live) setMapState('loaded'); });
-    const timer = setTimeout(() => { if (live && !loaded) setMapState('unavailable'); }, 10000);
+    mapRef.current = map; layerRef.current = new m.VectorLayer('case-actions').addTo(map); setMapState(imagery ? 'loading' : 'unavailable');
+    imagery?.on('tileload', () => { loaded = true; if (live) setMapState('loaded'); });
+    const timer = imagery ? setTimeout(() => { if (live && !loaded) setMapState('unavailable'); }, 10000) : undefined;
     const observer = new ResizeObserver(() => map.checkSize()); observer.observe(host.current);
     return () => { live = false; observer.disconnect(); clearTimeout(timer); layerRef.current = null; mapRef.current = null; map.remove(); };
   }, [mapReady, settings.data, retry]);
@@ -243,7 +265,13 @@ export default function OriginalCases({ api, active, onChange, user }: any) {
     if (!progressReady || saveLock.current) return;
     saveLock.current=true;
     setSaving(true); setSaveError('');
-    try { const saved = await api(`/ops/cases/${selectedId}/progress`, { method: 'PUT', body: { stage: nextStage, completedActions, resumeActionId, version: progress.version, caseVersion:progress.caseVersion } }); setProgress({...saved,definition:saved.caseVersion===progress.caseVersion?progress.definition:saved.definition}); return true; }
+    try {
+      const saved = await api(progressUrl,{method:'PUT',body:{
+        stage:nextStage,completedActions,resumeActionId,version:progress.version,caseId:progress.caseId,caseVersion:progress.caseVersion
+      }});
+      setProgress({...saved,definition:saved.caseId===progress.caseId && saved.caseVersion===progress.caseVersion ? progress.definition : saved.definition});
+      return true;
+    }
     catch (e: any) { setSaveError(e.message); return false; } finally { saveLock.current=false; setSaving(false); }
   };
   const openStage=async (index:number)=>{
@@ -275,6 +303,11 @@ export default function OriginalCases({ api, active, onChange, user }: any) {
     setAction(null);setCard(null);setStep(index);setReplay(value=>value+1);setMode('scene');
   };
   const resumeIndex=actions.findIndex(item=>item.id===progress?.resumeActionId);
+  const sourceError = fromExperiment ? progressState.error : library.error;
+  const startPlayback = () => {
+    if (resumeIndex>=0) void goToStep(resumeIndex);
+    else setMode(fromExperiment && progress?.updatedAt ? 'intro' : 'overview');
+  };
   const choose = item => { setSelectedId(item.eventId); setAction(null); setCard(null); setMode('detail'); setSaveError(''); };
   const list = cases.filter(c => c.eventName.includes(search.trim()));
   const builtInCards = (selected?.stages || []).flatMap((st, index) => st.actions.filter(a => a.infoName && a.infoContent).map(a => ({ ...a, stage: index, stageName: st.name, source: '原项目内置案例资料' })));
@@ -291,6 +324,7 @@ export default function OriginalCases({ api, active, onChange, user }: any) {
     })} onClose={()=>togglePhoto(point.key)} onGallery={()=>setPhotoKey(point.key)}/>;
   return <div className={s.viewport}>
     {noticeHolder}
+    {fromExperiment && <Button className={s.returnToLab} onClick={returnToLab}>返回扩散实验</Button>}
     <Script src={`${base}/vendors/maptalks/maptalks.min.js`} strategy="afterInteractive" onLoad={() => setMapReady(true)} onError={() => setMapState('unavailable')} />
     <div className={s.map} ref={host} aria-label="卫星地图底图" />
     {layout&&<div className={s.photoOverlay} aria-label="地图上的照片轮播">
@@ -311,21 +345,22 @@ export default function OriginalCases({ api, active, onChange, user }: any) {
     </div>}
     {mapState !== 'loaded' && <div className={s.mapNotice} role="status">{mapState === 'loading' && !settings.error ? <><Spin size="small" /> 正在加载原项目卫星底图…</> : <><span>卫星底图服务暂不可用。案例内容可离线查看。</span><Button size="small" onClick={() => { setRetry(r => r + 1); refresh(r => r + 1); }}>重试底图</Button></>}</div>}
     <div className={s.attribution}>底图：{settings.data?.mapAttribution || '原项目天地图影像服务'} · 原始案例坐标仅供教学</div>
-    {library.error ? <div className={s.infoPanel}><Alert type="error" message={library.error} /><Button onClick={() => refresh(r => r + 1)}>重新加载案例</Button></div> : !selected ? <div className={s.infoPanel}>{library.loading?<Spin/>:<Empty description="暂无可学习的已发布案例"/>}{user?.role!=='student'&&<Button onClick={()=>onChange('info')}>创建或维护案例</Button>}</div> : active === 'info' ? <section className={s.cardsPanel} aria-label="教学信息卡资料">
+    {sourceError ? <div className={s.infoPanel}><Alert type="error" message={sourceError} /><Button onClick={() => refresh(r => r + 1)}>重新加载案例</Button></div> : !selected ? <div className={s.infoPanel}>{fromExperiment||library.loading?<Spin/>:<Empty description="暂无可学习的已发布案例"/>}{user?.role!=='student'&&<Button onClick={()=>onChange('info')}>创建或维护案例</Button>}</div> : active === 'info' ? <section className={s.cardsPanel} aria-label="教学信息卡资料">
       <div className={s.cardsHeader}><div><h2>教学信息卡</h2><span>内置与本地资料 · 当前筛选 {cards.length} 张</span></div><Button onClick={() => onChange('records', { kind: 'fzjx-teaching-information-card' })}>维护教学资料</Button></div>
       <div className={s.cardFilters}><Select aria-label="信息卡案例" value={selectedId} disabled={saving} onChange={value => { setSelectedId(value); setCard(null); }} options={cases.map(c => ({ value: c.eventId, label: c.eventName }))} /><Select aria-label="信息卡环节" value={stageFilter} onChange={setStageFilter} options={[{ value: 'all', label: '全部环节' }, ...selected.stages.map((st, i) => ({ value: String(i), label: st.name }))]} /><Input aria-label="信息卡关键词" prefix={<SearchOutlined />} placeholder="搜索标题或正文" allowClear value={cardSearch} onChange={e => setCardSearch(e.target.value)} /></div>
       {extraCards.error && <Alert type="error" message={`补充信息卡加载失败：${extraCards.error}`} action={<Button onClick={() => refresh(r => r + 1)}>重试</Button>} />}<div className={s.cardsGrid}>{cards.length ? cards.map(c => <button key={c.id} className={s.knowledgeCard} onClick={() => setCard(c)}><span>{c.stageName} / {c.eventAction}</span><h3>{c.infoName}</h3><p>{c.infoContent}</p><em>查看完整信息卡 <RightOutlined /></em></button>) : <Empty description="当前条件下没有内置信息卡" />}</div>
       <p className={s.sourceNote}>内置信息卡取自原文件；补充资料由本地账号维护，详情中标明来源。自学阅读记录与课程成绩分别保存。</p>
     </section> : <>
-      {progressReady&&progress.caseVersion!==progress.latestVersion&&<Alert style={{position:'absolute',left:24,top:60,zIndex:5,maxWidth:700}} type="info" message={`正在使用学习版本v${progress.caseVersion}，已有新版v${progress.latestVersion}。`} action={<Popconfirm title="切换最新版并重置本例自学进度？课程成绩不受影响。" onConfirm={async()=>{try{const p=await api(`/ops/cases/${selectedId}/progress/latest`,{method:'POST',body:{version:progress.version}});setProgress(p);setStep(0);setAction(null);setCard(null);if(playbackMode)setMode('overview');}catch(e:any){setSaveError(e.message);}}}><Button disabled={saving}>切换最新版</Button></Popconfirm>}/>}
+      {!fromExperiment&&progressReady&&progress.caseVersion!==progress.latestVersion&&<Alert style={{position:'absolute',left:24,top:60,zIndex:5,maxWidth:700}} type="info" message={`正在使用学习版本v${progress.caseVersion}，已有新版v${progress.latestVersion}。`} action={<Popconfirm title="切换最新版会重置本案例的自学记录，确认切换？" onConfirm={async()=>{try{const p=await api(`/ops/cases/${selectedId}/progress/latest`,{method:'POST',body:{version:progress.version}});setProgress(p);setStep(0);setAction(null);setCard(null);if(playbackMode)setMode('overview');}catch(e:any){setSaveError(e.message);}}}><Button disabled={saving}>切换最新版</Button></Popconfirm>}/>}
       <div className={s.caseHeading}>{selected.eventName}</div>
       {mode === 'list' && <section className={`${original['event-list']} ${s.eventList}`} aria-label="案例事件列表"><h2 className={s.panelTitle}>事件列表</h2>{user?.role!=='student'&&<Button onClick={()=>onChange('info')}>案例与信息卡管理</Button>}<Input aria-label="事件关键词" placeholder="请输入事件关键词" prefix={<SearchOutlined />} value={search} onChange={e => setSearch(e.target.value)} allowClear className={s.search} /><div className={original['event-list-items']}>{list.length ? list.map(item => <button key={item.eventId} className={`${original[item.eventId === selectedId ? 'event-list-item-active' : 'event-list-item']} ${s.caseItem}`} onClick={() => choose(item)}><span>{String(cases.indexOf(item) + 1).padStart(2, '0')}</span>{item.eventName}</button>) : <Empty description="没有匹配的本地案例" />}</div></section>}
       {mode === 'detail' && <section className={`${original['event-detail']} ${s.detail}`} aria-label="案例事件信息"><h2 className={s.panelTitle}>事件信息</h2><dl>{[['时间', selected.eventTime], ['事故位置', selected.eventLocation], ['事件背景', selected.eventBackground], ['造成后果', selected.consequence]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>{selected.sourceNote && <p className={s.sourceNote}>{selected.sourceNote}</p>}<p>{progressReady ? <>自学进度：已读 {completed.length} / {totalActions} 个动作{progress?.updatedAt && ` · 上次保存 ${stamp(progress.updatedAt)}`}</> : '正在加载学习记录…'}</p>
-        {progressReady&&resumeIndex>=0&&<p>上次停留在第 {stage+1} 幕 {scene.name} · {actions[resumeIndex].eventAction}</p>}
+        {fromExperiment&&<p>教师发布的演示版本 v{progress.caseVersion}</p>}
+        {progressReady&&(resumeIndex>=0 || fromExperiment&&progress.updatedAt)&&<p>上次停留在第 {stage+1} 幕 {scene.name}{resumeIndex>=0&&` · ${actions[resumeIndex].eventAction}`}</p>}
         {progressState.error && <Alert type="error" message={progressState.error} action={<Button onClick={() => refresh(r => r + 1)}>重试</Button>} />}
-        <Space wrap className={s.actions}><Button onClick={() => setMode('list')}>返回</Button>{progressReady&&resumeIndex>=0&&<Button onClick={()=>setMode('overview')}>查看六幕目录</Button>}<Button type="primary" disabled={!progressReady} onClick={()=>resumeIndex>=0?void goToStep(resumeIndex):setMode('overview')}>{progress?.updatedAt ? '继续演示' : '开始演示'}</Button></Space></section>}
+        <Space wrap className={s.actions}>{!fromExperiment&&<Button onClick={() => setMode('list')}>返回</Button>}{progressReady&&(resumeIndex>=0||fromExperiment&&progress.updatedAt)&&<Button onClick={()=>setMode('overview')}>查看六幕目录</Button>}<Button type="primary" disabled={!progressReady} onClick={startPlayback}>{progress?.updatedAt ? '继续演示' : '开始演示'}</Button></Space></section>}
       {playbackMode && <div className={`${s.demonstration} ${mode==='scene'?s.stepMode:s.overviewMode}`}>
-        <div className={s.sceneTools}><Space wrap>{mode==='overview'?<Button icon={<LeftOutlined />} onClick={()=>setMode('list')} disabled={saving}>退出事件</Button>:mode==='scene'?<Button icon={<LeftOutlined />} onClick={backToOverview} disabled={saving}>返回六幕目录</Button>:null}<Button onClick={()=>onChange('teaching')}>进入课程教学</Button></Space><span>自学已读 {completed.length}/{totalActions} · {saving ? '正在保存…' : progress?.updatedAt ? '记录已保存' : '尚无学习记录'}</span></div>
+        <div className={s.sceneTools}><Space wrap>{mode==='overview'?<Button icon={<LeftOutlined />} onClick={()=>setMode(fromExperiment?'detail':'list')} disabled={saving}>{fromExperiment?'返回案例信息':'退出事件'}</Button>:mode==='scene'?<Button icon={<LeftOutlined />} onClick={backToOverview} disabled={saving}>返回六幕目录</Button>:null}</Space><span>自学已读 {completed.length}/{totalActions} · {saving ? '正在保存…' : progress?.updatedAt ? '记录已保存' : '尚无学习记录'}</span></div>
         {(saveError || progressState.error) && <Alert type="error" message={saveError || progressState.error} action={<Button onClick={() => refresh(r => r + 1)}>刷新记录</Button>} />}
         {mode==='overview'&&<section className={s.overviewPanel} aria-label="案例六幕目录">
           <h2 className={s.panelTitle}>选择一幕开始演示</h2><p>先读情景说明，再跟随动作逐步查看。可重复播放任意一幕。</p>

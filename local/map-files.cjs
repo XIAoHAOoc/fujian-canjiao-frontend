@@ -29,12 +29,31 @@ function parseKml(xml){
  if(typeof xml!=='string'||Buffer.byteLength(xml)>MAX_BYTES)fail('KML内容不能超过2MB');
  if(/<!\s*(DOCTYPE|ENTITY)\b/i.test(xml))fail('不支持DTD及实体声明');
  if(/<\s*\/?\s*(?:[\w.-]+:)?(?:__proto__|constructor|prototype)(?:\s|\/|>)/i.test(xml))fail('KML包含不支持的节点名称');
- if(XML.validate(xml)!==true)fail('KML XML格式不正确');
- if(xml.includes('\uE000'))fail('KML包含不支持的控制标记');
- const parsed=XML.parse(xml,{ignoreAttributes:false,ignoreNameSpace:true,parseNodeValue:false,parseAttributeValue:false,trimValues:true,tagValueProcessor:xmlDecode,attrValueProcessor:xmlDecode,cdataTagName:'__cdata',cdataPositionChar:'\uE000'});
+ if(/[\uE000\uE001]|&#(?:x0*e00[01]|0*5734[45]);/i.test(xml))fail('KML包含不支持的控制标记');
+ let parsed, cdata;
+ if (XML.XMLParser) {
+  if(XML.XMLValidator.validate(xml)!==true)fail('KML XML格式不正确');
+  cdata=[];
+  const source=xml.replace(/<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[([\s\S]*?)\]\]>/g,(section,value)=>
+   value===undefined?section:`\uE000${cdata.push(value)-1}\uE001`);
+  parsed=new XML.XMLParser({
+   ignoreAttributes:false,removeNSPrefix:true,parseTagValue:false,parseAttributeValue:false,trimValues:true,
+   processEntities:false,
+   tagValueProcessor:(_name,value)=>xmlDecode(value),
+   attributeValueProcessor:(_name,value)=>xmlDecode(value)
+  }).parse(source);
+ } else {
+  if(XML.validate(xml)!==true)fail('KML XML格式不正确');
+  parsed=XML.parse(xml,{ignoreAttributes:false,ignoreNameSpace:true,parseNodeValue:false,parseAttributeValue:false,trimValues:true,tagValueProcessor:xmlDecode,attrValueProcessor:xmlDecode,cdataTagName:'__cdata',cdataPositionChar:'\uE000'});
+ }
  let nodes=0;const inspect=(v,depth=0)=>{if(++nodes>50000||depth>60)fail('KML结构过大或过深');if(!v||typeof v!=='object')return;for(const [k,x]of Object.entries(v)){if(['NetworkLink','GroundOverlay','PhotoOverlay','ScreenOverlay','Model','Track','MultiTrack'].includes(k))fail(`当前不支持${k}，请转为静态点线面后导入`);inspect(x,depth+1);}};inspect(parsed);
  if(!parsed.kml||typeof parsed.kml!=='object')fail('需要有效的kml根节点');const features=[],warnings=new Set();
- const text=x=>{if(typeof x!=='object'||x===null)return String(x??'');const c=array(x.__cdata);let i=0;return x['#text']?String(x['#text']).replace(/\uE000/g,()=>String(c[i++]??'')):c.join('');};
+ const text=x=>{
+  if(cdata) return String(typeof x==='object'&&x!==null?x['#text']??'':x??'').replace(/\uE000(\d+)\uE001/g,(_,index)=>cdata[Number(index)]??'');
+  if(typeof x!=='object'||x===null)return String(x??'');
+  const c=array(x.__cdata);let i=0;
+  return x['#text']?String(x['#text']).replace(/\uE000/g,()=>String(c[i++]??'')):c.join('');
+ };
  const resolveStyles=styles.resolver(parsed.kml,array,text,warnings);
  const coordinate=v=>{const raw=text(v).trim();if(!raw)fail('KML缺少coordinates');return raw.split(/\s+/).map(part=>{const t=part.split(',');if(t.some(x=>!x.trim())||![2,3].includes(t.length))fail('KML坐标须为经度,纬度[,高度]');return t.map(Number);});};
  function shapes(node){

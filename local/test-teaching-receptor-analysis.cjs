@@ -1,0 +1,13 @@
+const assert = require('node:assert/strict');
+const {contains,receptorStatus} = require('./teaching-receptor-analysis.cjs');
+const square = {type:'Polygon',coordinates:[[[0,0],[2,0],[2,2],[0,2],[0,0]]]};
+assert.equal(contains([1,1],square),true);
+assert.equal(contains([2,1],square),true);
+assert.equal(contains([3,1],square),false);
+assert.equal(contains([1,1],{type:'Polygon',coordinates:[square.coordinates[0],[[.5,.5],[1.5,.5],[1.5,1.5],[.5,1.5],[.5,.5]]]}),false);
+const result={input:{mode:'calculation'},features:[{geometry:square},{geometry:{type:'LineString',coordinates:[[0,0],[2,2]]}}]};
+assert.deepEqual(receptorStatus([1,1],result),{state:'inside',matched:1});
+assert.deepEqual(receptorStatus([3,1],result),{state:'outside',matched:0});
+assert.deepEqual(receptorStatus([1,1],{...result,input:{mode:'reference'}}),{state:'unavailable',matched:0});
+assert.deepEqual(receptorStatus([1,1],{...result,features:result.features.slice(1)}),{state:'unavailable',matched:0});
+console.log('PASS 教学受体与计算多边形的包含、边界、空洞和非计算结果');

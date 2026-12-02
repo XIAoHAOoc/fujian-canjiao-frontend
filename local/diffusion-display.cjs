@@ -60,12 +60,13 @@ function concentrationFill(grid, level, source = {}) {
 function diffusionDisplay(result) {
   if (!result || result.input?.mode !== 'calculation' || !result.source) return { features: [], fillCount: 0, note: result ? '旧圆形示意资料已停止作为扩散范围上图，请采用模型计算结果。' : '' };
   const boundaries = result.features || [];
-  if (result.source.model !== 'gas') return { features: boundaries, fillCount: boundaries.filter(f => f.geometry.type === 'Polygon').length, note: `${result.input.model} 求解器输出的浓度阈值范围。源点、风向、阈值和时间口径见左侧求解记录。` };
+  if (!['gas','gaussian-puff'].includes(result.source.model)) return { features: boundaries, fillCount: boundaries.filter(f => f.geometry.type === 'Polygon').length, note: `${result.input.model} 求解器输出的浓度阈值范围。源点、风向、阈值和时间口径见左侧求解记录。` };
   try {
     if (result.source.output.unit !== 'mg/m³') throw new Error('浓度单位不匹配');
     const fill = concentrationFill(result.source.output.grid, result.input.mapping?.level, result.source);
+    const layerNote = fill.clipped ? '超阈值区域触及计算网格边缘，图层仅覆盖已计算部分。' : '范围来自本次浓度网格插值。';
     return { features: [...fill.features, ...boundaries], fillCount: fill.features.length, clipped: fill.clipped,
-      note: `橙色为 ≥ ${result.input.mapping.level} mg/m³ 的地面浓度区域，黄色为等值线。` + (fill.clipped ? '超阈值区域触及计算网格边缘，图层仅覆盖已计算部分，请扩大范围复算。' : '范围来自本次浓度网格插值，不使用圆形半径。') };
+      note: `橙色为 ≥ ${result.input.mapping.level} mg/m³ 的地面浓度区域，黄色为等值线。${layerNote}` };
   } catch (error) { return { features: boundaries, fillCount: 0, note: `浓度填色不可用：${error.message}。仅显示已校验边界。` }; }
 }
 module.exports = { concentrationFill, diffusionDisplay };

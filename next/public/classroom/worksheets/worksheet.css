@@ -1,0 +1,46 @@
+:root {
+  font-family: "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  color: #152b33;
+  background: #eaf0ee;
+  line-height: 1.5;
+}
+
+body { margin: 0; }
+main {
+  box-sizing: border-box;
+  width: min(100%, 52rem);
+  margin: 2rem auto;
+  padding: 2rem 2.5rem;
+  background: #fff;
+}
+header { border-bottom: 3px solid #1c615b; padding-bottom: .7rem; }
+h1 { font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.2; margin: .15rem 0 .55rem; }
+h2 { font-size: 1rem; color: #174f4b; margin: 1rem 0 .25rem; }
+p, ol { margin: .3rem 0; }
+ol { padding-inline-start: 1.4rem; }
+.label { color: #295954; font-size: .9rem; font-weight: bold; }
+.trace { font-size: .875rem; color: #375259; }
+.writing {
+  min-height: 2.5rem;
+  margin: .3rem 0;
+  border-bottom: 1px dotted #708783;
+}
+.writing.long { min-height: 3.9rem; }
+.fields { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 1.25rem; }
+footer { margin-top: .85rem; padding-top: .4rem; border-top: 1px solid #97aba7; }
+section { break-inside: avoid; }
+
+@media (max-width: 38rem) {
+  main { margin: 0 auto; padding: 1.25rem; }
+  .fields { grid-template-columns: 1fr; }
+}
+
+@page { size: A4; margin: 14mm; }
+@media print {
+  :root { background: #fff; color: #111; font-size: 10.5pt; }
+  main { width: auto; margin: 0; padding: 0; }
+  h1 { font-size: 20pt; }
+  h2 { margin-top: .85rem; }
+  .fields { grid-template-columns: repeat(2, 1fr); }
+  .screen-only { display: none; }
+}

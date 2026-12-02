@@ -1,16 +1,17 @@
 import { sections, resolveSubsystem } from './subsystems';
+import { classroomBasePath } from './classroom-config';
 
 export type Audience = 'teacher' | 'student';
 export const legacyTokenKey = 'fjcj.local.token';
 export const audienceForRole = (role:string):Audience => role === 'student' ? 'student' : 'teacher';
 export const tokenKeyFor = (audience:Audience) => `fjcj.local.${audience}.token`;
-const modules = new Set(['portal','subsystem','workbook',...sections.flatMap(s=>s.items.map(i=>i[0]))]);
+const modules = new Set(['portal','subsystem',...sections.flatMap(s=>s.items.map(i=>i[0]))]);
 const groupExists = (id:string) => sections.some(s=>s.id===id);
 export function parseRoleRoute(pathname:string,query:Record<string,any>) {
  const audience:Audience|undefined = pathname.startsWith('/teacher') ? 'teacher' : pathname.startsWith('/student') ? 'student' : undefined;
  if(!audience) {
   const requested=typeof query.module==='string'?query.module:'portal';
-  const module=requested==='portal'&&(query.lesson||query.attempt)?'workbook':requested;
+  const module=requested;
   const id=typeof query.subsystem==='string'?query.subsystem:undefined;
   return {audience,module,subsystem:resolveSubsystem(module,id)?.id,login:false,error:!modules.has(module)||id&&!groupExists(id)?'页面或子系统不存在':undefined};
  }
@@ -20,7 +21,7 @@ export function parseRoleRoute(pathname:string,query:Record<string,any>) {
  const id=parts[1],module=parts[2]||'subsystem';
  let error:string|undefined;
  if(parts[0]!=='systems'||parts.length<2||parts.length>3||!groupExists(id))error='子系统页面不存在';
- else if(!modules.has(module)||module==='portal'||module!=='subsystem'&&module!=='workbook'&&!sections.find(s=>s.id===id)?.items.some(i=>i[0]===module))error='功能不属于此子系统';
+ else if(!modules.has(module)||module==='portal'||module!=='subsystem'&&!sections.find(s=>s.id===id)?.items.some(i=>i[0]===module))error='功能不属于此子系统';
  return {audience,module,subsystem:id,login:false,error};
 }
 
@@ -34,12 +35,6 @@ export function roleHref(audience:Audience,query:Record<string,any>={}) {
   if(['path','module','subsystem','next'].includes(key)||typeof value!=='string'||!value||value.length>4000)continue;
   if(key==='returnModule'&&!modules.has(value)||key==='returnSubsystem'&&!groupExists(value))continue;
   params.set(key,value);
- }
- // Unscoped historical workbook links still open their lesson, through the first
- // matching exercise system rather than dropping the work context at the portal.
- if(module==='workbook'&&!group) {
-  const target=sections.find(s=>s.exercises.includes(query.lesson))||sections.find(s=>s.exercises.length);
-  pathname=`/${audience}/systems/${target.id}/workbook`;
  }
  return pathname+(params.toString()?`?${params}`:'');
 }
@@ -63,4 +58,25 @@ export function switchAudienceReturn(target:Audience,context:Record<string,any>)
   return safeReturnTo(target,`/${target}`+safe.slice(source.length+1));
  }
  return roleHref(target,context);
+}
+
+export function returnToStudentLab({event,experiment}:{event:string,experiment:string},navigate:()=>void) {
+ const opener = window.opener as Window|null;
+ if (opener && !opener.closed && event && experiment) {
+  try {
+   const original = new URL(opener.location.href);
+   const path = classroomBasePath + roleHref('student',{module:'student-diffusion'});
+   if (original.origin===window.location.origin && original.pathname===path &&
+       original.searchParams.get('event')===event && original.searchParams.get('experiment')===experiment) {
+    opener.focus();
+    window.close();
+    // Browsers can deny a scripted close, for example after manual navigation.
+    window.setTimeout(()=>{if (!window.closed) navigate();},200);
+    return;
+   }
+  } catch {
+   // Opening the reference separately or navigating its opener may leave no accessible lab tab.
+  }
+ }
+ navigate();
 }

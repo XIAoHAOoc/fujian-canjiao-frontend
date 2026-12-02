@@ -91,7 +91,7 @@ function contourLines(grid, level) {
   return { lines, touchesBoundary };
 }
 
-function gasContour(result, source, level) {
+function gasContour(result, source, level, label = '本地高斯烟羽') {
   if (!Array.isArray(result.grid) || result.unit !== 'mg/m³') {
     throw Object.assign(new Error('此计算没有可用于绘图的地面浓度网格'), { status: 422 });
   }
@@ -105,7 +105,7 @@ function gasContour(result, source, level) {
     throw Object.assign(new Error('请输入大于 0 的有限浓度阈值（mg/m³）'), { status: 400 });
   }
   const { lines, touchesBoundary } = contourLines(result.grid, level);
-  const description = '由本地高斯烟羽地面浓度网格作分片线性插值得到，仅用于教学。网格外未计算。';
+  const description = `由${label}地面浓度网格作分片线性插值得到，仅用于教学。网格外未计算。`;
   const features = lines.flatMap(line => {
     // The shared KML parser accepts at most 1000 vertices per line. Keep adjoining parts connected.
     const parts = [];

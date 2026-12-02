@@ -37,7 +37,7 @@ function register(app,c){
   const help=book.addWorksheet('案例与填写说明');help.addRow(['案例名称','教学案例编号','案例版本']);data.forEach(r=>help.addRow([r.name,r.id,r.version]));help.addRow([]);help.addRow(['填写规则','在建课清单填写1～100行；不填示例行，不接受公式、合并单元格或其他文件格式。']);help.addRow(['课前任务确认','填写“学生确认后教师开放”或“直接进入任务”。']);help.addRow(['案例版本','按本表填写当前版本；预览和提交均检查版本，期间修改案例需重新上传预览。']);help.addRow(['导入结果','仅新建待开课课程，冻结当次案例；不覆盖旧课程，不自动分组或开课。']);help.columns=[{width:40},{width:100},{width:16}];await sendWorkbook(res,book,'course-import-template');
  }));
  const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:2*1024*1024,files:1,fields:0}}).single('file');
- app.post(base+'/import/preview',(req,_res,next)=>{try{teacher(req.localUser);next();}catch(e){next(e);}},upload,route(async(req,res)=>{
+ app.post(base+'/import/preview',(req,_res,next)=>{try{teacher(req.localUser);check(req.localUser.role==='admin','教师端课程创建功能已关闭',403);next();}catch(e){next(e);}},upload,route(async(req,res)=>{
   check(req.file&&/\.xlsx$/i.test(req.file.originalname),'请选择不超过2MB的批量建课.xlsx文件');let zip;try{zip=await JSZip.loadAsync(req.file.buffer);}catch{check(false,'不是有效的Excel工作簿');}
   const files=Object.values(zip.files).filter(f=>!f.dir);check(zip.file('xl/workbook.xml')&&files.length<=150&&files.reduce((n,f)=>n+(f._data?.uncompressedSize??Infinity),0)<=12*1024*1024&&!zip.file('xl/vbaProject.bin'),'工作簿结构或展开大小不受支持');
   const book=new ExcelJS.Workbook();try{await book.xlsx.load(req.file.buffer);}catch{check(false,'无法读取Excel工作簿');}const sheet=book.getWorksheet('建课清单');check(sheet&&sheet.rowCount>=2&&sheet.rowCount<=101,'建课清单须填写1～100行数据');check(!sheet.model.merges?.length,'建课清单不能包含合并单元格');
@@ -58,7 +58,7 @@ function register(app,c){
   res.json({previewId,canImport,rows:manifest,sourceSha256,expiresInMinutes:15});
  }));
  app.post(base+'/import/:id/commit',route(async(req,res)=>{
-  teacher(req.localUser);const result=await tx(async db=>{
+  teacher(req.localUser);check(req.localUser.role==='admin','教师端课程创建功能已关闭',403);const result=await tx(async db=>{
    const p=await one(db,'SELECT * FROM teaching_course_import WHERE id=? FOR UPDATE',[text(req.params.id,'预览编号',36)]);check(p,'导入预览不存在',404);check(p.owner_id===req.localUser.id,'不能提交其他教师的预览',403);
    if(p.result_json)return {...parse(p.result_json),repeated:true};check(new Date(p.expires_at).getTime()>Date.now(),'导入预览已过期，请重新上传',409);
    const manifest=parse(p.manifest_json),templates=new Map();for(const id of [...new Set(manifest.map(r=>r.templateId))].sort()){

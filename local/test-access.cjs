@@ -1,4 +1,5 @@
 const fs=require('fs'),assert=require('assert/strict'),mysql=require('mysql2/promise'),{createApp,initializeSchema}=require('./server.cjs'),{scope,endpoints}=require('./access.cjs');
+const {randomUUID}=require('node:crypto');
 const config=JSON.parse(fs.readFileSync('.local/config.json')),database=`fjcj_access_test_${Date.now()}_${process.pid}`,options={host:'127.0.0.1',port:config.dbPort,user:'root',password:config.dbPassword,timezone:'Z',charset:'utf8mb4'},password='Access-Test-only-2026!';let root,pool,server,base;
 async function req(url,token,body,status=200,method=body?'POST':'GET'){const r=await fetch(base+url,{method,headers:{authorization:`Bearer ${token}`,...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});const d=await r.json();assert.ok((Array.isArray(status)?status:[status]).includes(r.status),`${method} ${url} returned ${r.status}: ${JSON.stringify(d)}`);return {...d,_status:r.status};}
 async function main(){root=await mysql.createConnection(options);await root.query(`CREATE DATABASE ${database}`);pool=mysql.createPool({...options,database});await initializeSchema(pool,{...config,adminPassword:password});const app=createApp(pool,config);
@@ -17,14 +18,66 @@ async function main(){root=await mysql.createConnection(options);await root.quer
  await req(api+'/roles/'+r.id,admin,{...def,apis:[],version:1},200,'PUT');await req('/ops/cases',t.token,undefined,403);await req(api+'/roles/'+r.id,admin,{...def,version:1},409,'PUT');await req(api+'/roles/'+r.id,admin,{...def,version:2},200,'PUT');await req('/ops/cases',t.token);
  console.log('PASS 多角色并集仍受学生身份限制、本人学习进度可写、变更下一请求即时生效及旧版本防覆盖');
  await req(api+'/roles/'+r.id+'/archive',admin,{version:3,archived:true});assert.equal((await req('/me',t.token)).access.restricted,true);await req('/ops/cases',t.token,undefined,403);await req(api+'/users/'+users.other.id,admin,{version:0,roleIds:[r.id]},400,'PUT');await req(api+'/users/'+t.id,admin,{version:2,departmentId:d2.id,roleIds:[r.id]},200,'PUT');await req('/ops/cases',t.token,undefined,403);await req(api+'/roles/'+r.id+'/archive',admin,{version:4,archived:false});await req('/ops/cases',t.token);
- await req(api+'/users/'+t.id,admin,{version:3,departmentId:null,roleIds:[]},200,'PUT');await req('/courses',t.token);await req(api+'/departments/'+d2.id+'/archive',admin,{version:1,archived:true});await req(api+'/departments/'+d1.id+'/archive',admin,{version:1,archived:true});await req(api+'/departments/'+d2.id+'/archive',admin,{version:2,archived:false},400);await req(api+'/departments/'+d1.id+'/archive',admin,{version:2,archived:false});await req(api+'/departments/'+d2.id+'/archive',admin,{version:2,archived:false});
+ await req(api+'/users/'+t.id,admin,{version:3,departmentId:null,roleIds:[]},200,'PUT');await req('/courses',t.token,undefined,410);await req(api+'/departments/'+d2.id+'/archive',admin,{version:1,archived:true});await req(api+'/departments/'+d1.id+'/archive',admin,{version:1,archived:true});await req(api+'/departments/'+d2.id+'/archive',admin,{version:2,archived:false},400);await req(api+'/departments/'+d1.id+'/archive',admin,{version:2,archived:false});await req(api+'/departments/'+d2.id+'/archive',admin,{version:2,archived:false});
  await req(api+'/departments/'+d2.id,admin,{name:'环境教学部（已编辑）',description:'编辑后说明',version:3},200,'PUT');const adminMe=await req('/me',admin);await req(api+'/users/'+adminMe.id,admin,{version:0,roleIds:[w.id]},200,'PUT');assert.equal((await req('/me',admin)).access.restricted,false);await req(api,admin);await req('/ops/admin/audit',admin);
  console.log('PASS 角色归档保留分配且不放开权限、恢复后再生效、明确取消角色才回默认、管理员防锁死与部门恢复顺序');
- const routeCatalog=(await req(api,admin)).catalog.endpoints;
+ const catalog=(await req(api,admin)).catalog;
+ assert.ok(!catalog.pages.some(item=>['teaching','roles','process','tasks','workbook'].includes(item.key)));
+ assert.ok(!catalog.apis.some(item=>/^(courses|learning)\./.test(item.key)));
+ const routeCatalog=catalog.endpoints;
+ assert.ok(!routeCatalog.some(item=>/^\/(courses|learning)(\/|$)/.test(item.path)));
  assert.deepEqual(routeCatalog,endpoints(app));
  assert.equal(new Set(routeCatalog.map(item=>item.key)).size,routeCatalog.length);
  assert.ok(routeCatalog.length>100);
  assert.ok(!routeCatalog.some(item=>item.scope==='admin'||item.path==='/password'||item.path==='/login'));
+ await req(api+'/roles',admin,{...def,pages:['teaching'],menus:[],apis:[]},400);
+ await req(api+'/roles',admin,{...def,apis:['courses.read']},400);
+ await req(api+'/roles',admin,{...def,apis:['endpoint:GET /courses/:id']},400);
+ const legacyRole=await req(api+'/roles',admin,{...def,name:'历史课程混合权限'},201);
+ const legacyUser=await req('/users',admin,{username:'legacy-student',role:'student',displayName:'历史学生',password},201);
+ await req(api+'/users/'+legacyUser.id,admin,{version:0,roleIds:[legacyRole.id]},200,'PUT');
+ await pool.execute('UPDATE system_role SET pages_json=?, menus_json=?, apis_json=? WHERE id=?',[
+  JSON.stringify(['teaching','cases','workbook','info']),JSON.stringify(['teaching','cases','workbook']),
+  JSON.stringify(['courses.read','cases.read','learning.write','endpoint:GET /courses/:id']),legacyRole.id
+ ]);
+ const legacyToken=await login('legacy-student');
+ const legacyAccess=(await req('/me',legacyToken)).access;
+ assert.equal(legacyAccess.restricted,true);
+ assert.deepEqual(legacyAccess.pages,['cases','info']);
+ assert.deepEqual(legacyAccess.menus,['cases']);
+ assert.deepEqual(legacyAccess.apis,['cases.read']);
+ await req('/ops/cases',legacyToken);
+ await req('/courses/nonexistent',legacyToken,undefined,403);
+ const editableRole=(await req(api,admin)).roles.find(item=>item.id===legacyRole.id);
+ assert.deepEqual(editableRole.pages,['cases','info']);
+ assert.deepEqual(editableRole.menus,['cases']);
+ assert.deepEqual(editableRole.apis,['cases.read']);
+ await req(api+'/roles/'+legacyRole.id,admin,{...editableRole,description:'重新保存历史角色'},200,'PUT');
+ await req('/ops/cases',legacyToken);
+ console.log('PASS 隐藏已下线课程权限，保留历史角色的有效授权和编辑能力');
+ const templateId=randomUUID(),courseId=randomUUID(),groupId=randomUUID();
+ await pool.execute('INSERT INTO teaching_template(id,owner_id,name,definition) VALUES(?,?,?,?)',
+  [templateId,adminMe.id,'下线前教学案例','{}']);
+ await pool.execute('INSERT INTO teaching_course(id,owner_id,template_id,name,class_name,snapshot,status) VALUES(?,?,?,?,?,?,?)',
+  [courseId,adminMe.id,templateId,'下线前课程','测试班','{}','running']);
+ await pool.execute('INSERT INTO teaching_group(id,course_id,name) VALUES(?,?,?)',[groupId,courseId,'历史小组']);
+ await pool.execute('INSERT INTO teaching_member(course_id,group_id,user_id,roles_json) VALUES(?,?,?,?)',
+  [courseId,groupId,legacyUser.id,'[]']);
+ const accountStatus='/ops/admin/users/'+legacyUser.id+'/active';
+ await req(accountStatus,admin,{active:false});
+ await req('/me',legacyToken,undefined,401);
+ const [[retainedCourse]]=await pool.execute('SELECT status FROM teaching_course WHERE id=?',[courseId]);
+ assert.equal(retainedCourse.status,'running');
+ await req(accountStatus,admin,{active:true});
+ const reenabledToken=await login('legacy-student');
+ await req('/ops/cases',reenabledToken);
+ const activeEvent=await req('/ops/events',admin,{name:'有效事件任务验收',category:'软件测试',description:'账号停用检查',location:'教室',occurredAt:'2026-01-15T09:00:00Z'},201);
+ await req(`/ops/events/${activeEvent.id}/members`,admin,{version:1,members:[{userId:legacyUser.id,role:'operator'}]},200,'PUT');
+ await req(`/ops/events/${activeEvent.id}/tasks`,admin,{title:'待完成课堂任务',description:'核对当前事件任务',assigneeId:legacyUser.id},201);
+ const blocked=await req(accountStatus,admin,{active:false},409);
+ assert.match(blocked.message,/未完成任务/);
+ await req('/me',reenabledToken);
+ console.log('PASS 已下线课程记录仍可保留，学生账号可停用、撤销会话并重新启用');
  const exactDefinition={name:'只允许案例列表接口',pages:['cases'],menus:['cases'],apis:['endpoint:GET /ops/cases']};
  await req(api+'/roles',admin,{...exactDefinition,apis:['endpoint:GET /ops/admin/audit']},400);
  await req(api+'/roles',admin,{...exactDefinition,apis:['endpoint:GET /unknown']},400);

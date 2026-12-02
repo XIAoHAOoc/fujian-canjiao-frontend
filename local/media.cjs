@@ -6,6 +6,7 @@ const {pattern,actionImageFields}=require('./media-paths.cjs');
 
 const mediaId=value=>typeof value==='string'?value.match(pattern)?.[1].toLowerCase():undefined;
 const caseImages=def=>def.stages.flatMap(stage=>(stage.actions||[]).flatMap(action=>actionImageFields.flatMap(key=>action[key]||[])));
+const caseHasImage=(definition,id)=>caseImages(definition).some(value=>mediaId(value)===id);
 const questionImages=def=>def.stages.flatMap(stage=>(stage.questions||[]).map(question=>question.image));
 const permitted=(user,key)=>user.role==='admin'||!user.access?.restricted||user.access.apis.includes(key);
 
@@ -22,7 +23,7 @@ async function readable(db,id,user){
    JOIN operation_case_revision r ON r.case_id=c.id
    LEFT JOIN operation_case_progress p ON p.case_id=c.id AND p.user_id=? AND p.case_version=r.version
    WHERE r.definition_json LIKE ? AND (c.owner_id=? OR (c.published=1 AND c.archived=0 AND r.version=c.version) OR p.user_id IS NOT NULL)`,[user.id,needle,user.id]);
-  if(cases.some(row=>caseImages(JSON.parse(row.definition_json)).some(matches)))return media;
+  if(cases.some(row=>caseHasImage(JSON.parse(row.definition_json),id)))return media;
  }
  if(user.role==='teacher'&&permitted(user,'templates.read')){
   const [templates]=await db.execute('SELECT definition FROM teaching_template WHERE owner_id=? AND definition LIKE ?',[user.id,needle]);
@@ -54,8 +55,20 @@ async function validateReferences(db,def,user,check){
  for(const id of ids)check(await readable(db,id,user),'图片不存在或当前账号无权引用此图片',403);
 }
 
+function mediaDirectory(config){
+ return path.resolve(config.teachingMediaRoot||'.local/attachments/teaching-media');
+}
+
+function serveImage(res,config,media,check){
+ const file=path.join(mediaDirectory(config),media.id);
+ check(fs.existsSync(file),'图片文件缺失',404);
+ res.type(media.mime);
+ res.setHeader('Content-Security-Policy',"default-src 'none'; sandbox");
+ res.sendFile(file,{cacheControl:false});
+}
+
 function register(app,{pool,config,route,tx,check,teacher,audit}){
- const dir=path.resolve(config.teachingMediaRoot||'.local/attachments/teaching-media');
+ const dir=mediaDirectory(config);
  fs.mkdirSync(dir,{recursive:true});
  const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:5*1024*1024,files:1,fields:0}});
  const requireTeacher=(req,_res,next)=>{teacher(req.localUser);next();};
@@ -90,12 +103,8 @@ function register(app,{pool,config,route,tx,check,teacher,audit}){
   check(id,'图片编号无效');
   const media=await readable(pool,id,{...req.localUser,access:req.localAccess});
   check(media,'图片不存在或无权查看',403);
-  const file=path.join(dir,media.id);
-  check(fs.existsSync(file),'图片文件缺失',404);
-  res.type(media.mime);
-  res.setHeader('Content-Security-Policy',"default-src 'none'; sandbox");
-  res.sendFile(file,{cacheControl:false});
+  serveImage(res,config,media,check);
  }));
 }
 
-module.exports={pattern,validateReferences,register};
+module.exports={pattern,validateReferences,register,mediaId,caseHasImage,serveImage};

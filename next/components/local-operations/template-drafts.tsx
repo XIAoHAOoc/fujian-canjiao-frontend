@@ -10,7 +10,7 @@ export default function TemplateDrafts({api,user,onEdit,revision}:any){
  const create=async()=>{if(busy||!selected)return;setBusy(true);setError('');try{const r=await api('/templates/drafts/original',{method:'POST',body:{courseId:selected}});drafts.reload();setOpen(false);onEdit({...r,draft:true});}catch(e:any){setError(e.message);}finally{setBusy(false);}};
  const archive=async r=>{if(busy)return;setBusy(true);setError('');try{await api(`/templates/drafts/${r.id}/archive`,{method:'POST',body:{version:r.version,archived:!r.archived}});drafts.reload();}catch(e:any){setError(e.message);}finally{setBusy(false);}};
  return <Card title="原站任务包与待核定草稿" size="small" style={{margin:'16px 0'}} extra={<Button type="primary" disabled={!apiAllowed(user,'templates.write','POST','/templates/drafts/original')} onClick={()=>{setError('');setOpen(true);}}>从原站课程生成案例草稿</Button>}>
-  <Typography.Paragraph>按课程带入已采集职责组的题干、候选选项及确认/职责文字。先保存草稿，再逐项核定题型、分值、答案与评分标准；发布后出现在建课的“教学案例”中。</Typography.Paragraph>
+  <Typography.Paragraph>按课程带入已采集职责组的题干、候选选项及确认/职责文字。先保存草稿，再逐项核定题型、分值、答案与评分标准；发布后作为已有课程的固定案例资料。</Typography.Paragraph>
   <Space wrap style={{marginBottom:12}}><Button onClick={()=>setTrash(v=>!v)}>{trash?'返回有效草稿':'查看草稿回收站'}</Button><Button onClick={drafts.reload}>刷新草稿</Button></Space>
   {error&&<Alert type="error" showIcon message={error} style={{marginBottom:12}}/>}
   <Loaded state={drafts}>{list=><Table<any> size="small" rowKey="id" scroll={{x:800}} dataSource={list.filter(r=>r.archived===trash)} columns={[

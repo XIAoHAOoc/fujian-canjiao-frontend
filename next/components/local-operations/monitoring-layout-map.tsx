@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Space } from 'antd';
 import Script from 'next/script';
-import getConfig from 'next/config';
+import { classroomBasePath } from './classroom-config';
 import { useLoad } from './common';
 import {featureSymbol} from './map-feature-style';
 import s from '../../styles/manual-workspace.module.css';
@@ -23,7 +23,7 @@ export default function MonitoringLayoutMap({ api, focus, origin, sites, points,
   selection: string[]; picking: boolean; onPick: (point: Coords) => void; onToggle: (id: string) => void;
   mapLabel?: string; features?: LayoutFeature[]; customLegend?: React.ReactNode; featureColors?: Record<string,string>;
 }) {
-  const base = getConfig().publicRuntimeConfig.basePath || '';
+  const base = classroomBasePath;
   const settings = useLoad(api, '/ops/presentation');
   const host = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false), [failed, setFailed] = useState(false), [tilesFailed, setTilesFailed] = useState(false);

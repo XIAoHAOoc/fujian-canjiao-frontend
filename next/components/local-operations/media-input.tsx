@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {Alert,Button,Image,Input,Space,Upload} from 'antd';
-import getConfig from 'next/config';
+import { classroomBasePath } from './classroom-config';
 
 const {pattern,projectImagePath}=require('../../../local/media-paths.cjs');
 
@@ -26,7 +26,7 @@ export function TeachingImage({api,src,alt='',style,zoom=false,...props}:any){
  },[api,src,id]);
  const current=image?.src===src?image:null;
  const error=current?.error;
- const base=getConfig()?.publicRuntimeConfig?.basePath||'';
+ const base=classroomBasePath;
  const url=id?current?.url:projectImagePath(src)?`${base}${src}`:null;
  if(error)return <span role="status">图片不可用：{error}</span>;
  if(!url)return null;

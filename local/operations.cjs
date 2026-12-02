@@ -82,9 +82,18 @@ function registerOperations(app, ctx) {
   require('./cases.cjs').registerCases(app, full);
   require('./event-flows.cjs').register(app,full);
   app.get(`${base}/presentation`, route(async (_req, res) => {
-    const originalSource = fs.readFileSync(path.resolve(__dirname, '../next/components/common/map/index.tsx'), 'utf8');
-    const originalTemplate = originalSource.match(/https:\/\/t1\.tianditu[^']+/)?.[0];
-    res.json({ mapTileUrl: config.mapTileUrl || originalTemplate, mapAttribution: config.mapAttribution || '天地图影像服务', source: 'original-project' });
+    if (config.mapTileUrl) {
+      return res.json({ mapTileUrl: config.mapTileUrl, mapAttribution: config.mapAttribution || '已配置影像服务', source: 'configured' });
+    }
+    const originalPath = path.resolve(__dirname, '../next/components/common/map/index.tsx');
+    const originalTemplate = fs.existsSync(originalPath)
+      ? fs.readFileSync(originalPath, 'utf8').match(/https:\/\/t1\.tianditu[^']+/)?.[0]
+      : undefined;
+    res.json({
+      mapTileUrl: originalTemplate || null,
+      mapAttribution: config.mapAttribution || (originalTemplate ? '天地图影像服务' : '本地坐标示意图'),
+      source: originalTemplate ? 'original-project' : 'offline'
+    });
   }));
   app.get(`${base}/catalog`, route(async (_req, res) => res.json(catalog)));
   app.get(`${base}/people`, route(async (req, res) => { teacher(req.localUser); res.json(await rows(pool, 'SELECT id,username,display_name AS displayName,role FROM teaching_user WHERE active=1 ORDER BY display_name')); }));
@@ -95,6 +104,7 @@ function registerOperations(app, ctx) {
     const data = await rows(pool, `SELECT * FROM operation_record WHERE kind=? AND archived=? AND ${condition} AND (title LIKE ? OR data_json LIKE ?) ORDER BY updated_at DESC LIMIT 1000`, [def.key, archived, ...(u.role === 'teacher' ? [u.id] : []), `%${query}%`, `%${query}%`]);
     res.json(data.map(recordView));
   }));
+  app.get(`${base}/records/:id`, route(async (req,res) => res.json(recordView(await record(pool,req.params.id,req.localUser)))));
   app.post(`${base}/records/:kind`, route(async (req, res) => {
     teacher(req.localUser); const def = catalog.find(c => c.key === req.params.kind); check(def, '资料类型不存在');
     res.status(201).json({ id: await tx(db => insertRecord(db, def, body(req), req.localUser)) });
@@ -186,6 +196,32 @@ function registerOperations(app, ctx) {
       for (const m of input.members) await rows(db, 'INSERT INTO operation_member(event_id,user_id,role) VALUES(?,?,?)', [e.id, m.userId, m.role]);
       await rows(db, 'UPDATE operation_event SET version=version+1 WHERE id=?', [e.id]); await audit(db, req.localUser, 'event.members', e.id, { count: ids.size });
     }); res.json({ message: '成员已保存' });
+  }));
+  app.post(`${base}/events/:id/members/students`, route(async (req, res) => {
+    const user = req.localUser;
+    teacher(user);
+    const input = body(req);
+    check(Array.isArray(input.studentIds) && input.studentIds.length > 0 && input.studentIds.length <= 200, '请选择 1～200 个学生账号');
+    const ids = [...new Set(input.studentIds.map(id => text(id, '学生账号', 36).toLowerCase()))];
+    const result = await tx(async db => {
+      const e = await event(db, req.params.id, user, true, true);
+      manage(user, e);
+      optimistic(e, input);
+      const members = await rows(db, 'SELECT user_id FROM operation_member WHERE event_id=?', [e.id]);
+      const students = await rows(db, `SELECT id FROM teaching_user WHERE id IN (${ids.map(() => '?').join(',')}) AND role='student' AND active=1 FOR UPDATE`, ids);
+      check(students.length === ids.length, '名单中有无效或已停用的学生账号，请重新核对');
+      const existing = new Set(members.map(member => member.user_id));
+      const added = students.filter(student => !existing.has(student.id));
+      check(members.length + added.length <= 200, '事件成员最多200人');
+      if (added.length) {
+        await rows(db, `INSERT INTO operation_member(event_id,user_id,role) VALUES ${added.map(() => "(?,?,'operator')").join(',')}`,
+          added.flatMap(student => [e.id, student.id]));
+        await rows(db, 'UPDATE operation_event SET version=version+1 WHERE id=?', [e.id]);
+        await audit(db, user, 'event.members.students.add', e.id, { count: added.length });
+      }
+      return { added: added.length, existing: ids.length - added.length };
+    });
+    res.json(result);
   }));
   app.post(`${base}/events/:id/assessment`, route(async (req, res) => {
     const input = body(req); await tx(async db => {

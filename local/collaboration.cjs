@@ -281,7 +281,6 @@ function register(app, c) {
     await tx(async db => {
       const u = await one(db, 'SELECT * FROM teaching_user WHERE id=? FOR UPDATE', [req.params.id]); check(u, '账号不存在', 404);
       if (!input.active) {
-        check(!(await one(db, "SELECT m.user_id FROM teaching_member m JOIN teaching_course c ON c.id=m.course_id WHERE m.user_id=? AND c.status='running' LIMIT 1", [u.id])), '该学生仍有进行中的课程', 409);
         const activeFlows=await rows(db,"SELECT snapshot_json,step_index FROM operation_flow_run WHERE status='running'");check(!activeFlows.some(r=>JSON.parse(r.snapshot_json).steps.slice(r.step_index).some(s=>s.participants.some(p=>p.userId===u.id))),'该成员仍在运行中的事件流程中承担职责',409);
         check(!(await one(db, "SELECT id FROM operation_task WHERE assignee_id=? AND status NOT IN ('done','cancelled') LIMIT 1", [u.id])), '该成员仍有未完成任务', 409);
       }

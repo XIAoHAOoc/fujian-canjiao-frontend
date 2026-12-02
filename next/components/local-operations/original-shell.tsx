@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Dropdown } from 'antd';
 import { CaretLeftOutlined, CaretRightOutlined, DownOutlined } from '@ant-design/icons';
-import getConfig from 'next/config';
+import { classroomBasePath } from './classroom-config';
 import {useRouter} from 'next/router';
 import OriginalMapBackdrop from './original-map-backdrop';
 import ChatNotifications from './chat-notifications';
@@ -27,7 +27,7 @@ export default function OriginalShell({ api, user, active, subsystemId, pageKey,
  const router=useRouter();
  const [collapsed,setCollapsed]=useState(false);
  const bodyRef=useRef<HTMLDivElement>(null);
- const group=resolveSubsystem(active,subsystemId), current=group?.items.find(item=>item[0]===active),base=getConfig().publicRuntimeConfig.basePath||'';
+ const group=resolveSubsystem(active,subsystemId), current=group?.items.find(item=>item[0]===active),base=classroomBasePath;
  const modelMap=active==='models'&&(!router.query.modelTab||router.query.modelTab==='scenario');
  const light=lightModules.includes(active),spatial=active==='map'||modelMap,mapped=!light&&!spatial&&active!=='cases';
  const groupItems=group?visibleItems(group,user.role,user.access):[];

@@ -1,0 +1,103 @@
+[
+  {
+    "version": "diffusion-classroom-ach-5",
+    "scenarioId": "ach-hcn",
+    "title": "烟羽估算与监测布点",
+    "reading": "《化工安全概论》第三版第7.3.1节（印刷147–148页）",
+    "readingGuide": "读图前记下模型采用的风向、源项和阈值，再核对监测记录的采样点与时刻。在实验结论中说明：这张图能帮助你选择哪个拟监测地点，还需要哪条监测证据支持你的判断？",
+    "purpose": "比较课堂假设下的初、中、后期扩散，辨析计算图层与监测记录所能支持的判断。",
+    "source": "虚构教学数据，用于练习比较采样位置、时间与浓度单位。",
+    "stages": {
+      "initial": {
+        "offsetMinutes": 8,
+        "measurements": [{"landmarkIndex": 8, "value": 0.09}, {"landmarkIndex": 9, "value": 0.22}],
+        "task": "用同一时刻的两个点做对照。选一个拟监测地标，结合默认下风向和采样位置解释你的选择。",
+        "teacherReference": "课堂默认西风来向 270°，扩散去向 90°。可对照东侧假设监测点 B 与西侧 A。布点理由需结合位置、采样时刻和本次图层，教师核对学生实际模型设置。"
+      },
+      "middle": {
+        "offsetMinutes": 20,
+        "measurements": [{"landmarkIndex": 8, "value": 0.10}, {"landmarkIndex": 9, "value": 0.31}],
+        "task": "只改一项开放参数并比较两张图。再到历史数据里找同一点位的初期与中期样例，说明为什么记录变化不能用来证明你修改的参数。",
+        "teacherReference": "课堂示例把来向由 270° 改为 180°，扩散去向应由 90° 变为 0°。监测点 B 的虚构值由 0.22 增至 0.31 mg/m³。两条记录的变化只反映样例设定，学生改参属于独立计算。"
+      },
+      "late": {
+        "offsetMinutes": 45,
+        "measurements": [{"landmarkIndex": 8, "value": 0.07}, {"landmarkIndex": 9, "value": 0.12}],
+        "task": "在同一浓度阈值下比较各阶段图层。结合历史数据说明后期值下降还需要哪些证据，才能支持进一步研判。",
+        "teacherReference": "课堂默认阈值相同，释放率初、中、后依次为 150、100、60 g/s。监测点 B 后期虚构值为 0.12 mg/m³。仍需查看连续采样、不同断点和实际天气，结合源项状态解释变化。"
+      }
+    }
+  },
+  {
+    "version": "diffusion-classroom-heavy-gas-6",
+    "scenarioId": "trichloroethylene",
+    "title": "重气案例的模型适用性判读",
+    "reading": "《化工安全概论》第三版第7.3.1节（印刷147–148页）与本系统案例源项资料",
+    "readingGuide": "先用课堂高斯烟羽辨认下风向，再核对案例源项。结合释放形态、气象或地形提出一个需要补查的问题，解释这项信息怎样影响模型的选用。",
+    "purpose": "使用课堂高斯烟羽理解风向和读图，结合案例源项说明重气现象为何需要专门的模型。",
+    "source": "虚构教学数据，用于练习核对浓度单位、时间和采样点。",
+    "limitation": "本实验的高斯模型用于基础读图。解释三氯乙烯的重气效应时，需要核对源项和气象资料，并采用适用的重气模型。",
+    "stages": {
+      "initial": {
+        "offsetMinutes": 8,
+        "measurements": [{"landmarkIndex": 8, "value": 0.11}, {"landmarkIndex": 9, "value": 0.35}],
+        "objective": "区分高斯图层的判读结果与解释重气现象所需的证据。",
+        "task": "比较同一时刻两个假设监测点的记录，说明还需要哪些源项、气象或地形资料来解释差异。",
+        "rubric": "图层与地标依据 30 分，同刻两点对照 30 分，模型假设及待核证据 40 分。",
+        "teacherReference": "课堂同刻两点分别为 0.11 和 0.35 mg/m³。位置和下风向可用于读图。解释重气效应还要考虑蒸气密度、释放和温度条件、地面起伏。"
+      },
+      "middle": {
+        "offsetMinutes": 25,
+        "measurements": [{"landmarkIndex": 8, "value": 0.12}, {"landmarkIndex": 9, "value": 0.42}],
+        "objective": "用同一阈值比较两次计算，用配对记录说明比较条件与局限。",
+        "task": "比较改动参数前后的高斯图层，再从历史数据找同一点位的初期与中期样例。说明实训中的比较条件及模型局限。",
+        "rubric": "单变量和阈值口径 25 分，地图及配对监测证据 35 分，解释模型局限 40 分。",
+        "teacherReference": "课堂默认对照可用监测点 B 的 0.35 和 0.42 mg/m³。记录应同点位、同单位，地图比较宜只变一项参数。学生可以说明低洼积聚等高斯假设难以解释的现象。"
+      },
+      "late": {
+        "offsetMinutes": 45,
+        "measurements": [{"landmarkIndex": 8, "value": 0.08}, {"landmarkIndex": 9, "value": 0.18}],
+        "objective": "结合图层与分阶段记录，写出有依据的模型适用性判断。",
+        "task": "比较同一点位的分阶段记录，写出一项需要补充的证据，并说明高斯结果可用于回答什么课堂问题。",
+        "rubric": "地标与监测依据 35 分，模型适用性判断 40 分，待核证据及理由 25 分。",
+        "teacherReference": "课堂监测点 B 后期值为 0.18 mg/m³，低于中期 0.42 mg/m³。可要求补查近地风、地形或相关时刻的多点证据。高斯图层可用于读下风向和理解阈值口径。"
+      }
+    }
+  },
+  {
+    "version": "diffusion-classroom-river-1",
+    "scenarioId": "qingwan-river",
+    "title": "青湾河示踪物入河与下游监测",
+    "reading": "USGS Water-Supply Paper 2330，第 51 页式 (3)，保守溶质取 K=0",
+    "readingUrl": "https://pubs.usgs.gov/wsp/2330/report.pdf",
+    "readingGuide": "先沿图示河道读下游里程，再看断面平均浓度如何随距离变化。记录横断面完全混合、恒定流速与断面的假设。对照课堂虚构采样资料，说明现场还要测量哪些数据。",
+    "purpose": "用一维对流弥散模型比较同一次瞬时入河后 8、20、35 分钟的传播，在沿河地图上判读阈值河段。",
+    "source": "课堂虚构监测数据。青湾河、断面位置和参数均为教学设定。",
+    "stages": {
+      "initial": {
+        "offsetMinutes": 8,
+        "measurements": [{"landmarkIndex": 0, "value": 7.1}, {"landmarkIndex": 2, "value": 0.01}],
+        "objective": "区分沿河里程与两点直线距离，识读示踪物入河后的断面浓度。",
+        "task": "使用 8 分钟默认参数。沿青色河道查看橙色河段，判读近段断面 A 和下游断面 C。核对两断面的课堂样例浓度。",
+        "rubric": "参数和单位 20 分，河段与断面判读 40 分，监测证据和模型适用条件 40 分。",
+        "teacherReference": "课堂默认峰位为下游 360 m，A 断面落入阈值河段，C 断面此时未达到课堂阈值。课堂虚构记录分别为 7.1 和 0.01 mg/L。沿河距离用于计算，岸上参照不适用。"
+      },
+      "middle": {
+        "offsetMinutes": 20,
+        "measurements": [{"landmarkIndex": 0, "value": 1.2}, {"landmarkIndex": 2, "value": 1.1}],
+        "objective": "解释流速或弥散系数变化怎样影响峰值位置或河段长度。",
+        "task": "使用 20 分钟默认参数，记录峰值位置。只改流速或弥散系数中的一项，再运行并比较两次。选一个断面对照较早监测记录。",
+        "rubric": "控制单一变量及单位 20 分，正确比较峰位或宽度 40 分，使用相同断面和时间记录解释局限 40 分。",
+        "teacherReference": "课堂默认峰位为 900 m。只将流速改成 0.9 m/s，峰位移至 1080 m。只改弥散系数时，峰位维持 900 m，峰高和分布宽度改变。A 断面虚构值由 7.1 降至 1.2 mg/L。"
+      },
+      "late": {
+        "offsetMinutes": 35,
+        "measurements": [{"landmarkIndex": 0, "value": 0.08}, {"landmarkIndex": 2, "value": 3.3}],
+        "objective": "用同一课堂阈值和后期监测值说明下游仍需核查的断面。",
+        "task": "使用 35 分钟默认参数及同一阈值。比较 A、C 两个断面，结合历史样例说明可以增设哪个下游采样断面，以及还需要哪些实测证据。",
+        "rubric": "三阶段比较口径 20 分，下游断面、监测证据和布点依据 50 分，模型或资料局限 30 分。",
+        "teacherReference": "课堂默认峰位为 1575 m。后期 C 断面落入阈值河段，虚构监测值由中期 1.1 升至 3.3 mg/L。可提出在 C 下游继续布点并核查流量、混合程度和连续采样结果。"
+      }
+    }
+  }
+]

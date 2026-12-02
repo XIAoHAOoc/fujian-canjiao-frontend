@@ -1,8 +1,8 @@
 export const roleContent:Record<string,{teacher:string;student:string}> = {
  simulation:{teacher:'准备案例和知识资料，按事故发展过程组织讲解。',student:'从教师指定案例开始，查看事故过程与处置依据。'},
- practical:{teacher:'创建课程、分配小组与职责，跟踪任务并评阅成果。',student:'进入本人课程，确认职责，完成任务并查看教师反馈。'},
- spatial:{teacher:'准备课堂事件地图，演示空间工具并核对学生成果。',student:'定位事故，操作图层、测量与标注，整理空间分析结果。'},
- consultation:{teacher:'选定教学数据，组织趋势分析与监测会商。',student:'查看授权数据，完成分析，并进入教师指定的会商。'},
- support:{teacher:'准备监测计划与资源，核对质控记录和教学报告。',student:'完成获准的资源查询、数据任务与报告整理。'},
- system:{teacher:'配置教学案例与事件流程；管理员另可管理账号和权限。',student:''}
+ practical:{teacher:'查找检测、采样及案例资料，选作各实验阶段的阅读材料。',student:'查阅教师指定的教学资料，核对监测方法和采样依据。'},
+ spatial:{teacher:'选择课堂事件，开放各阶段的学生扩散实验，跟进提交与评阅。',student:'进入教师开放的阶段，运行模型、判读地图并提交实验。'},
+ consultation:{teacher:'准备质控后的监测记录，引导学生对照采样时间、点位和趋势。',student:'查看获授权的实时、历史或走船数据，比较监测结果。'},
+ support:{teacher:'准备应急资源和监测布点，审核监测数据。',student:'查阅事件的监测布点、采样记录和应急资源，补充判读依据。'},
+ system:{teacher:'管理事件流程和成员，准备教学案例。管理员可管理账号与权限。',student:''}
 };

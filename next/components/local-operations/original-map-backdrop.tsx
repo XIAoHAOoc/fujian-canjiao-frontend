@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import Script from 'next/script';
-import getConfig from 'next/config';
+import { classroomBasePath } from './classroom-config';
 import { useLoad } from './common';
 export default function OriginalMapBackdrop({ api }: any) {
   const host = useRef<HTMLDivElement>(null), [ready, setReady] = useState(false), [unavailable, setUnavailable] = useState(false);
-  const settings = useLoad(api, '/ops/presentation'), base = getConfig().publicRuntimeConfig.basePath || '';
+  const settings = useLoad(api, '/ops/presentation'), base = classroomBasePath;
   useEffect(() => { if ((window as any).maptalks) setReady(true); }, []);
   useEffect(() => {
     if (!ready || !settings.data || !host.current) return;
+    if (!settings.data.mapTileUrl) { setUnavailable(true); return; }
     const m = (window as any).maptalks;
     const layer = new m.TileLayer('original-imagery', { urlTemplate: settings.data.mapTileUrl, attribution: false });
     const map = new m.Map(host.current, { center: [119.30845466, 26.02760201], zoom: 16, minZoom: 8, maxZoom: 18, baseLayer: layer, attribution: false });

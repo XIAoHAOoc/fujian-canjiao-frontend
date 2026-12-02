@@ -97,7 +97,7 @@ function scoreQuestion(q, answer) {
 }
 async function initializeSchema(pool, config) {
   configurePool(pool);
-  for (const filename of ['schema.sql', 'operations.sql', 'lessons.sql', 'manual.sql','map-editing.sql','case-authoring.sql','organization.sql','access.sql','event-flows.sql','instructions.sql','course-feedback.sql','media.sql','equipment-video.sql','template-drafts.sql','course-confirmation.sql','course-management.sql']) {
+  for (const filename of ['schema.sql', 'operations.sql', 'lessons.sql', 'manual.sql','map-editing.sql','case-authoring.sql','organization.sql','access.sql','event-flows.sql','instructions.sql','course-feedback.sql','media.sql','equipment-video.sql','template-drafts.sql','course-confirmation.sql','course-management.sql','teaching-diffusion.sql']) {
     const sql = fs.readFileSync(path.join(__dirname, filename), 'utf8');
     for (const statement of sql.split(';').map(s => s.trim()).filter(Boolean)) await pool.query(statement);
   }
@@ -217,7 +217,6 @@ function createApp(pool, config) {
     await tx(async db => { await rows(db, 'UPDATE teaching_user SET password_hash=? WHERE id=?', [hash, user.id]); await rows(db, 'DELETE FROM teaching_session WHERE user_id=?', [user.id]); await audit(db, user, 'password.change', user.id); });
     res.json({ message: '密码已修改，请重新登录' });
   }));
-  require('./template-drafts.cjs').register(app,{pool,route,tx,rows,one,check,text,parse,teacher,owner,audit,validateDefinition});
   app.get('/local-api/templates', route(async (req, res) => {
     teacher(req.localUser);
     const list = await rows(pool, `SELECT * FROM teaching_template${req.localUser.role === 'admin' ? '' : ' WHERE owner_id=?'} ORDER BY created_at DESC`, req.localUser.role === 'admin' ? [] : [req.localUser.id]);
@@ -239,9 +238,12 @@ function createApp(pool, config) {
       await audit(db, req.localUser, 'template.update', t.id, { version: t.version + 1 });
     }); res.json({ message: '案例已更新，已有课程保留原版本' });
   }));
+  // Course workflows are retired. Keep the database tables for historical
+  // records, but prevent new reads or writes through the application API.
+  app.use('/local-api/courses', route(async () => { check(false, '课程功能已下线', 410); }));
   require('./course-management.cjs').register(app,{pool,route,tx,rows,one,check,text,parse,teacher,owner,audit});
   app.post('/local-api/courses', route(async (req, res) => {
-    teacher(req.localUser); const name = text(req.body.name, '课程名称'), className = text(req.body.className, '班级', 100), id = randomUUID();
+    teacher(req.localUser); check(req.localUser.role === 'admin', '教师端课程创建功能已关闭', 403); const name = text(req.body.name, '课程名称'), className = text(req.body.className, '班级', 100), id = randomUUID();
     const confirmationMode=req.body.confirmationMode??'none';check(['none','required'].includes(confirmationMode),'请选择课前任务确认方式');
     await tx(async db => {
       const t = await one(db, 'SELECT * FROM teaching_template WHERE id=?', [text(req.body.templateId, '案例', 36)]);
@@ -432,6 +434,7 @@ function createApp(pool, config) {
   require('./organization.cjs').register(app,{route,tx,rows,one,check,text,parse,course,owner,requiredRoles,tasks,audit});
   require('./lessons.cjs').registerLessons(app, { pool, config, route, tx, rows, one, check, text, parse, audit, teacher, admin });
   require('./operations.cjs').registerOperations(app, { pool, config, route, tx, rows, one, check, text, parse, audit, teacher, admin });
+  require('./teaching-diffusion.cjs').registerTeachingDiffusion(app, { pool, config, route, tx, rows, one, check, text, parse, audit });
   app.use('/local-api', (_req, res) => res.status(404).json({ message: '此业务接口尚未实现' }));
   app.use((err, _req, res, _next) => {
     if (res.headersSent) return _next(err);
@@ -444,8 +447,16 @@ function createApp(pool, config) {
 async function main() {
   const config = JSON.parse(fs.readFileSync(path.resolve('.local/config.json'), 'utf8'));
   const pool = mysql.createPool({ host: '127.0.0.1', port: config.dbPort, user: 'root', password: config.dbPassword, database: config.database, timezone: 'Z', connectionLimit: 10, charset: 'utf8mb4' });
-  await initializeSchema(pool, config);
-  const app = createApp(pool, { ...config, origins: ['http://127.0.0.1:8080', 'http://localhost:8080'] });
+  let app;
+  try {
+    await initializeSchema(pool, config);
+    const origins = ['http://127.0.0.1:8080','http://localhost:8080'];
+    if (process.env.FJCJ_CLASSROOM_ORIGIN) origins.push(process.env.FJCJ_CLASSROOM_ORIGIN);
+    app = createApp(pool, { ...config, origins });
+  } catch (error) {
+    await pool.end().catch(() => {});
+    throw error;
+  }
   const server = app.listen(8083, '127.0.0.1', () => console.log('Teaching API ready: http://127.0.0.1:8083/local-api/health'));
   const stop = () => server.close(() => pool.end().finally(() => process.exit(0)));
   process.on('SIGINT', stop); process.on('SIGTERM', stop);

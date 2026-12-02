@@ -1,9 +1,13 @@
 const fs = require('fs');
 const path = require('path');
 const net = require('net');
+const os = require('os');
 const { spawn, spawnSync } = require('child_process');
 const { randomBytes, randomUUID, createHash, timingSafeEqual } = require('crypto');
+const { pipeline } = require('node:stream/promises');
+const JSZip = require('jszip');
 const mysql = require('mysql2/promise');
+const {lockProject} = require('./runtime-lock.cjs');
 const root = path.resolve(__dirname, '..');
 process.chdir(root);
 const local = path.join(root, '.local');
@@ -11,6 +15,9 @@ const version = '10.11.19';
 const archiveName = `mariadb-${version}-winx64.zip`;
 const expectedHash = '398ea30e5036010bbebe01d2b1804280424dcc2626e36d8e95155c04d25a0490';
 const databaseHome = path.join(local, 'runtime', `mariadb-${version}-winx64`);
+const nextBin = path.join(root, 'node_modules', 'next', 'dist', 'bin', 'next');
+const nextBuildOptions = Number(require('next/package.json').version.split('.')[0]) >= 16 ? ['--webpack'] : [];
+const classroomBuild = '.next-classroom';
 const children = [];
 let stopping = false;
 let activeConfig, controlServer;
@@ -49,13 +56,54 @@ function launch(name, executable, args, env = process.env) {
   child.on('exit', code => { if (!stopping) { console.error(`${name} stopped (${code}). See .local/logs/${name}.log`); stop(1); } });
   return child;
 }
-function openPort(port) {
+function openPort(port, host = '127.0.0.1') {
   return new Promise(resolve => {
-    const socket = net.connect(port, '127.0.0.1');
+    const socket = net.connect(port, host);
     socket.once('connect', () => { socket.destroy(); resolve(true); });
     socket.once('error', () => resolve(false));
     socket.setTimeout(1000, () => { socket.destroy(); resolve(false); });
   });
+}
+function privateInterface(address) {
+  if (!net.isIPv4(address)) return false;
+  const [first, second] = address.split('.').map(Number);
+  const privateAddress = first===10 || first===172 && second>=16 && second<=31 || first===192 && second===168;
+  return privateAddress && Object.values(os.networkInterfaces()).flat().some(entry=>!entry.internal && entry.address===address);
+}
+function webEnvironment(classroom) {
+  return {
+    ...process.env, NODE_ENV:classroom?'production':'development', LOCAL_MODE:'true', LOCAL_API_URL:'http://127.0.0.1:8083',
+    basePath:'/app', assetPrefix:'/app', distDir:classroom?classroomBuild:'.next', NEXT_TELEMETRY_DISABLED:'1'
+  };
+}
+async function installDatabase(archive) {
+  const bytes = await fs.promises.readFile(archive);
+  if (createHash('sha256').update(bytes).digest('hex') !== expectedHash) {
+    throw new Error('MariaDB checksum mismatch. Remove the archive and try again.');
+  }
+  const runtime = path.dirname(databaseHome);
+  await fs.promises.mkdir(runtime, {recursive:true});
+  const stage = await fs.promises.mkdtemp(path.join(runtime, '.mariadb-install-'));
+  try {
+    const zip = await JSZip.loadAsync(bytes);
+    for (const entry of Object.values(zip.files)) {
+      const destination = path.resolve(stage, entry.name);
+      if (!destination.startsWith(stage + path.sep) && destination !== stage) throw new Error('Invalid MariaDB archive path');
+      if (entry.dir) await fs.promises.mkdir(destination, {recursive:true});
+      else {
+        await fs.promises.mkdir(path.dirname(destination), {recursive:true});
+        await pipeline(entry.nodeStream(), fs.createWriteStream(destination, {flags:'wx'}));
+      }
+    }
+    const extracted = path.join(stage, path.basename(databaseHome));
+    await fs.promises.access(path.join(extracted, 'bin', 'mariadbd.exe'));
+    if (fs.existsSync(databaseHome)) {
+      await fs.promises.rename(databaseHome, `${databaseHome}.incomplete-${randomUUID()}`);
+    }
+    await fs.promises.rename(extracted, databaseHome);
+  } finally {
+    await fs.promises.rm(stage, {recursive:true, force:true});
+  }
 }
 async function waitFor(fn, label, timeout = 60000) {
   const until = Date.now() + timeout;
@@ -69,7 +117,26 @@ async function waitFor(fn, label, timeout = 60000) {
 async function main() {
   console.log('Checking local services and configuration...');
   if (process.platform !== 'win32') throw new Error('This launcher prepares a portable Windows MariaDB instance.');
-  if (Number(process.versions.node.split('.')[0]) < 18) throw new Error('This launcher requires Node.js 18 or newer.');
+  const classroomRelease = require('../package.json').name==='fjcj-classroom';
+  const minimumNode = classroomRelease ? 22 : 18;
+  if (Number(process.versions.node.split('.')[0]) < minimumNode) throw new Error(`This launcher requires Node.js ${minimumNode} or newer.`);
+  const args = process.argv.slice(2);
+  if (args.length===1 && args[0]==='--build-classroom') {
+    runSync(process.execPath,[nextBin,'build','next',...nextBuildOptions],{env:webEnvironment(true),stdio:'inherit'});
+    return;
+  }
+  const lan = args[0]==='--lan' && args.length===2 && privateInterface(args[1]);
+  const production = args.length===1 && args[0]==='--production';
+  if (args.length && !lan && !production) {
+    throw new Error('Usage: start-local.cmd [--build-classroom | --production | --lan LOCAL_PRIVATE_IPV4]. Choose a private IPv4 assigned to this computer.');
+  }
+  const classroom = lan || production || classroomRelease;
+  const webHost = lan ? args[1] : '127.0.0.1';
+  const webOrigin = `http://${webHost}:8080`;
+  const webUrl = `${webOrigin}/app/local-teaching`;
+  if (classroom && !fs.existsSync(path.join(root,'next',classroomBuild,'BUILD_ID'))) {
+    throw new Error('Run start-local.cmd --build-classroom before starting the production web server.');
+  }
   fs.mkdirSync(path.join(local, 'logs'), { recursive: true });
   fs.mkdirSync(path.join(local, 'downloads'), { recursive: true });
   const configFile = path.join(local, 'config.json');
@@ -87,26 +154,31 @@ async function main() {
   }
   activeConfig = config;
   if (!/^[a-zA-Z0-9_]+$/.test(config.database)) throw new Error('Invalid local database name');
-  if (await openPort(8080) || await openPort(8083)) {
+  if (await openPort(8080,webHost) || await openPort(8083)) {
     try {
       const health = await (await fetch('http://127.0.0.1:8083/local-api/health', { signal: AbortSignal.timeout(2000) })).json();
-      if (health.service === 'fjcj-teaching' && health.instance === config.instanceId && await openPort(8080)) {
-        console.log('This local project is already running: http://127.0.0.1:8080/app/local-teaching');
+      if (health.service === 'fjcj-teaching' && health.instance === config.instanceId && await openPort(8080,webHost)) {
+        console.log(`This local project is already running: ${webUrl}`);
         return;
       }
     } catch {}
-    throw new Error('Port 8080 or 8083 is in use. Close the existing local project window first.');
+    throw new Error('Port 8080 or 8083 is in use. If this project is running in another mode, run stop-local.cmd first.');
   }
+  await lockProject(root);
   if (!fs.existsSync(path.join(databaseHome, 'bin', 'mariadbd.exe'))) {
     const archive = path.join(local, 'downloads', archiveName);
     if (!fs.existsSync(archive)) {
       console.log('Downloading portable MariaDB from the official archive...');
-      runSync('powershell.exe', ['-NoProfile', '-Command', `$ProgressPreference='SilentlyContinue'; Invoke-WebRequest -Uri 'https://archive.mariadb.org/mariadb-${version}/winx64-packages/${archiveName}' -OutFile '.local/downloads/${archiveName}' -TimeoutSec 180`], { timeout: 200000 });
+      const partial = archive + '.partial';
+      try {
+        runSync('powershell.exe', ['-NoProfile', '-Command', `$ProgressPreference='SilentlyContinue'; Invoke-WebRequest -UseBasicParsing -Uri 'https://archive.mariadb.org/mariadb-${version}/winx64-packages/${archiveName}' -OutFile '.local/downloads/${archiveName}.partial' -TimeoutSec 180`], { timeout: 200000 });
+        await fs.promises.rename(partial, archive);
+      } finally {
+        await fs.promises.rm(partial, {force:true});
+      }
     }
-    const actual = createHash('sha256').update(fs.readFileSync(archive)).digest('hex');
-    if (actual !== expectedHash) throw new Error('MariaDB checksum mismatch. Remove the archive and try again.');
     console.log('Extracting verified MariaDB package...');
-    runSync('powershell.exe', ['-NoProfile', '-Command', `Expand-Archive -LiteralPath '.local/downloads/${archiveName}' -DestinationPath '.local/runtime' -Force`], { timeout: 120000 });
+    await installDatabase(archive);
   }
   const data = path.join(local, 'database');
   const initialized = path.join(data, 'mysql');
@@ -117,20 +189,23 @@ async function main() {
   const connectionOptions = { host: '127.0.0.1', port: config.dbPort, user: 'root', password: config.dbPassword, timezone: 'Z' };
   console.log('Starting or connecting to the local database...');
   if (!(await openPort(config.dbPort))) {
-    launch('database', path.join(databaseHome, 'bin', 'mariadbd.exe'), [`--defaults-file=${path.join(data, 'my.ini')}`, '--bind-address=127.0.0.1', `--port=${config.dbPort}`, '--skip-name-resolve', '--console']);
+    launch('database',path.join(databaseHome,'bin','mariadbd.exe'),[
+      `--defaults-file=${path.join(data,'my.ini')}`,`--datadir=${data}`,`--plugin-dir=${path.join(databaseHome,'lib','plugin')}`,
+      '--bind-address=127.0.0.1',`--port=${config.dbPort}`,'--skip-name-resolve','--console'
+    ]);
   }
   await waitFor(async () => { const db = await mysql.createConnection(connectionOptions); await db.end(); return true; }, 'MariaDB');
   const db = await mysql.createConnection(connectionOptions);
   await db.query(`CREATE DATABASE IF NOT EXISTS \`${config.database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
   await db.end();
   console.log('Starting the teaching API...');
-  launch('api', process.execPath, [path.join(root, 'local', 'server.cjs')]);
-  await waitFor(async () => (await fetch('http://127.0.0.1:8083/local-api/health')).ok, 'Teaching API');
-  console.log('Starting the web server. The first page load may take a minute to compile.');
-  launch('web', process.execPath, [path.join(root, 'node_modules', 'next', 'dist', 'bin', 'next'), 'dev', 'next', '-p', '8080', '-H', '127.0.0.1'], {
-    ...process.env, NODE_ENV: 'development', LOCAL_MODE: 'true', LOCAL_API_URL: 'http://127.0.0.1:8083', basePath: '/app', assetPrefix: '/app', NEXT_TELEMETRY_DISABLED: '1'
+  launch('api', process.execPath, [path.join(root, 'local', 'server.cjs')],{
+    ...process.env, FJCJ_CLASSROOM_ORIGIN:lan?webOrigin:''
   });
-  await waitFor(() => openPort(8080), 'Frontend');
+  await waitFor(async () => (await fetch('http://127.0.0.1:8083/local-api/health')).ok, 'Teaching API');
+  console.log(classroom ? 'Starting the classroom web server...' : 'Starting the web server. The first page load may take a minute to compile.');
+  launch('web',process.execPath,[nextBin,classroom?'start':'dev','next','-p','8080','-H',webHost,...(classroom?[]:nextBuildOptions)],webEnvironment(classroom));
+  await waitFor(() => openPort(8080,webHost), 'Frontend');
   controlServer = net.createServer(socket => {
     let input = '';
     socket.setTimeout(2000, () => socket.destroy());
@@ -150,7 +225,8 @@ async function main() {
   });
   controlServer.on('error', err => { console.error(err.message); stop(1); });
   controlServer.listen(`\\\\.\\pipe\\fjcj-local-${config.instanceId}`);
-  console.log('\nLocal teaching system is running: http://127.0.0.1:8080/app/local-teaching');
+  console.log(`\nLocal teaching system is running: ${webUrl}`);
+  if (classroom) console.log(`Student entrance: ${webOrigin}/app/student`);
   console.log(`Initial account: ${path.join(local, 'initial-account.txt')}`);
   console.log('Keep this window open. Ctrl+C stops services started by this launcher.');
   console.log('You can also run stop-local.cmd to shut down this local project.');
