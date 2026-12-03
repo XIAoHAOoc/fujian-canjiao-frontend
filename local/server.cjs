@@ -128,9 +128,15 @@ function createApp(pool, config) {
     next();
   });
   const route = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
-  const tx = async fn => {
+  const tx = async (fn, { readCommitted = false } = {}) => {
     const db = await pool.getConnection();
-    try { await db.beginTransaction(); const value = await fn(db); await db.commit(); return value; }
+    try {
+      if (readCommitted) await db.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+      await db.beginTransaction();
+      const value = await fn(db);
+      await db.commit();
+      return value;
+    }
     catch (e) { await db.rollback(); throw e; } finally { db.release(); }
   };
   const course = async (db, id, user, lock = false) => {

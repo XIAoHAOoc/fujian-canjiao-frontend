@@ -1,3 +1,5 @@
+export type DiffusionMapCamera = { current: {center:[number,number],zoom:number}|null };
+
 // Fit beside the desktop panel or above the mobile bottom sheet.
 export function diffusionMapViewport(width:number,height:number,panel:any,toolbarBottom:number){
  let left=20,right=20,top=Math.max(20,toolbarBottom+16),bottom=48;

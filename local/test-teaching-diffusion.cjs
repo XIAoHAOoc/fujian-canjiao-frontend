@@ -41,6 +41,26 @@ async function main() {
     accounts[username].token = (await req('/login', null, {username, password})).token;
   }
   const {teacher:{token:t}, student:{token:s, id:studentId}, peer:{token:p}, other:{token:o}} = accounts;
+  // Different events can hold their event locks together and insert into the same empty lab index.
+  const parallelRuns = [];
+  for (const index of [1,2,3,4,5,6,7,8]) {
+    const trial = await req(`${labPath}/lesson-pack`,t,{
+      name:`并行初次计算 ${index}`,scenarioId:'qingwan-river',openStages:'initial'
+    },201);
+    await req(`/ops/events/${trial.id}/members/students`,t,{version:1,studentIds:[studentId]});
+    const {configs:[phase]} = await req(`${labPath}/available?eventId=${trial.id}`,s);
+    const path = `${labPath}/${phase.id}`;
+    const detail = await req(path,s);
+    parallelRuns.push({path,eventId:trial.id,configVersion:detail.config.version});
+  }
+  const firstRuns = await Promise.all(parallelRuns.map(({path,configVersion})=>
+    req(`${path}/run`,s,{version:0,configVersion,parameters:{}})));
+  for (const [index,{lab}] of firstRuns.entries()) {
+    assert.equal(lab.eventId,parallelRuns[index].eventId);
+    assert.equal(lab.version,1);
+  }
+  assert.equal(new Set(firstRuns.map(({lab})=>lab.id)).size,parallelRuns.length);
+
   const classroom = {name:'烟羽和布点样课验收',scenarioId:'ach-hcn'};
   assert.deepEqual((await req(`${labPath}/available`,s)).lessonPacks,[]);
   await req(`${labPath}/lesson-pack`,s,classroom,403);
@@ -112,12 +132,33 @@ async function main() {
   const changedRun = (await req(`${middlePath}/run`,s,{configVersion:1,version:baseline.version,parameters:{windFrom:90}})).lab;
   assert.equal(changedRun.result.bearing,270);
   assert.deepEqual(changedRun.previousRun,{parameters:baseline.input.parameters,result:baseline.result});
-  const repeatedRun = (await req(`${middlePath}/run`,s,{configVersion:1,version:changedRun.version,parameters:{windFrom:90}})).lab;
+  const landmark = sampleDetails[1].landmarks[0].id;
+  const measurement = sampleDetails[1].config.config.monitoring[0].id;
+  const savedDraft = (await req(`${middlePath}/observations`,s,{version:changedRun.version,observations:{
+    mapViewed:true,windTo:270,landmarks:[{id:landmark,state:'unavailable'}],
+    basis:'采用阶段预设，根据课堂资料核对了数据来源与适用范围。',
+    monitoring:{landmarkId:landmark,measurementId:measurement,reason:'保留拟布点记录，待比较。'}
+  }},200,'PUT')).lab;
+  const repeatedRun = (await req(`${middlePath}/run`,s,{configVersion:1,version:savedDraft.version,parameters:{windFrom:90}})).lab;
   assert.deepEqual(repeatedRun.previousRun,changedRun.previousRun);
+  assert.deepEqual(repeatedRun.observations,savedDraft.observations);
   assert.deepEqual((await req(middlePath,s)).lab.previousRun,changedRun.previousRun);
-  const latestRun = (await req(`${middlePath}/run`,s,{configVersion:1,version:repeatedRun.version,parameters:{windFrom:180}})).lab;
+  const edits = {...repeatedRun.observations,conclusion:'第一次分析已记录，重新计算后还要比较两次地图及点位变化。'};
+  const runWithDraft = {configVersion:1,version:repeatedRun.version,parameters:{windFrom:180},runRequestId:'a'.repeat(32)};
+  await req(`${middlePath}/run`,s,{...runWithDraft,runRequestId:'invalid'},400);
+  await req(`${middlePath}/run`,s,{...runWithDraft,observations:{...edits,monitoring:{landmarkId:'invalid'}}},400);
+  assert.equal((await req(middlePath,s)).lab.version,repeatedRun.version);
+  const [firstResponse, retryResponse] = await Promise.all([1,2].map(()=>(
+    req(`${middlePath}/run`,s,{...runWithDraft,observations:edits})
+  )));
+  const latestRun = firstResponse.lab;
+  assert.deepEqual(retryResponse.lab,latestRun);
+  assert.equal(latestRun.version,repeatedRun.version+1);
+  await req(`${middlePath}/run`,s,{...runWithDraft,runRequestId:'b'.repeat(32),observations:edits},409);
   assert.equal(latestRun.result.bearing,0);
   assert.deepEqual(latestRun.previousRun,{parameters:repeatedRun.input.parameters,result:repeatedRun.result});
+  assert.deepEqual(latestRun.observations,{...edits,mapViewed:false,windTo:null,landmarks:[]});
+  assert.deepEqual((await req(middlePath,s)).lab.observations,latestRun.observations);
   await req(middlePath,p,undefined,403);
   await req(`${labPath}/available?eventId=${generated.id}`,p,undefined,403);
   const puff = '本地高斯烟团';
@@ -141,6 +182,7 @@ async function main() {
   const oldModel = (await req(`${middlePath}/run`,s,{...oldDraft,model:plume})).lab;
   assert.equal(oldModel.result.source.model,'gas');
   assert.deepEqual(oldModel.previousRun,latestRun.previousRun);
+  await req(`${middlePath}/run`,s,{...runWithDraft,observations:edits},409);
   assert.equal((await req(middlePath,s)).config.config.model,plume);
   const generatedDetail = await req(`/ops/events/${generated.id}`,t);
   await req(`/ops/events/${generated.id}/members`,t,{version:generatedDetail.version,members:[
@@ -299,6 +341,11 @@ async function main() {
   const teacherStages = (await req(firstAvailability,t)).configs;
   assert.deepEqual(teacherStages.map(({phase,published})=>[phase,published]),[['initial',true],['middle',false],['late',false]]);
   assert.deepEqual((await req(firstAvailability,s)).configs.map(item=>item.id),[teacherStages[0].id]);
+  const studentOverview = (await req(`${labPath}/available`,s)).configs;
+  assert.deepEqual(studentOverview.filter(item=>item.eventId===firstEvent.id).map(item=>item.id),[teacherStages[0].id]);
+  assert.ok(studentOverview.every(item=>item.result===null));
+  assert.ok(!(await req(`${labPath}/available`,p)).configs.some(item=>item.eventId===firstEvent.id));
+  assert.deepEqual((await req(`${labPath}/available`,t)).configs,[]);
   for (const phase of ['middle','late']) {
     const phaseSetup = await req(`${labPath}/setup?eventId=${firstEvent.id}&scenarioId=${river.scenarioId}&phase=${phase}`,t);
     const phasePath = `${labPath}/${phaseSetup.id}`;
@@ -372,7 +419,13 @@ async function main() {
   await req(setupPath, accounts.colleague.token, undefined, 403);
   const expectProgress = async (counts) => {
     const expected = {notStarted:0,draft:0,submitted:0,returned:0,reviewed:0,...counts};
-    assert.deepEqual((await req(setupPath,t)).progress,expected);
+    const {progress,roster} = await req(setupPath,t);
+    assert.deepEqual(progress,expected);
+    assert.deepEqual(roster.map(item=>item.username).sort(),['peer','student']);
+    for (const item of roster) assert.deepEqual(Object.keys(item).sort(),['id','name','status','username']);
+    for (const [status,count] of Object.entries(expected)) {
+      assert.equal(roster.filter(item=>item.status===status).length,count);
+    }
   };
   await expectProgress({notStarted:2});
   const point = await req(`/ops/events/${event.id}/points`,t,{
@@ -547,7 +600,13 @@ async function main() {
     reading:{...observations.reading,id:hiddenReading.id}}},400,'PUT');
   await req(`${path}/submit`,s,{version:result.lab.version,observations:{...observations,monitoring:undefined}},400);
   await req(`${path}/observations`,s,{version:result.lab.version,observations:{...observations,monitoring:{...observations.monitoring,measurementId:pendingSample.id}}},400,'PUT');
-  await req(`${path}/submit`, s, {version:result.lab.version,observations:{...observations, mapViewed:false}}, 400);
+  const incomplete = await req(`${path}/submit`, s, {version:result.lab.version,observations:{...observations, mapViewed:false}}, 400);
+  assert.ok(incomplete.checks.some(item=>item.key==='map' && item.required && !item.ok));
+  assert.ok(incomplete.checks.every(item=>!Object.hasOwn(item,'judgments')));
+  const afterRejectedSubmit = (await req(path,s)).lab;
+  assert.equal(afterRejectedSubmit.status,'draft');
+  assert.equal(afterRejectedSubmit.version,result.lab.version);
+  assert.deepEqual(afterRejectedSubmit.observations,result.lab.observations);
   await req(`${path}/observations`, s, {version:result.lab.version,observations:{...observations, landmarks:[{id:'made-up',state:'unavailable'}]}}, 400, 'PUT');
   const draft = await req(`${path}/observations`, s, {version:result.lab.version,observations}, 200, 'PUT');
   assert.equal(draft.lab.checks.find(c=>c.key==='landmarkMatch').ok,false);
@@ -573,9 +632,21 @@ async function main() {
   assert.deepEqual((await req(`${reviews}&status=submitted&phase=initial&student=Stud`,t)).map(item=>item.id),[review.id]);
   for (const filter of ['status=reviewed','phase=middle','student=peer','student=%25']) assert.deepEqual(await req(`${reviews}&${filter}`,t),[]);
   await req(`${reviews}&status=draft`,t,undefined,400);
-  await req(reviewPath, t, {version:teacherDetail.lab.version,feedback:'补充地标判读依据。',returned:true});
+  await req(reviewPath,t,{version:teacherDetail.lab.version,feedback:'补充地标判读依据。',returned:true,revisionTarget:'unknown'},400);
+  await req(reviewPath,t,{version:teacherDetail.lab.version,feedback:'补充地标判读依据。',score:90,revisionTarget:'map'},400);
+  await req(reviewPath,t,{version:teacherDetail.lab.version,feedback:'补充地标判读依据。',returned:true,revisionTarget:'map'});
   const returned = (await req(path,s)).lab;
   assert.equal(returned.status,'returned');
+  assert.equal(returned.revisionTarget,'map');
+  const availabilityFor = async (token,suffix='') => (await req(`${labPath}/available${suffix}`,token)).configs.find(item=>item.id===detail.config.id);
+  for (const suffix of ['',query]) {
+    const entry = await availabilityFor(s,suffix);
+    assert.equal(entry.revisionTarget,'map');
+    assert.equal(Object.hasOwn(entry,'feedback'),false);
+    assert.equal(Object.hasOwn(await availabilityFor(p,suffix),'revisionTarget'),false);
+  }
+  assert.equal(Object.hasOwn(await availabilityFor(t,query),'revisionTarget'),false);
+  assert.equal((await req(`${labPath}/reviews/${review.id}`,t)).lab.revisionTarget,'map');
   await expectProgress({notStarted:1,returned:1});
   assert.equal((await req(`${reviews}&status=returned`,t))[0].status,'returned');
   await req(reviewPath, t, {version:teacherDetail.lab.version,feedback:'过期操作。',score:99},409);
@@ -589,9 +660,14 @@ async function main() {
   assert.equal((await req(demoUrl,p)).definition.eventName,changedDefinition.eventName);
   assert.equal((await req(demoUrl,p)).version,0);
   const resubmitted = await req(`${path}/submit`,s,{version:returned.version,observations});
+  assert.equal(Object.hasOwn(await availabilityFor(s),'revisionTarget'),false);
   await req(reviewPath,t,{version:resubmitted.lab.version,feedback:'已核对模型局限。',score:0});
   const graded = await req(path,s);
   assert.equal(graded.lab.score,0);
+  assert.equal(graded.lab.revisionTarget,null);
+  const configId = graded.config.id;
+  assert.equal((await req(`${labPath}/available`,s)).configs.find(item=>item.id===configId).status,'reviewed');
+  assert.equal((await req(`${labPath}/available`,p)).configs.find(item=>item.id===configId).status,null);
   await expectProgress({notStarted:1,reviewed:1});
   assert.equal(graded.config.config.title,publish.title);
   assert.deepEqual(graded.config.config.referencePoints,detail.config.config.referencePoints);
@@ -640,6 +716,9 @@ async function main() {
   await req(`${labPath}/config`,t,{...publish,version:2,published:false},200,'PUT');
   await expectProgress({draft:1,reviewed:1});
   assert.equal((await req(path,s)).lab.score,0);
+  const closedOverview = (await req(`${labPath}/available`,s)).configs.find(item=>item.id===configId);
+  assert.equal(closedOverview.published,false);
+  assert.equal(closedOverview.status,'reviewed');
   await req(`${path}/run`,p,{configVersion:2,version:peer.lab.version,parameters:{}},409);
   const classSize = 24;
   const classmates = await Promise.all(Array.from({length:classSize},async (_,index) => {
@@ -663,6 +742,39 @@ async function main() {
   });
   assert.equal((await req(`${labPath}/reviews?eventId=${target.id}&status=submitted`,t)).length,classSize);
   console.log(`PASS ${classSize} 名临时学生并发运行、提交与隔离读取`);
+  const alternateScenario = 'qingwan-river';
+  const alternate = await req(publishPath,t,{eventId:target.id,scenarioId:alternateScenario,phase:'initial',
+    title:'同阶段的另一份教学案例',published:true,required:[]},201,'PUT');
+  const alternatePath = `${labPath}/${alternate.id}`;
+  const [firstClassmate] = classmates;
+  const alternateDetail = await req(alternatePath,firstClassmate.token);
+  const alternateRun = (await req(`${alternatePath}/run`,firstClassmate.token,{version:0,configVersion:1,parameters:{}})).lab;
+  const alternateLab = (await req(`${alternatePath}/submit`,firstClassmate.token,{version:alternateRun.version,observations:{
+    mapViewed:true,landmarks:[{id:alternateDetail.landmarks[0].id,state:'unavailable'}],
+    basis:observations.basis,conclusion:observations.conclusion
+  }})).lab;
+  const scopedQuery = `?eventId=${target.id}&phase=initial&status=submitted&classroomConfigId=${alternate.id}`;
+  const scopedReviews = `${labPath}/reviews${scopedQuery}`;
+  assert.deepEqual((await req(scopedReviews,t)).map(item=>item.id),[alternateLab.id]);
+  assert.equal((await req(`${labPath}/reviews?eventId=${target.id}&phase=initial&status=submitted`,t)).length,classSize+1);
+  assert.deepEqual(await req(`${labPath}/reviews?eventId=${event.id}&classroomConfigId=${alternate.id}`,t),[]);
+  await req(scopedReviews,firstClassmate.token,undefined,403);
+  await req(scopedReviews,accounts.colleague.token,undefined,403);
+  await req(`${labPath}/reviews?eventId=${target.id}&classroomConfigId=`,t,undefined,400);
+  const scopedExport = await fetch(`${base}${labPath}/reviews/export${scopedQuery}`,{headers:{authorization:`Bearer ${t}`}});
+  assert.equal(scopedExport.status,200);
+  const scopedWorkbook = new ExcelJS.Workbook();
+  await scopedWorkbook.xlsx.load(Buffer.from(await scopedExport.arrayBuffer()));
+  assert.equal(scopedWorkbook.worksheets[0].rowCount,2);
+  assert.equal(scopedWorkbook.worksheets[0].getRow(2).getCell(2).value,'同阶段的另一份教学案例');
+  const targetVersion = (await req(`/ops/events/${target.id}`,t)).version;
+  await req(`/ops/events/${target.id}/members`,t,{version:targetVersion,
+    members:classmates.slice(1).map(item=>({userId:item.id,role:'operator'}))},200,'PUT');
+  assert.equal((await req(`${labPath}/setup?eventId=${target.id}&scenarioId=${alternateScenario}&phase=initial`,t)).progress.submitted,0);
+  assert.deepEqual(await req(scopedReviews,t),[]);
+  const history = await req(`${labPath}/reviews?eventId=${target.id}&phase=initial`,t);
+  assert.ok(history.some(item=>item.id===alternateLab.id));
+  console.log('PASS 课堂评阅按案例、阶段和现有名单筛选，导出一致，历史提交仍可查');
   console.log('PASS 学生独立运行、记录隔离、过程检查、提交锁定、退回重交、评分和配置快照');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{

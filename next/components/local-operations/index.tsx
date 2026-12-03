@@ -49,9 +49,12 @@ export default function Operations({ api, user, active, view = active, onChange 
     labScenario:typeof router.query.labScenario==='string'?router.query.labScenario:''
   };
   const goBackToLab = () => {
-    const navigate = () => { onChange('student-diffusion',labParams); };
-    if (user.role==='student') returnToStudentLab(labParams,navigate);
-    else navigate();
+    if (user.role!=='student') {
+      onChange('student-diffusion',labParams);
+      return;
+    }
+    const section = active==='resources'?'resource':active==='records'?'reading':'monitoring';
+    returnToStudentLab(labParams,()=>onChange('student-diffusion',{...labParams,labSection:section}),section);
   };
   const labResourceView = active==='resources' && user.role==='student' && !!labEvent && !!labParams.experiment;
   const labMonitoringView = active==='monitoring' && ['history','plans'].includes(view) && user.role==='student' && !!labEvent && !!labParams.experiment;

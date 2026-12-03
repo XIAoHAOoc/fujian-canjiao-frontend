@@ -70,7 +70,7 @@ function CasePlayer({ api: request, active, onChange, user, linked }: any) {
   const context = linked ? `?eventId=${encodeURIComponent(linked.event)}` : '';
   const api = useCallback((url:string,options?:any)=>demoPath && url.startsWith('/ops/media/')
     ? request(`${demoPath}/media/${url.slice('/ops/media/'.length)}${context}`,options) : request(url,options),[request,demoPath,context]);
-  const returnToLab = () => returnToStudentLab(linked,()=>onChange('student-diffusion',linked));
+  const returnToLab = () => returnToStudentLab(linked,()=>onChange('student-diffusion',{...linked,labSection:'case'}),'case');
   const [notice, noticeHolder] = message.useMessage();
   const base = classroomBasePath, [libraryId, setSelectedId] = useState(1), [search, setSearch] = useState(''), [mode, setMode] = useState(fromExperiment ? 'detail' : 'list'), [action, setAction] = useState<any>(null);
   const [revision, refresh] = useState(0), library = useLoad(api, fromExperiment ? null : '/ops/cases', revision), settings = useLoad(api, '/ops/presentation', revision);

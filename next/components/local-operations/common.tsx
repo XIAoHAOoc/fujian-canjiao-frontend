@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Empty, Form, Input, InputNumber, Modal, Select, Space, Spin, Switch, Table, Typography, message } from 'antd';
 export type Field = { key: string; label: string; type?: string; options?: any[]; required?: boolean; min?: number; max?: number; step?: number; help?: string };
 export const names: any = { reported: '事件接报', assessed: '研判分级', responding: '响应处置', monitoring: '跟踪监测', recovery: '恢复评估', closed: '归档结案', todo: '待执行', doing: '执行中', submitted: '待审核', done: '已完成', cancelled:'已取消', draft: '草稿', approved: '已审核', returned: '已退回', pending: '待质控', accepted: '质控通过', rejected: '质控拒绝', open: '待处置', acknowledged: '已确认', resolved: '已闭环', operator: '执行成员', observer: '观察成员', summary: '总结报告', event: '事件报告', rapid: '快报', investigation: '调查报告', improvement: '改进报告', monitor: '监测点', resource: '资源', route: '路线', isolation: '隔离区', evacuation: '疏散区', area: '范围', point: '标注点' };
@@ -8,16 +8,30 @@ export const f = (key: string, label: string, type = 'text', options?: any[], re
 export const opts = (items: any[], key = 'id', label = 'name') => items.map(i => ({ value: i[key], label: i[label] }));
 export const attempt = async (fn: () => Promise<any>) => { try { return await fn(); } catch (e: any) { message.error(e.message); } };
 export async function download(api: any, url: string, filename: string) { const blob = await api(url, { binary: true }), link = document.createElement('a'), href = URL.createObjectURL(blob); link.href = href; link.download = filename; link.click(); setTimeout(() => URL.revokeObjectURL(href), 1000); }
-export function useLoad(api: any, url: string | null, revision = 0) {
-  const [stored, setStored] = useState<any>({ url: null, data: null }), [failure, setFailure] = useState<any>({ url: null, message: '' }), [loading, setLoading] = useState(false), [retry, setRetry] = useState(0);
+export function useLoad(api: any, url: string | null, revision = 0, { keepPreviousData = true } = {}) {
+  const [retry, setRetry] = useState(0);
+  const request = useMemo(() => ({ api, url }), [api, url, revision, retry]);
+  const [stored, setStored] = useState<{ request: typeof request; data: any }>();
+  const [failure, setFailure] = useState<{ request: typeof request; message: string }>();
   useEffect(() => {
-    let live = true; const controller = new AbortController();
-    setFailure({ url, message: '' }); setLoading(!!url);
+    const { api, url } = request;
     if (!url) return;
-    api(url, { signal: controller.signal }).then(d => { if (live) setStored({ url, data: d }); }).catch(e => { if (live && e.name !== 'AbortError') setFailure({ url, message: e.message }); }).finally(() => { if (live) setLoading(false); });
-    return () => { live = false; controller.abort(); };
-  }, [api, url, revision, retry]);
-  return { data: stored.url === url ? stored.data : null, error: failure.url === url ? failure.message : '', loading, reload: () => setRetry(r => r + 1) };
+    const controller = new AbortController();
+    api(url, { signal: controller.signal }).then(data => {
+      if (!controller.signal.aborted) setStored({ request, data });
+    }).catch(error => {
+      if (!controller.signal.aborted) setFailure({ request, message: error.message });
+    });
+    return () => controller.abort();
+  }, [request]);
+  const current = stored?.request === request;
+  const failed = failure?.request === request;
+  return {
+    data: current || (keepPreviousData && stored?.request.url === url) ? stored?.data : null,
+    error: failed ? failure!.message : '',
+    loading: Boolean(url && !current && !failed),
+    reload: () => setRetry(count => count + 1)
+  };
 }
 export function Loaded({ state, children }: any) {
   const error = state.error && <Alert type="error" showIcon message={state.error} action={state.reload && <Button size="small" onClick={state.reload}>重试</Button>} />;

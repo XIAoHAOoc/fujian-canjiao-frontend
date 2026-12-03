@@ -7,7 +7,7 @@ import OfflineMap from './map-offline';
 import MapFeatureManager from './map-feature-manager';
 import OriginalRegionMap from './original-region-map';
 import {featureSymbol} from './map-feature-style';
-import {diffusionMapViewport} from './diffusion-map-viewport';
+import {diffusionMapViewport,type DiffusionMapCamera} from './diffusion-map-viewport';
 import { attempt, f, names, useLoad } from './common';
 import s from '../../styles/original-spatial.module.css';
 const {labelPoint}=require('../../../local/landmark-label-point.cjs');
@@ -18,7 +18,9 @@ const diffusionColors=['#ff3b30','#ff8a00','#ffd60a','#20c997','#00b7ff','#7b61f
 const diffusionLevel=(feature:any,index:number)=>{const data=feature?.properties?.data||{};const raw=data['阈值序号']??data.thresholdIndex??feature?.properties?.thresholdIndex??index+1;const value=Number(raw);return Number.isFinite(value)&&value>0?Math.max(0,Math.floor(value)-1):index;};
 const diffusionAnchor=(geometry:any)=>{if(geometry.type==='Point')return geometry.coordinates;const points=geometry.type==='LineString'?geometry.coordinates:geometry.coordinates?.[0]||[];if(!points.length)return null;const sum=points.reduce((a,p)=>[a[0]+p[0],a[1]+p[1]],[0,0]);return [sum[0]/points.length,sum[1]/points.length];};
 export default function SatelliteMap(props: any) {
-  const { api, e, user, revision, act, onChange,refresh,diffusionMode=false,diffusionResult,diffusionScenario,diffusionPanelRef,diffusionToolbarRef,diffusionPanelOpen=true,labLandmarks,labFitFeatures,onLabLandmark,onBasemapUnavailable } = props, base = classroomBasePath;
+  const { api, e, user, revision, act, onChange,refresh,diffusionMode=false,diffusionResult,diffusionScenario,diffusionPanelRef,diffusionToolbarRef,diffusionPanelOpen=true,labLandmarks,labFitFeatures,onLabLandmark,labSelectedLandmarkId,onBasemapUnavailable } = props, base = classroomBasePath;
+  const labCamera:DiffusionMapCamera|undefined = props.labCamera;
+  const labCameraActive = props.labCameraActive;
   const labMode = Array.isArray(labLandmarks);
   const data = useLoad(api, labMode ? null : `/ops/geojson${e ? `?eventId=${e.id}` : ''}`, revision), settings = useLoad(api, '/ops/presentation');
   // The original site displayed the regional landmarks as a persistent map layer.
@@ -33,6 +35,7 @@ export default function SatelliteMap(props: any) {
   const [selectedLandmark,setSelectedLandmark]=useState<any>(null);
   const [teachingVisible,setTeachingVisible]=useState(true),[teachingCase,setTeachingCase]=useState('ach-hcn'),[selectedTeaching,setSelectedTeaching]=useState<any>(null);
   const [rangeVisible,setRangeVisible]=useState(true),[fitRevision,setFitRevision]=useState(0),[fitTarget,setFitTarget]=useState('extent');
+  const requestedLabFit = useRef(false);
   useEffect(()=>{setEditingFeature(null);setHiddenIds([]);setDraft(null);setTool('');layers.current.draft?.clear();},[e?.id]);
   const editable = !!e && e.stage !== 'closed' && (e.canManage || e.members.some(m => m.user_id === user.id && m.role === 'operator'));
   useEffect(() => { if ((window as any).maptalks) setReady(true); }, []);
@@ -140,10 +143,11 @@ export default function SatelliteMap(props: any) {
     for(const f of teachingReceptors){
       const color=colors[f.properties.kind]||'#61e8e7';
       const hit=f.screening.state==='inside';
-      const marker=new m.Marker(f.geometry.coordinates,{interactive:!tool,symbol:{markerType:'ellipse',markerFill:color,markerWidth:hit?18:13,markerHeight:hit?18:13,markerLineColor:hit?'#ff4b28':'#fff',markerLineWidth:hit?4:2,textName:f.properties.name,textFill:'#fff',textHaloFill:'#102832',textHaloRadius:3,textDy:-21,textSize:12}}).addTo(layer);
+      const selected=labMode && f.id===labSelectedLandmarkId;
+      const marker=new m.Marker(f.geometry.coordinates,{interactive:!tool,symbol:{markerType:'ellipse',markerFill:color,markerWidth:hit||selected?18:13,markerHeight:hit||selected?18:13,markerLineColor:selected?'#fff39b':hit?'#ff4b28':'#fff',markerLineWidth:hit||selected?4:2,textName:f.properties.name,textFill:'#fff',textHaloFill:'#102832',textHaloRadius:3,textDy:-21,textSize:12}}).addTo(layer);
       if(!tool)marker.on('click',()=>{if(labMode)onLabLandmark?.(f.id);else setSelectedTeaching(f);});
     }
-  },[teachingReceptors,teachingVisible,mapRevision,tool,labMode,onLabLandmark,teachingId]);
+  },[teachingReceptors,teachingVisible,mapRevision,tool,labMode,onLabLandmark,labSelectedLandmarkId,teachingId]);
   useEffect(()=>{setSelectedTeaching(null);},[teachingReceptors,teachingVisible]);
   useEffect(() => { const map = mapRef.current; if (map && e?.lon != null && e?.lat != null) map.setCenter([e.lon, e.lat]); }, [e?.id, e?.lon, e?.lat, mapRevision]);
   useEffect(() => {
@@ -174,22 +178,45 @@ export default function SatelliteMap(props: any) {
     new m.Marker([scenario.lon,scenario.lat],{symbol:{markerType:'ellipse',markerFill:'#ff3b30',markerWidth:18,markerHeight:18,markerLineColor:'#fff',markerLineWidth:3,textName:(scenario.sourceLabel||'事故点')+' · '+scenario.name,textFill:'#fff',textHaloFill:'#183743',textHaloRadius:3,textDy:-24,textSize:14}}).addTo(labels);
   },[diffusionMode,diffusionResult,diffusionScenario,mapRevision,rangeVisible]);
   useEffect(()=>{
-    const map=mapRef.current;if(!diffusionMode||!map||!host.current||!diffusionScenario)return;
+    const map=mapRef.current;if(!diffusionMode||!map||!host.current||!diffusionScenario||(labCamera&&!labCameraActive))return;
+    let applyingCamera = false;
+    const rememberCamera = () => {
+      if (!labCamera || applyingCamera) return;
+      const centre = map.getCenter();
+      labCamera.current = {center:[centre.x,centre.y],zoom:map.getZoom()};
+    };
     const fit=()=>{
       const box=host.current?.getBoundingClientRect();if(!box||box.width<1||box.height<1)return;
-      map.checkSize();
-      const panel=diffusionPanelOpen?diffusionPanelRef?.current?.getBoundingClientRect():null,toolbar=diffusionToolbarRef?.current?.getBoundingClientRect();
-      const padding=diffusionMapViewport(box.width,box.height,panel?{width:panel.width,height:panel.height,top:panel.top-box.top,right:panel.right-box.left}:null,toolbar?toolbar.bottom-box.top:labMode?0:150);
-      const features=fitTarget==='accident'?[]:[...(diffusionResult?.features||[]),...(labFitFeatures||[]),...(labLandmarks||[])],vertices=features.flatMap(f=>f.geometry.type==='Point'?[f.geometry.coordinates]:f.geometry.type==='LineString'?f.geometry.coordinates:f.geometry.coordinates.flat(f.geometry.type==='MultiPolygon'?2:1));
-      vertices.push([diffusionScenario.lon,diffusionScenario.lat]);
-      const xs=vertices.map(p=>p[0]),ys=vertices.map(p=>p[1]),extent=new (window as any).maptalks.Extent(Math.min(...xs)-.0001,Math.min(...ys)-.0001,Math.max(...xs)+.0001,Math.max(...ys)+.0001);
-      const zoom=features.length?Math.min(18,map.getFitZoom(extent,true)+padding.zoomAdjustment):16;
-      map.setCenterAndZoom(extent.getCenter(),zoom);
-      map.setCenter(map.containerPointToCoordinate({x:box.width/2-padding.offsetX,y:box.height/2-padding.offsetY}));
+      applyingCamera=true;
+      try {
+        map.checkSize();
+        if(labCamera?.current&&!requestedLabFit.current){
+          map.setCenterAndZoom(labCamera.current.center,labCamera.current.zoom);
+        } else {
+          const panel=diffusionPanelOpen?diffusionPanelRef?.current?.getBoundingClientRect():null,toolbar=diffusionToolbarRef?.current?.getBoundingClientRect();
+          const padding=diffusionMapViewport(box.width,box.height,panel?{width:panel.width,height:panel.height,top:panel.top-box.top,right:panel.right-box.left}:null,toolbar?toolbar.bottom-box.top:labMode?0:150);
+          const features=fitTarget==='accident'?[]:[...(diffusionResult?.features||[]),...(labFitFeatures||[]),...(labLandmarks||[])],vertices=features.flatMap(f=>f.geometry.type==='Point'?[f.geometry.coordinates]:f.geometry.type==='LineString'?f.geometry.coordinates:f.geometry.coordinates.flat(f.geometry.type==='MultiPolygon'?2:1));
+          vertices.push([diffusionScenario.lon,diffusionScenario.lat]);
+          const xs=vertices.map(p=>p[0]),ys=vertices.map(p=>p[1]),extent=new (window as any).maptalks.Extent(Math.min(...xs)-.0001,Math.min(...ys)-.0001,Math.max(...xs)+.0001,Math.max(...ys)+.0001);
+          const zoom=features.length?Math.min(18,map.getFitZoom(extent,true)+padding.zoomAdjustment):16;
+          map.setCenterAndZoom(extent.getCenter(),zoom);
+          map.setCenter(map.containerPointToCoordinate({x:box.width/2-padding.offsetX,y:box.height/2-padding.offsetY}));
+        }
+      } finally { applyingCamera=false; }
+      if (requestedLabFit.current) {
+        requestedLabFit.current=false;
+        rememberCamera();
+      }
     };
+    if(labCamera) map.on('moveend zoomend',rememberCamera);
     const frame=requestAnimationFrame(fit),observer=new ResizeObserver(fit);observer.observe(host.current);if(diffusionPanelRef?.current)observer.observe(diffusionPanelRef.current);if(diffusionToolbarRef?.current)observer.observe(diffusionToolbarRef.current);
-    return()=>{cancelAnimationFrame(frame);observer.disconnect();};
-  },[diffusionMode,diffusionResult,diffusionScenario,mapRevision,diffusionPanelOpen,fitRevision,fitTarget,labMode,labLandmarks,labFitFeatures]);
+    return()=>{if(labCamera) map.off('moveend zoomend',rememberCamera);cancelAnimationFrame(frame);observer.disconnect();};
+  },[diffusionMode,diffusionResult,diffusionScenario,mapRevision,diffusionPanelOpen,fitRevision,fitTarget,labMode,labLandmarks,labFitFeatures,labCamera,labCameraActive]);
+  const fitMap = (target:string) => {
+    if (labCamera) requestedLabFit.current=true;
+    setFitTarget(target);
+    setFitRevision(value=>value+1);
+  };
   useEffect(() => {
     const map = mapRef.current; if (!map) return;
     if (!tool || tool === 'draw' && !editable) return;
@@ -239,7 +266,7 @@ export default function SatelliteMap(props: any) {
     {!diffusionMode&&<div className={s.shortcuts}><Space><Button onClick={() => onChange('resources')}>环境应急辅助</Button><Button onClick={() => onChange('video')}>视频会商</Button><Button onClick={() => onChange('models',{modelTab:'scenario'})}>模拟扩散</Button></Space></div>}
     {!diffusionMode&&<aside className={s.teachingControls}><strong>案例配套地标</strong><Select aria-label="选择案例配套地标" value={teachingCase} onChange={id=>{setTeachingCase(id);const p=caseLandmarks(id)[0];if(p&&mapRef.current)mapRef.current.setCenterAndZoom(p.geometry.coordinates,14);}} options={[{value:'ach-hcn',label:'氰化氢泄漏'},{value:'trichloroethylene',label:'三氯乙烯泄漏'}]}/><Checkbox checked={teachingVisible} onChange={ev=>setTeachingVisible(ev.target.checked)}>显示假设地标（12 个）</Checkbox><small>教学假设，非真实设施。</small></aside>}
     {!labMode&&selectedTeaching&&teachingVisible&&<section className={s.teachingDetail} aria-label="教学假设地标详情"><button className={s.landmarkClose} aria-label="关闭教学地标详情" onClick={()=>setSelectedTeaching(null)}>×</button><strong>{selectedTeaching.properties.name}</strong><p>所属案例：{selectedTeaching.properties.caseName}</p><p>类别：{selectedTeaching.properties.kind}</p><p>{selectedTeaching.properties.description}</p>{diffusionMode&&<p className={s.receptorFinding}>{selectedTeaching.screening.state==='inside'?'落在当前已绘制的超阈值区域内；请核对阈值、时刻和模型适用性。':selectedTeaching.screening.state==='outside'?'未落在当前已绘制的超阈值区域内；不能据此判定安全。':'当前无可用于判读的计算区域；请先生成范围。'}</p>}<p>来源：{selectedTeaching.properties.source}；距案例源点约 {selectedTeaching.properties.distance} 米。</p><p>仅供课堂练习，不代表真实设施或疏散位置。</p></section>}
-    {diffusionMode&&<div className={s.diffusionControls}><Button onClick={()=>{setFitTarget('accident');setFitRevision(n=>n+1);}}>定位事故</Button><Button onClick={()=>{setFitTarget('extent');setFitRevision(n=>n+1);}}>适配扩散范围</Button><Button disabled={!diffusionResult?.features?.length} onClick={()=>setRangeVisible(v=>!v)}>{rangeVisible?'隐藏扩散范围':'显示扩散范围'}</Button><Button disabled={!caseLandmarks(teachingId).length} onClick={()=>setTeachingVisible(v=>!v)}>{teachingVisible?'隐藏假设地标':'显示假设地标'}</Button>{!labMode&&<Button onClick={()=>onChange('map')}>返回一张图</Button>}</div>}
+    {diffusionMode&&<div className={s.diffusionControls}><Button onClick={()=>fitMap('accident')}>定位事故</Button><Button onClick={()=>fitMap('extent')}>适配扩散范围</Button><Button disabled={!diffusionResult?.features?.length} onClick={()=>setRangeVisible(v=>!v)}>{rangeVisible?'隐藏扩散范围':'显示扩散范围'}</Button><Button disabled={!caseLandmarks(teachingId).length} onClick={()=>setTeachingVisible(v=>!v)}>{teachingVisible?'隐藏假设地标':'显示假设地标'}</Button>{!labMode&&<Button onClick={()=>onChange('map')}>返回一张图</Button>}</div>}
     {diffusionMode&&!labMode&&teachingVisible&&teachingReceptors.length>0&&<div className={s.teachingNotice}><strong>教学受体判读</strong><span>{canScreen?`${receptorHits.length} / ${teachingReceptors.length} 个假设地标落在已绘制的超阈值区域内`:'生成计算区域后，可逐点判读假设地标'}</span><small>橙红外圈标出落入区域的点。其余点不能判定安全；图层仅对应当前阈值与计算条件。</small><small>结合教材第 7.3.1 节，继续核对风速、稳定度、地面条件与释放高度。</small></div>}
     {diffusionMode&&rangeVisible&&diffusionLegend.length>0&&<div className={s.diffusionLegend}><strong>计算阈值图例</strong>{diffusionLegend.map(item=><span key={item.level}><i style={{background:item.color}} />{item.label}{item.value!==''?` · ${item.value}`:''}</span>)}{isGas&&<small>橙色：网格内超阈值区域；黄色：等值线</small>}</div>}
     <div className={s.status}>{statusText}{editingFeature&&` · 重绘：${editingFeature.properties.name}`}{tool && ` · 正在${tool === 'distance' ? '测距' : tool === 'area' ? '测面积' : '标注'}`}{draft && ' · 有未保存草稿'}</div>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Card, Select, Space, Tag } from 'antd';
+import { Button, Card, Select, Space, Tag } from 'antd';
 import { Grid, Loaded, stamp, useLoad } from './common';
 
 export const monitoringPhaseNames = {initial:'事故初期',middle:'事故中期',late:'事故后期'};
@@ -27,13 +27,18 @@ export function MonitoringDifference({record,baseline}:{record:ObservationEviden
     比较时请核对采样时间、采样位置和现场条件，再说明数值变化能支持怎样的判断。</p>;
 }
 
-export function MonitoringEvidenceTable({records,phaseName,version}:{
-  records:(ObservationEvidence|MonitoringBaseline)[],phaseName:string,version:number
+export function MonitoringEvidenceTable({records,phaseName,version,selection}:{
+  records:(ObservationEvidence|MonitoringBaseline)[],phaseName:string,version:number,
+  selection?:{id:string,choose:(record:ObservationEvidence)=>void}
 }) {
   return <Grid size="small" data={records} pagination={false} scroll={{x:830}} columns={[
     {title:'阶段与配置',render:(_:unknown,item:ObservationEvidence|MonitoringBaseline)=>'phase' in item
       ? `${monitoringPhaseNames[item.phase]} · v${item.configVersion}` : `${phaseName} · v${version}`},
-    {title:'采样点',dataIndex:'point'},
+    {title:'采样点',render:(_:unknown,item:ObservationEvidence)=><>
+      {item.point}
+      {selection && <div>{selection.id===item.id ? <Tag color="cyan">已选用</Tag>
+        : <Button type="link" size="small" aria-label={`选用${evidenceLabel(item)}`} onClick={()=>selection.choose(item)}>选用此记录</Button>}</div>}
+    </>},
     {title:'采样时间',render:(_:unknown,item:ObservationEvidence)=>stamp(item.measuredAt)},
     {title:'项目及检测值',render:(_:unknown,item:ObservationEvidence)=>`${item.parameter} · ${item.value} ${item.unit}`},
     {title:'采样坐标',render:(_:unknown,item:ObservationEvidence)=>item.lon==null || item.lat==null

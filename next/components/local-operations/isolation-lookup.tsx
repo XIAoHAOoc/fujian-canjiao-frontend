@@ -63,7 +63,8 @@ function RangeMap({ api, result, center, picking, onPick }: {
     const origin = result ? [result.lon, result.lat] : center;
     new m.Marker(origin, { symbol: { markerType: 'ellipse', markerWidth: 12, markerHeight: 12, markerFill: '#fff', markerLineColor: '#103448', markerLineWidth: 3 } }).addTo(overlay);
     if (!result) { map.setCenter(origin); return; }
-    for (const [radius, color] of [[result.protection, '#ffc000'], [result.isolation, '#ff6250']]) {
+    const ranges: [number, string][] = [[result.protection, '#ffc000'], [result.isolation, '#ff6250']];
+    for (const [radius, color] of ranges) {
       if (radius > 0) new m.Circle(origin, radius, { symbol: { lineColor: color, lineWidth: 3, polygonFill: color, polygonOpacity: .16 } }).addTo(overlay);
     }
     const outerRadius = Math.max(result.isolation, result.protection);

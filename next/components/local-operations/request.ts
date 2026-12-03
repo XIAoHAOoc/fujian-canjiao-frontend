@@ -14,7 +14,7 @@ export async function requestLocalApi(base: string, url: string, token: string |
     if (!response.ok) {
       if (response.status === 401) unauthorized?.();
       const data = await response.json().catch(() => ({}));
-      throw Object.assign(new Error(data.message || `请求失败（${response.status}），请刷新核对数据后重试`), { status: response.status });
+      throw Object.assign(new Error(data.message || `请求失败（${response.status}），请刷新核对数据后重试`), { status: response.status, data });
     }
     return options.binary ? await response.blob() : await response.json();
   } catch (error: any) {

@@ -60,7 +60,13 @@ export function switchAudienceReturn(target:Audience,context:Record<string,any>)
  return roleHref(target,context);
 }
 
-export function returnToStudentLab({event,experiment}:{event:string,experiment:string},navigate:()=>void) {
+export type LabReturnSection = 'case'|'monitoring'|'resource'|'reading';
+export const labReturnMessage = 'fjcj:return-to-student-lab';
+export function isLabReturnSection(value:unknown):value is LabReturnSection {
+ return value==='case'||value==='monitoring'||value==='resource'||value==='reading';
+}
+
+export function returnToStudentLab({event,experiment}:{event:string,experiment:string},navigate:()=>void,section?:LabReturnSection) {
  const opener = window.opener as Window|null;
  if (opener && !opener.closed && event && experiment) {
   try {
@@ -68,6 +74,7 @@ export function returnToStudentLab({event,experiment}:{event:string,experiment:s
    const path = classroomBasePath + roleHref('student',{module:'student-diffusion'});
    if (original.origin===window.location.origin && original.pathname===path &&
        original.searchParams.get('event')===event && original.searchParams.get('experiment')===experiment) {
+    if (section) opener.postMessage({type:labReturnMessage,event,experiment,section},original.origin);
     opener.focus();
     window.close();
     // Browsers can deny a scripted close, for example after manual navigation.

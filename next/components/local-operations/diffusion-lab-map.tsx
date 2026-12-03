@@ -1,7 +1,8 @@
-import { useCallback, useId, useMemo, useState } from 'react';
+import { useCallback, useId, useMemo, useState, type ReactNode, type Ref } from 'react';
 import dynamic from 'next/dynamic';
-import { Alert, Button, Space, Tag } from 'antd';
+import { Alert, Button, Checkbox, Space, Tag } from 'antd';
 import { useLoad } from './common';
+import type { DiffusionMapCamera } from './diffusion-map-viewport';
 import styles from '../../styles/student-diffusion-lab.module.css';
 
 const SatelliteMap = dynamic(() => import('./satellite-map'), { ssr:false });
@@ -18,7 +19,9 @@ export type MapResult = {
     profile:{distance:number,concentration:number}[],formula:string,reference:{name:string,url:string}},
   thresholds:string[], clipped:boolean
 };
-type MapProps = {api:any,user:any,scenario:Scenario,result:MapResult,landmarks:Landmark[],onLandmark:(id:string)=>void,companion?:MapResult};
+type MapProps = {api:any,user:any,scenario:Scenario,result:MapResult,landmarks:Landmark[],onLandmark:(id:string)=>void,
+  companion?:MapResult,compareProfile?:boolean,selectedId?:string,afterMap?:ReactNode,onProfileLandmark?:(id:string)=>void,
+  frameRef?:Ref<HTMLDivElement>,camera?:DiffusionMapCamera,cameraActive?:boolean};
 
 function vertices(geometry:Geometry):Coordinate[] {
   switch (geometry.type) {
@@ -29,7 +32,7 @@ function vertices(geometry:Geometry):Coordinate[] {
   }
 }
 
-function OfflineLabMap({ scenario, result, landmarks, onLandmark, companion }:MapProps) {
+function OfflineLabMap({ scenario, result, landmarks, onLandmark, companion, selectedId }:MapProps) {
   const gridId = useId();
   const source:Coordinate = [scenario.lon,scenario.lat];
   const { point, paths } = useMemo(() => {
@@ -66,9 +69,10 @@ function OfflineLabMap({ scenario, result, landmarks, onLandmark, companion }:Ma
     <text x={x+12} y={y-12} className={styles.mapLabel}>事故点</text>
     {landmarks.map(item => {
       const [x,y] = point(item.geometry.coordinates);
-      return <g key={item.id} className={styles.mapPoint} role="button" tabIndex={0} aria-label={item.properties.name}
+      return <g key={item.id} className={styles.mapPoint} role="button" tabIndex={0} aria-label={item.properties.name} aria-pressed={item.id===selectedId}
         onClick={()=>onLandmark(item.id)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();onLandmark(item.id);}}}>
-        <circle cx={x} cy={y} r="7" fill="#85e8fc" stroke="#103948" strokeWidth="2"/>
+        <circle className={styles.pinTarget} cx={x} cy={y} r="16" fill="transparent"/>
+        <circle className={styles.pin} cx={x} cy={y} r="7" fill="#85e8fc" stroke="#103948" strokeWidth="2"/>
         <text x={x+10} y={y-8} className={styles.mapLabel}>{item.properties.name}
           {item.properties.riverDistance!==undefined&&` · ${item.properties.riverDistance} m`}</text>
       </g>;
@@ -80,29 +84,64 @@ function OfflineLabMap({ scenario, result, landmarks, onLandmark, companion }:Ma
 
 const displayNumber = (number:number) => number.toLocaleString('zh-CN',{maximumFractionDigits:3});
 
-function RiverProfile({result,companion}:{result:MapResult,companion?:MapResult}) {
+function RiverProfile({result,companion,compareProfile,landmarks,selectedId,onLandmark}:
+  Pick<MapProps,'result'|'companion'|'compareProfile'|'landmarks'|'selectedId'|'onLandmark'>) {
+  const [showPrevious,setShowPrevious] = useState(true);
   const {river,maximum,input} = result;
   if (!river) return null;
-  const threshold = input.mapping?.level ?? 0;
-  const upper = Math.max(threshold,maximum??0,companion?.maximum??0,companion?.input.mapping?.level??0)*1.1;
-  const x = (distance:number) => 67+distance/river.range*645;
+  const comparison = companion?.river && (companion.unit ?? 'mg/L')===(result.unit ?? 'mg/L') ? companion : undefined;
+  const canCompare = Boolean(compareProfile && comparison?.river?.profile.length);
+  const overlay = canCompare && showPrevious ? comparison : undefined;
+  const threshold = input.mapping?.level;
+  const previousThreshold = overlay?.input.mapping?.level;
+  const differentThreshold = previousThreshold!==undefined && previousThreshold!==threshold;
+  const range = Math.max(river.range,comparison?.river?.range??0);
+  const upper = (Math.max(threshold??0,maximum??0,comparison?.maximum??0,comparison?.input.mapping?.level??0)||1)*1.1;
+  const x = (distance:number) => 67+distance/range*645;
   const y = (concentration:number) => 160-concentration/upper*132;
   const across = [0, 0.25, 0.5, 0.75, 1];
-  const curve = river.profile.map(row=>`${x(row.distance)},${y(row.concentration)}`).join(' ');
+  const curve = (profile:NonNullable<MapResult['river']>['profile']) =>
+    profile.map(row=>`${x(row.distance)},${y(row.concentration)}`).join(' ');
+  const sections = landmarks
+    .filter(item=>typeof item.properties.riverDistance==='number' && item.properties.riverDistance>=0 && item.properties.riverDistance<=river.range)
+    .sort((a,b)=>a.properties.riverDistance!-b.properties.riverDistance!);
+  const selected = sections.find(item=>item.id===selectedId);
+  const distance = selected?.properties.riverDistance;
+  const guide = typeof distance==='number' && distance>=0 && distance<=river.range ? x(distance) : null;
   return <div className={styles.profilePanel}>
     <h4>沿河浓度剖面</h4>
+    {canCompare && <Checkbox checked={showPrevious} onChange={event=>setShowPrevious(event.target.checked)}>叠加上次计算曲线</Checkbox>}
     <svg viewBox="0 0 750 208" className={styles.profilePlot} role="img" aria-label="沿河距离与断面平均浓度的关系">
       <text x="67" y="17" fill="#def1f8" fontSize="13">断面平均浓度（mg/L）</text>
       {across.map(fraction=><g key={fraction}>
         <line x1="67" x2="712" y1={y(fraction*upper)} y2={y(fraction*upper)} stroke="#315265"/>
         <text x="60" y={y(fraction*upper)+4} textAnchor="end" fill="#def1f8" fontSize="12">{displayNumber(fraction*upper)}</text>
-        <text x={x(fraction*river.range)} y="179" textAnchor="middle" fill="#def1f8" fontSize="12">{displayNumber(fraction*river.range)}</text>
+        <text x={x(fraction*range)} y="179" textAnchor="middle" fill="#def1f8" fontSize="12">{displayNumber(fraction*range)}</text>
       </g>)}
-      <line x1="67" x2="712" y1={y(threshold)} y2={y(threshold)} stroke="#ffad42" strokeWidth="2" strokeDasharray="6 4"/>
-      <polyline points={curve} fill="none" stroke="#75ddff" strokeWidth="3"/>
+      {threshold!==undefined && <line x1="67" x2={x(overlay && previousThreshold===threshold?range:river.range)} y1={y(threshold)} y2={y(threshold)}
+        className={styles.profileThreshold}/>}
+      {differentThreshold && overlay?.river && <line x1="67" x2={x(overlay.river.range)} y1={y(previousThreshold)} y2={y(previousThreshold)}
+        className={styles.profilePreviousThreshold}/>}
+      <polyline points={curve(river.profile)} fill="none" className={styles.profileCurrent}/>
+      {overlay?.river && <polyline points={curve(overlay.river.profile)} fill="none" className={styles.profilePrevious}/>}
+      {guide!==null && <line x1={guide} x2={guide} y1="28" y2="160" stroke="#fff" strokeWidth="2" strokeDasharray="3 5"/>}
       <text x="388" y="199" textAnchor="middle" fill="#def1f8" fontSize="13">事故点起沿河距离（m）</text>
     </svg>
-    <p className={styles.caption}>蓝线为计算浓度，橙色虚线为课堂阈值。河段边界由公式求得。</p>
+    <ul className={styles.profileLegend} aria-label="浓度剖面图例">
+      <li><span className={styles.profileCurrent}/> {canCompare?'本次计算浓度':'当前图层计算浓度'}</li>
+      {overlay && <li><span className={styles.profilePrevious}/> 上次计算浓度</li>}
+      {threshold!==undefined && <li><span className={styles.profileThreshold}/> {differentThreshold?'本次':'课堂'}阈值 {displayNumber(threshold)} mg/L</li>}
+      {differentThreshold && <li><span className={styles.profilePreviousThreshold}/> 上次阈值 {displayNumber(previousThreshold)} mg/L</li>}
+    </ul>
+    {sections.length>0 && <div className={styles.profileSections} role="group" aria-label="定位剖面断面">
+      {sections.map(item=><Button key={item.id} size="small" type={item.id===selectedId?'primary':'default'}
+        aria-pressed={item.id===selectedId} onClick={()=>onLandmark(item.id)}>
+        {item.properties.name} · {displayNumber(item.properties.riverDistance!)} m
+      </Button>)}
+    </div>}
+    {selectedId && <p className={styles.caption} role="status">{selected
+      ? `白色竖线标出${selected.properties.name}的沿河位置（${displayNumber(distance!)} m）。`
+      : '当前点位没有图示河段内的断面位置。'}</p>}
     <details className={styles.notice}>
       <summary>公式与资料来源</summary>
       <p>{river.formula}</p>
@@ -112,7 +151,7 @@ function RiverProfile({result,companion}:{result:MapResult,companion?:MapResult}
 }
 
 export default function DiffusionLabMap(props:MapProps) {
-  const {api,user,scenario,result,landmarks,onLandmark,companion} = props;
+  const {api,user,scenario,result,landmarks,onLandmark,companion,compareProfile,selectedId,afterMap,onProfileLandmark,frameRef,camera,cameraActive} = props;
   const river = result.river;
   const presentation = useLoad(api,river?null:'/ops/presentation');
   const hasImagery = Boolean(presentation.data?.mapTileUrl) && !presentation.error;
@@ -132,17 +171,21 @@ export default function DiffusionLabMap(props:MapProps) {
       </Space>
       {hasImagery && <Button size="small" onClick={()=>setUseCoordinates(value=>!value)}>{offline?'切换卫星底图':'切换离线坐标图'}</Button>}
     </div>
-    <div className={styles.mapFrame}>
+    <div className={frameRef?`${styles.mapFrame} ${styles.stepTarget}`:styles.mapFrame} ref={frameRef}
+      role={frameRef?'region':undefined} aria-label={frameRef?'提交计算地图':undefined} tabIndex={frameRef?-1:undefined}>
       {offline ? <OfflineLabMap {...props}/> : <SatelliteMap api={api} user={user} diffusionMode
         diffusionResult={result} diffusionScenario={scenario} labLandmarks={landmarks} labFitFeatures={companion?.features}
-        onLabLandmark={onLandmark} onBasemapUnavailable={fallback}/>}
+        labCamera={camera} labCameraActive={cameraActive}
+        onLabLandmark={onLandmark} labSelectedLandmarkId={selectedId} onBasemapUnavailable={fallback}/>}
     </div>
+    {afterMap}
     {offline && <p className={styles.caption}>{river?'青色为假设河道，橙色为达到课堂阈值的河段。可点击断面判读。':'当前显示离线坐标图，可继续查看图层并点击地标。'}</p>}
     {river ? <>
       <Alert type={river.interval?'info':'warning'} showIcon
         message={river.interval?`阈值河段：沿河 ${displayNumber(river.interval[0])}–${displayNumber(river.interval[1])} m`:'图示河段内暂无达到课堂阈值的位置'}
         description={<>{result.note} {result.clipped&&'阈值段延伸到图示河段之外，图上只显示河段内的部分。'} {result.scope}</>}/>
-      <RiverProfile result={result} companion={companion}/>
+      <RiverProfile result={result} companion={companion} compareProfile={compareProfile} landmarks={landmarks} selectedId={selectedId}
+        onLandmark={onProfileLandmark||onLandmark}/>
     </> : <Alert type={hasArea?'info':'warning'} showIcon message={hasArea?'超阈值区域':'当前没有可用于面判读的范围'}
       description={<>{result.note || result.resultNote} {result.scope}</>}/>}
   </div>;

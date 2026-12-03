@@ -81,6 +81,7 @@ const degrees = value => typeof value === 'number' && Number.isInteger(value) &&
 const validNumber = (value, field) => typeof value === 'number' && Number.isFinite(value) && value >= field.min && value <= field.max && (field.key !== 'windFrom' || degrees(value));
 const featureIsArea = feature => ['Polygon','MultiPolygon'].includes(feature.geometry?.type);
 const reviewStatuses = {submitted:'待评阅',returned:'已退回',reviewed:'已评分'};
+const revisionTargets = ['parameters','map','basis','conclusion'];
 const comparableMonitoring = (current,earlier) => current?.pointId && current.pointId===earlier?.pointId &&
   current.parameter===earlier.parameter && current.unit===earlier.unit && Date.parse(earlier.measuredAt)<Date.parse(current.measuredAt);
 const lessons = {
@@ -228,7 +229,8 @@ function registerTeachingDiffusion(app, ctx) {
       checks:parse(row.checks_json).map(({judgments,...item})=>review && judgments ? {...item,judgments} : item),
       observations:parse(row.observations_json),
       version:row.version, status:row.status, score:row.score_cents == null ? null : row.score_cents / 100,
-      feedback:row.feedback, submittedAt:row.submitted_at, reviewedAt:row.reviewed_at
+      feedback:row.feedback, revisionTarget:row.revision_target ?? null,
+      submittedAt:row.submitted_at, reviewedAt:row.reviewed_at
     };
   };
   const fieldsView = (config) => fieldsFor(config.model).map(field => ({
@@ -349,24 +351,31 @@ function registerTeachingDiffusion(app, ctx) {
       ? ['EXISTS(SELECT 1 FROM operation_member m WHERE m.event_id=e.id AND m.user_id=?)',[user.id]]
       : user.role === 'teacher' ? ['e.owner_id=?',[user.id]] : ['1=1',[]];
     const events = await rows(pool, `SELECT id,name,stage FROM operation_event e WHERE ${filter[0]} ORDER BY e.created_at DESC`, filter[1]);
-    const configs = id ? await rows(pool, `
-      SELECT c.id,c.scenario_id,c.phase,c.version,c.published,l.status AS lab_status,
-        JSON_UNQUOTE(JSON_EXTRACT(c.config_json,'$.title')) AS title,
+    const studentOverview = !id && user.role==='student';
+    const configs = id || studentOverview ? await rows(pool, `
+      SELECT c.id,c.event_id,c.scenario_id,c.phase,c.version,c.published,l.status AS lab_status,l.revision_target,
+        JSON_UNQUOTE(JSON_EXTRACT(c.config_json,'$.title')) AS title
+        ${studentOverview ? '' : `,
         JSON_UNQUOTE(JSON_EXTRACT(l.result_json,'$.bearing')) AS bearing,
         JSON_UNQUOTE(JSON_EXTRACT(l.result_json,'$.river.centreDistance')) AS river_centre,
         JSON_EXTRACT(l.result_json,'$.river.interval') AS river_interval,
         JSON_UNQUOTE(JSON_EXTRACT(l.result_json,'$.unit')) AS unit,
         JSON_UNQUOTE(JSON_EXTRACT(l.result_json,'$.maximum')) AS maximum,
         JSON_UNQUOTE(JSON_EXTRACT(l.result_json,'$.input.model')) AS result_model,
-        JSON_UNQUOTE(JSON_EXTRACT(l.input_json,'$.parameters.level')) AS threshold
+        JSON_UNQUOTE(JSON_EXTRACT(l.input_json,'$.parameters.level')) AS threshold`}
       FROM teaching_diffusion_config c
       LEFT JOIN teaching_diffusion_lab l ON l.config_id=c.id AND l.student_id=?
-      WHERE c.event_id=? ${user.role==='student' ? 'AND (c.published=1 OR l.id IS NOT NULL)' : ''}
-      ORDER BY c.scenario_id,FIELD(c.phase,'initial','middle','late')`, [user.id,id]) : [];
+      ${studentOverview ? `JOIN operation_event e ON e.id=c.event_id
+      JOIN operation_member m ON m.event_id=e.id
+      WHERE m.user_id=? AND (l.id IS NOT NULL OR e.stage<>'closed')` : 'WHERE c.event_id=?'}
+      ${user.role==='student' ? 'AND (c.published=1 OR l.id IS NOT NULL)' : ''}
+      ORDER BY ${studentOverview ? 'e.created_at DESC,e.id,' : ''} c.scenario_id,FIELD(c.phase,'initial','middle','late')`,
+      [user.id,studentOverview ? user.id : id]) : [];
     const canCreatePack = mayBuildPack(req);
     res.json({ events, cases, lessonPacks:canCreatePack?lessonPacks.map(({title,scenarioId,version})=>({title,scenarioId,version})):[], configs:configs.map(row => ({
-      id:row.id, scenarioId:row.scenario_id, phase:row.phase, version:row.version,
+      id:row.id, eventId:row.event_id, scenarioId:row.scenario_id, phase:row.phase, version:row.version,
       published:!!row.published, title:row.title||defaults(row.scenario_id,row.phase).title, status:row.lab_status,
+      ...(user.role==='student' && row.lab_status==='returned' && row.revision_target && {revisionTarget:row.revision_target}),
       result:row.maximum==null||row.threshold==null?null:{
         bearing:row.bearing==null?null:Number(row.bearing),riverCentre:row.river_centre==null?null:Number(row.river_centre),
         riverInterval:row.river_interval?parse(row.river_interval):null,
@@ -492,18 +501,18 @@ function registerTeachingDiffusion(app, ctx) {
     const examples = allowed(req,'GET',`/local-api/ops/events/${e.id}/measurements`) ? await evidenceRows(pool,e.id) : [];
     const referencePointChoices = allowed(req,'GET',`/local-api/ops/events/${e.id}/points`) ? await referencePointRows(pool,e.id) : [];
     const progress = {notStarted:0,draft:0,submitted:0,returned:0,reviewed:0};
-    const counts = await rows(pool,`
-      SELECT COALESCE(l.status,'notStarted') AS status, COUNT(*) AS total
+    const roster = await rows(pool,`
+      SELECT u.id,u.display_name AS name,u.username,COALESCE(l.status,'notStarted') AS status
       FROM operation_member m JOIN teaching_user u ON u.id=m.user_id
       LEFT JOIN teaching_diffusion_lab l ON l.event_id=m.event_id AND l.student_id=u.id AND l.config_id=?
       WHERE m.event_id=? AND u.role='student' AND u.active=1
-      GROUP BY COALESCE(l.status,'notStarted')`,[row?.id ?? null,e.id]);
-    for (const {status,total} of counts) progress[status] = Number(total);
+      ORDER BY u.display_name,u.username`,[row?.id ?? null,e.id]);
+    for (const {status} of roster) progress[status]++;
     res.json({
       id:row?.id ?? null, version:row?.version ?? 0, published:!!row?.published, closed:e.stage==='closed',
       config:{ ...settings, comparisonIds:comparisons.map(item=>item.id), monitoringIds:monitoring.map(item=>item.id),
         referencePointIds:referencePoints.map(item=>item.id), demoCaseId:settings.demoCase?.id },
-      fields:fieldsView(config), candidates, demoCases, examples, referencePointChoices, progress, modelOptions:optionsFor(scenarioId),
+      fields:fieldsView(config), candidates, demoCases, examples, referencePointChoices, progress, roster, modelOptions:optionsFor(scenarioId),
       configurableChecks:configurableChecks.filter(item=>scenarioId!==river.id||item.key!=='wind'),
       teacherReference:privateGuide??teacherReference(scenarioId,phase),
       resourceChoices:[...sampleResources(scenarioId),...(canReadInventory(req)?await resourceRows(pool):[])],
@@ -643,12 +652,18 @@ function registerTeachingDiffusion(app, ctx) {
 
   const reviewRows = async (req,{includeEvidence=false}={}) => {
     const e = await event(pool,req.query.eventId,req.localUser,true);
-    const {status,phase,student} = req.query;
+    const {status,phase,student,classroomConfigId} = req.query;
     check(status===undefined || typeof status==='string' && Object.hasOwn(reviewStatuses,status),'评阅状态无效');
     check(phase===undefined || phases.includes(phase),'事故阶段无效');
     check(student===undefined || typeof student==='string' && student.length<=100,'学生搜索词最多 100 字');
+    check(classroomConfigId===undefined || typeof classroomConfigId==='string' && classroomConfigId.trim().length>0 && classroomConfigId.length<=36,'课堂配置无效');
     const filter = ['l.event_id=?','l.submitted_at IS NOT NULL'];
     const values = [e.id];
+    if (classroomConfigId) {
+      filter.push('l.config_id=?',"u.role='student'",'u.active=1',
+        'EXISTS (SELECT 1 FROM operation_member m WHERE m.event_id=l.event_id AND m.user_id=l.student_id)');
+      values.push(classroomConfigId);
+    }
     if (status) {
       filter.push('l.status=?');
       values.push(status);
@@ -825,7 +840,7 @@ function registerTeachingDiffusion(app, ctx) {
     serveImage(res,serverConfig,media,check);
   }));
 
-  const beginStudentWrite = async (db, req) => {
+  const beginStudentWrite = async (db, req, runRequestId) => {
     student(req.localUser);
     const row = await findConfig(db,req.params.configId);
     const e = await event(db,row.event_id,req.localUser,false,true);
@@ -833,8 +848,10 @@ function registerTeachingDiffusion(app, ctx) {
     check(current.published && e.stage!=='closed','此阶段实验已关闭',409);
     const old = await ownLab(db,current,req.localUser,true);
     check(!old || ['draft','returned'].includes(old.status),'已提交实验不可修改',409);
-    version(old?.version ?? 0,req.body.version);
-    return { row:current, old };
+    const replay = !!runRequestId && !!old && Number.isInteger(req.body.version) &&
+      old.version===req.body.version+1 && parse(old.input_json).runRequestId===runRequestId;
+    if (!replay) version(old?.version ?? 0,req.body.version);
+    return { row:current, old, replay };
   };
   const cleanObservations = (raw, config) => {
     check(object(raw),'请提供实验记录');
@@ -917,8 +934,12 @@ function registerTeachingDiffusion(app, ctx) {
 
   app.post(`${base}/:configId/run`, route(async (req,res) => {
     const input = body(req), user = req.localUser;
+    const { runRequestId } = input;
+    check(runRequestId===undefined || (typeof runRequestId==='string' && /^[0-9a-f]{32}$/.test(runRequestId)), '计算请求标识无效');
+    // A missing lab must not lock the index gap shared with other events' first runs.
     const lab = await tx(async db => {
-      const { row, old } = await beginStudentWrite(db,req);
+      const { row, old, replay } = await beginStudentWrite(db,req,runRequestId);
+      if (replay) return old;
       const saved = old && parse(old.input_json);
       const snapshot = saved?.snapshot || { version:row.version, config:configData(row) };
       version(snapshot.version,input.configVersion);
@@ -930,12 +951,18 @@ function registerTeachingDiffusion(app, ctx) {
       const values = { ...config.values, ...edits };
       for (const field of fields) check(validNumber(values[field.key],field),`${field.label}数值无效，单位为 ${field.unit}`);
       const result = await calculate(config,row.phase,values);
-      const observations = cleanObservations({},config);
+      const oldResult = old?.result_json && parse(old.result_json);
+      const parametersChanged = !!saved?.snapshot && fields.some(({key})=>saved.parameters[key]!==values[key]);
+      const draft = saved?.snapshot ? input.observations ?? parse(old.observations_json) ?? {} : {};
+      check(object(draft),'实验记录格式无效');
+      const needsNewJudgments = !oldResult || parametersChanged || oldResult.version!==result.version;
+      const observations = cleanObservations(needsNewJudgments
+        ? {...draft,mapViewed:false,landmarks:[],windTo:null} : draft,config);
       const checks = inspect(config,values,result,observations);
-      const previousRun = saved?.snapshot && old.result_json && fields.some(({key})=>saved.parameters[key]!==values[key])
-        ? {parameters:saved.parameters,result:parse(old.result_json)}
+      const previousRun = parametersChanged && oldResult
+        ? {parameters:saved.parameters,result:oldResult}
         : saved?.previousRun ?? null;
-      const payload = [JSON.stringify({snapshot,parameters:values,previousRun}),JSON.stringify(result),JSON.stringify(checks),JSON.stringify(observations)];
+      const payload = [JSON.stringify({snapshot,parameters:values,previousRun,runRequestId}),JSON.stringify(result),JSON.stringify(checks),JSON.stringify(observations)];
       if (old) {
         await rows(db,`UPDATE teaching_diffusion_lab SET input_json=?,result_json=?,checks_json=?,observations_json=?,
           result_model_id=NULL,version=version+1 WHERE id=?`,[...payload,old.id]);
@@ -945,13 +972,13 @@ function registerTeachingDiffusion(app, ctx) {
       }
       await audit(db,user,'teaching-diffusion.run',row.id,{eventId:row.event_id,phase:row.phase,configVersion:snapshot.version});
       return ownLab(db,row,user);
-    });
+    }, {readCommitted:true});
     res.json({lab:labView(lab)});
   }));
 
   const saveObservations = submit => route(async (req,res) => {
     const input = body(req);
-    const lab = await tx(async db => {
+    const result = await tx(async db => {
       const { row, old } = await beginStudentWrite(db,req);
       const saved = old && parse(old.input_json);
       check(saved?.snapshot && old.result_json,'请先运行当前阶段的模型',409);
@@ -959,16 +986,19 @@ function registerTeachingDiffusion(app, ctx) {
       const observations = cleanObservations(input.observations,config);
       const checks = inspect(config,saved.parameters,parse(old.result_json),observations);
       if (submit) {
-        const missing = checks.filter(item=>item.required && !item.ok).map(item=>item.label);
-        check(!missing.length,`请完成必做项：${missing.join('、')}`);
+        const missing = checks.filter(item=>item.required && !item.ok);
+        if (missing.length) return {
+          message:`请完成必做项：${missing.map(item=>item.label).join('、')}`,
+          checks:checks.map(({judgments,...item})=>item)
+        };
       }
       await rows(db,`UPDATE teaching_diffusion_lab SET checks_json=?,observations_json=?,version=version+1
         ${submit ? ",status='submitted',submitted_at=UTC_TIMESTAMP(),reviewed_at=NULL,score_cents=NULL" : ''} WHERE id=?`,
       [JSON.stringify(checks),JSON.stringify(observations),old.id]);
       if (submit) await audit(db,req.localUser,'teaching-diffusion.submit',old.id,{configId:row.id});
-      return ownLab(db,row,req.localUser);
+      return {lab:labView(await ownLab(db,row,req.localUser))};
     });
-    res.json({lab:labView(lab)});
+    res.status(result.lab?200:400).json(result);
   });
   app.put(`${base}/:configId/observations`, saveObservations(false));
   app.post(`${base}/:configId/submit`, saveObservations(true));
@@ -977,6 +1007,8 @@ function registerTeachingDiffusion(app, ctx) {
     const input = body(req);
     const feedback = text(input.feedback,'教师反馈',5000);
     const returned = input.returned === true;
+    check(input.revisionTarget==null || returned && revisionTargets.includes(input.revisionTarget),'请选择有效的退回定位');
+    const revisionTarget = input.revisionTarget ?? null;
     const score = returned ? null : input.score;
     check(returned || typeof score==='number' && Number.isFinite(score) && score>=0 && score<=100,'成绩须为0～100');
     const saved = await tx(async db => {
@@ -986,8 +1018,8 @@ function registerTeachingDiffusion(app, ctx) {
       check(lab.status==='submitted','只能评阅待评阅的提交',409);
       version(lab.version,input.version);
       const status = returned ? 'returned' : 'reviewed';
-      await rows(db,`UPDATE teaching_diffusion_lab SET score_cents=?,feedback=?,status=?,version=version+1,reviewed_at=UTC_TIMESTAMP() WHERE id=?`,
-      [score===null ? null : Math.round(score*100),feedback,status,lab.id]);
+      await rows(db,`UPDATE teaching_diffusion_lab SET score_cents=?,feedback=?,revision_target=?,status=?,version=version+1,reviewed_at=UTC_TIMESTAMP() WHERE id=?`,
+      [score===null ? null : Math.round(score*100),feedback,revisionTarget,status,lab.id]);
       await audit(db,req.localUser,'teaching-diffusion.review',lab.id,{eventId:lab.event_id,status,score});
       return one(db,'SELECT * FROM teaching_diffusion_lab WHERE id=?',[lab.id]);
     });

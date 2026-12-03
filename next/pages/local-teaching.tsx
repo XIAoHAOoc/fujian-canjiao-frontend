@@ -135,6 +135,10 @@ function TeachingApp() {
   const module=route.module,workspaceModule=moduleAliases[module]||module;
   const subsystem=resolveSubsystem(module,route.subsystem);
   const context={...router.query,module,subsystem:route.subsystem};
+  const experimentExitGuard = useRef<((leave:()=>void)=>void)|null>(null);
+  const setExperimentExitGuard = useCallback((guard:typeof experimentExitGuard.current) => {
+    experimentExitGuard.current = guard;
+  }, []);
   const setModule = (value: string, query: Record<string, string> = {}) => {
     let target=value, targetQuery=query;
     if(value==='subsystem'&&user){
@@ -143,7 +147,13 @@ function TeachingApp() {
       if(first){target=first;targetQuery={...query,subsystem:selected.id};}
     }
     const next=navigateSubsystem(context,target,targetQuery);
-    return router.push(roleHref(audience||audienceForRole(user?.role),next),undefined,{shallow:true});
+    const href=roleHref(audience||audienceForRole(user?.role),next);
+    if (href===router.asPath) return Promise.resolve(false);
+    if (experimentExitGuard.current) {
+      experimentExitGuard.current(()=>{void router.push(href,undefined,{shallow:true});});
+      return Promise.resolve(false);
+    }
+    return router.push(href,undefined,{shallow:true});
   };
   const [booting, setBooting] = useState(true);
   const [templates, setTemplates] = useState<any[]>([]);
@@ -200,7 +210,10 @@ function TeachingApp() {
     return () => controller.abort();
   }, [load, module, user?.role]);
   useEffect(()=>{if(!user)return;const update=()=>api('/me').then(next=>setUser(current=>JSON.stringify(current)===JSON.stringify(next)?current:next)).catch(()=>{});const timer=setInterval(update,15000);window.addEventListener('focus',update);return()=>{clearInterval(timer);window.removeEventListener('focus',update);};},[api,!!user]);
-  const logout = async () => { try { await api('/logout', { method: 'POST' }); } finally { localStorage.removeItem(tokenKey); setUser(null); } };
+  const logout = async () => {
+    try { await api('/logout', { method: 'POST' }); }
+    finally { localStorage.removeItem(tokenKey); setUser(null); }
+  };
   if (booting) return <div className={style.loading}><Spin size="large" /></div>;
   if(route.error)return <div className={style.loading}><Alert type="error" showIcon message={route.error} description="请使用有效的子系统或功能地址。" action={<Button onClick={()=>router.push(audience?'/'+audience:'/local-teaching')}>返回门户</Button>}/></div>;
   if(!user)return <RoleLogin audience={audience} context={context} error={authError} onLogin={async values=>{
@@ -212,14 +225,20 @@ function TeachingApp() {
   if(!audience||audienceForRole(user.role)!==audience||route.login)return <div className={style.loading}><Spin/></div>;
   if(audience==='student'&&subsystem?.id==='system')return <div className={style.loading}><Alert type="warning" showIcon message="教学管理仅对教师和管理员开放" action={<Button onClick={()=>setModule('portal')}>返回学生门户</Button>}/></div>;
   const teacher = user.role !== 'student';
-  return <OriginalShell api={api} user={user} active={module} pageKey={router.asPath} subsystemId={subsystem?.id} onChange={setModule} changePassword={() => { passwordForm.resetFields(); setPasswordOpen(true); }} logout={() => safeAction(logout)}>
+  return <OriginalShell api={api} user={user} active={module} pageKey={router.asPath} subsystemId={subsystem?.id} onChange={setModule} changePassword={() => { passwordForm.resetFields(); setPasswordOpen(true); }} logout={() => {
+    const leave = ()=>{void safeAction(logout);};
+    if (experimentExitGuard.current) experimentExitGuard.current(leave);
+    else leave();
+  }}>
     <main className={style.main}>
       {!pageAllowed(user,module)
         ? <Alert type="info" message="当前功能角色没有此页面的访问权限" description="请从子系统总览选择可用功能，或联系管理员调整。" action={<Button onClick={()=>setModule('portal')}>返回总览</Button>}/>
         : ['portal','subsystem'].includes(module)
           ? <SubsystemPortal user={user} group={module === 'subsystem' ? subsystem : undefined} onChange={setModule}/>
           : module === 'student-diffusion'
-            ? <StudentDiffusionLab api={api} user={user} e={typeof router.query.event === 'string' ? {id:router.query.event} : undefined} experimentId={typeof router.query.experiment === 'string' ? router.query.experiment : undefined} revision={draftRevision} onChange={setModule}/>
+            ? <StudentDiffusionLab api={api} user={user} e={typeof router.query.event === 'string' ? {id:router.query.event} : undefined}
+              experimentId={typeof router.query.experiment === 'string' ? router.query.experiment : undefined} revision={draftRevision}
+              onChange={setModule} onExitGuardChange={setExperimentExitGuard}/>
             : <>
               {typeof router.query.returnForm === 'string' && typeof router.query.returnModule === 'string' &&
                 <Alert style={{marginBottom:12}} type="info" message="已保存分步实训。完成工具操作后，返回原记录填写结果与依据。"

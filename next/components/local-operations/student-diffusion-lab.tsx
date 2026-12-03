@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react';
 import { useRouter } from 'next/router';
-import { Alert, Button, Card, Checkbox, Descriptions, Empty, Input, InputNumber, Select, Space, Steps, Tabs, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Checkbox, Descriptions, Empty, Input, InputNumber, Modal, Select, Space, Tabs, Tag, Typography } from 'antd';
 import { ActionDialog, attempt, download, f, Loaded, stamp, useLoad } from './common';
 import { classroomBasePath } from './classroom-config';
-import { roleHref } from './role-routes';
+import { isLabReturnSection, labReturnMessage, roleHref, type LabReturnSection } from './role-routes';
 import { apiAllowed, pageAllowed } from './subsystems';
 import DiffusionLabMap, { type Landmark, type MapResult, type Scenario } from './diffusion-lab-map';
+import type { DiffusionMapCamera } from './diffusion-map-viewport';
 import { ResourceEvidenceTable, resourceVersionLabel, type ResourceEvidence } from './lab-resource-reference';
 import ClassroomStudentRoster, { studentRosterPath } from './classroom-student-roster';
 import { MonitoringDifference, MonitoringEvidenceTable, baselineLabel, evidenceLabel, matchingBaselines,
@@ -18,6 +19,10 @@ type Phase = keyof typeof phaseNames;
 const followingPhase:Partial<Record<Phase,Phase>> = {initial:'middle',middle:'late'};
 const statusNames = {draft:'草稿',submitted:'待评阅',returned:'已退回',reviewed:'已评分'};
 type Status = keyof typeof statusNames;
+const progressNames = {notStarted:'未开始',...statusNames,draft:'进行中'};
+type ProgressStatus = keyof typeof progressNames;
+const revisionTargets = {parameters:'模型参数',map:'地图判读',basis:'来源与局限',conclusion:'实验结论'};
+type RevisionTarget = keyof typeof revisionTargets;
 type ReviewStatus = Exclude<Status,'draft'>;
 const reviewStatuses:ReviewStatus[] = ['submitted','returned','reviewed'];
 const answerOptions = [
@@ -52,6 +57,7 @@ type Field = {key:string,label:string,unit:string,min:number,max:number,step:num
 type Lab = {
   id:string, version:number, status:Status, score:number|null, feedback:string|null, input:{parameters:Values,legacy:boolean},
   observations:Observations, checks:Check[], result:MapResult|null, configVersion:number|null, submittedAt:string|null,
+  revisionTarget?:RevisionTarget|null,
   previousRun?:{parameters:Values,result:MapResult}|null
 };
 type Detail = {
@@ -59,7 +65,7 @@ type Detail = {
   lab:Lab|null, fields:Field[], landmarks:Landmark[], closed?:boolean, teacherReference?:string|null
 };
 type Values = Record<string,number|null>;
-type Entry = {id:string,title:string,phase:Phase,scenarioId:string,published:boolean,status?:Status,
+type Entry = {id:string,eventId:string,title:string,phase:Phase,scenarioId:string,published:boolean,status:Status|null,revisionTarget?:RevisionTarget,
   result:{bearing:number|null,riverCentre:number|null,riverInterval:[number,number]|null,maximum:number,threshold:number,model:string|null,unit?:string}|null};
 type EventChoice = {id:string,name:string,stage:string};
 type LessonPack = {scenarioId:string,title:string,version:string};
@@ -73,10 +79,12 @@ type Setup = {
   readingKinds:{key:string,name:string}[], sampleReading:Reading|null,
   resourceChoices:ResourceEvidence[],
   teacherReference?:string|null,
-  progress?:Record<Status|'notStarted',number>
+  progress:Record<ProgressStatus,number>, roster:{id:string,name:string,username:string,status:ProgressStatus}[]
 };
 type ReviewEntry = {id:string,status:ReviewStatus,student:string,username:string,phase:Phase,title:string,score:number|null};
-type Props = {api:any,user:any,onChange:(target:string,params?:Record<string,string>)=>void,e?:{id:string},experimentId?:string,revision:number};
+type ExitGuard = (leave:()=>void)=>void;
+type Props = {api:any,user:any,onChange:(target:string,params?:Record<string,string>)=>void,e?:{id:string},experimentId?:string,
+  revision:number,onExitGuardChange:(guard:ExitGuard|null)=>void};
 const blank = ():Observations => ({mapViewed:false,windTo:null,landmarks:[],basis:'',conclusion:''});
 
 const fieldOptions = (items:{id:string,name:string}[]) => items.map(item=>({value:item.id,label:item.name}));
@@ -97,14 +105,19 @@ function ClassroomWorksheet({scenarioId,model}:{scenarioId:string,model:string})
     href={`${classroomBasePath}/classroom/worksheets/${worksheet.file}.html`}>打开学生任务单（可打印）</Button>;
 }
 
-function ReadingDetails({reading,href,fromStudentLab=false}:{reading:Reading,href?:string,fromStudentLab?:boolean}) {
+function ReadingDetails({reading,href,fromStudentLab=false,action}:{
+  reading:Reading,href?:string,fromStudentLab?:boolean,action?:ReactNode
+}) {
   return <details className={styles.reading}>
     <summary>{readingLabel(reading)}</summary>
     <Descriptions size="small" column={1} items={[
       {key:'source',label:'资料来源',children:reading.url ? <a href={reading.url} target="_blank" rel="noreferrer">{reading.source}</a> : reading.source},
       ...reading.fields.map(field=>({key:field.key,label:field.label,children:<span className={styles.readingValue}>{field.value}</span>}))
     ]}/>
-    {href && <Button href={href} target="_blank" rel={fromStudentLab?'opener':'noopener'}>查看资料库现行版本（新标签页）</Button>}
+    {(href || action) && <Space wrap>
+      {action}
+      {href && <Button href={href} target="_blank" rel={fromStudentLab?'opener':'noopener'}>查看资料库现行版本（新标签页）</Button>}
+    </Space>}
   </details>;
 }
 
@@ -117,12 +130,22 @@ function TeacherReference({guidance}:{guidance?:string|null}) {
   </details>;
 }
 
-function CheckList({ checks }: {checks:Check[]}) {
+const checkFields:Partial<Record<string,string>> = {
+  map:'map', landmarks:'map', conclusion:'conclusion', basis:'basis', wind:'wind',
+  monitoring:'monitoring', monitoringComparison:'monitoring', reading:'reading', resource:'resource'
+};
+
+function CheckList({ checks,onLocate }: {checks:Check[],onLocate?:(field:string)=>void}) {
   if (!checks.length) return null;
-  return <ul className={styles.checks} aria-label="自动检查结果">{checks.map(check=>
-    <li key={check.key}><Tag color={check.ok?'success':check.required?'error':'warning'}>
+  return <ul className={styles.checks} aria-label="自动检查结果">{checks.map(check=>{
+    const field = checkFields[check.key];
+    return <li key={check.key}><Tag color={check.ok?'success':check.required?'error':'warning'}>
       {check.ok?'通过':check.required?'待完成':'讲评参考'}
-    </Tag>{check.label}</li>)}</ul>;
+    </Tag>{check.label}
+      {!check.ok && check.required && field && onLocate &&
+        <Button type="link" size="small" aria-label={`去补填：${check.label}`} onClick={()=>onLocate(field)}>去补填</Button>}
+    </li>;
+  })}</ul>;
 }
 
 function ArchivedParameters({lab}:{lab:Lab}) {
@@ -164,8 +187,9 @@ function RunComparison({lab,result,previous,fields}:{
   </>;
 }
 
-function ResultMaps({ api,user,detail,onLandmark,onLayer }:Pick<Props,'api'|'user'> & {
-  detail:Detail,onLandmark:(id:string)=>void,onLayer?:(id:string)=>void
+function ResultMaps({ api,user,detail,onLandmark,onLayer,selectedId,activeLayer,afterMap,onProfileLandmark,frameRef,camera }:Pick<Props,'api'|'user'> & {
+  detail:Detail,onLandmark:(id:string)=>void,onLayer?:(id:string)=>void,selectedId:string,activeLayer?:string,afterMap?:ReactNode,
+  onProfileLandmark?:(id:string)=>void,frameRef?:Ref<HTMLDivElement>,camera?:DiffusionMapCamera
 }) {
   const {lab,config,landmarks} = detail;
   if (!lab?.result) return null;
@@ -178,20 +202,81 @@ function ResultMaps({ api,user,detail,onLandmark,onLayer }:Pick<Props,'api'|'use
   ];
   return <>
     {lab.previousRun && <RunComparison lab={lab} result={lab.result} previous={lab.previousRun} fields={detail.fields}/>}
-    <Tabs defaultActiveKey="gas" onChange={onLayer} items={maps.map(item=>({
+    <Tabs defaultActiveKey="gas" activeKey={activeLayer} onChange={onLayer} items={maps.map(item=>({
       key:item.key,label:item.label,children:<>
         {item.note && <p className={styles.caption}>{item.note}</p>}
         <DiffusionLabMap api={api} user={user} scenario={scenario} result={item.result} landmarks={landmarks} onLandmark={onLandmark}
-          companion={'companion' in item?item.companion:undefined}/>
+          companion={'companion' in item?item.companion:undefined} selectedId={selectedId}
+          compareProfile={item.key==='gas'} afterMap={item.key===activeLayer?afterMap:undefined} onProfileLandmark={onProfileLandmark}
+          camera={item.key==='gas'||item.key==='previous'?camera:undefined} cameraActive={item.key===activeLayer}
+          frameRef={item.key===activeLayer?frameRef:undefined}/>
       </>
     }))}/>
   </>;
 }
 
-function StudentExperiment({api,user,detail,entries,onStage,onStatusChanged}:Pick<Props,'api'|'user'> & {
-  detail:Detail,entries:Entry[],onStage:(id:string)=>void,onStatusChanged:()=>void
+type PhaseResult = NonNullable<Entry['result']>;
+type StageFocus = 'navigation'|'map'|'feedback';
+
+function PhaseComparison({entries,currentId,lab,busy,onStage}:{
+  entries:Entry[],currentId:string,lab:Lab|null,busy:boolean,onStage:(id:string,focus:StageFocus)=>void
 }) {
+  const result = lab?.result;
+  const level = lab?.input.parameters?.level ?? result?.input?.mapping?.level;
+  const stages = entries.flatMap(entry=>{
+    const summary = entry.id===currentId && result?.maximum!=null && level!=null ? {
+      bearing:result.bearing ?? null, riverCentre:result.river?.centreDistance ?? null,
+      riverInterval:result.river?.interval ?? null, maximum:result.maximum, threshold:level,
+      model:result.input?.model ?? null, unit:result.unit
+    } : entry.result;
+    return summary ? [{...entry,result:summary}] : [];
+  });
+  if (stages.length<2) return null;
+
+  const isRiver = (run:PhaseResult) => run.riverCentre!=null;
+  const unit = (run:PhaseResult) => run.unit || (isRiver(run)?'mg/L':'mg/m³');
+  const model = (run:PhaseResult) => run.model || '未记录';
+  const threshold = (run:PhaseResult) => `${run.threshold} ${unit(run)}`;
+  const distance = (value:number) => `${value.toLocaleString('zh-CN',{maximumFractionDigits:1})} m`;
+  const rows:{label:string,cell:(run:PhaseResult)=>string}[] = [
+    {label:'模型',cell:model},
+    {label:'浓度阈值',cell:threshold}
+  ];
+  if (stages.some(({result:run})=>!isRiver(run))) {
+    rows.push({label:'下风向',cell:run=>run.bearing==null?'—':`${run.bearing}°`});
+  }
+  if (stages.some(({result:run})=>isRiver(run))) {
+    rows.push({label:'理论峰位',cell:run=>run.riverCentre==null?'—':distance(run.riverCentre)});
+    rows.push({label:'阈值河段',cell:run=>!isRiver(run)?'—':run.riverInterval
+      ? `${distance(run.riverInterval[0])} 至 ${distance(run.riverInterval[1])}` : '图示段未达到阈值'});
+  }
+  rows.push({label:stages.every(({result:run})=>isRiver(run))?'图示河段峰值':'图示计算峰值',
+    cell:run=>`${run.maximum.toPrecision(4)} ${unit(run)}`});
+  const unlikeModels = new Set(stages.map(({result:run})=>model(run))).size>1;
+  const unlikeThresholds = new Set(stages.map(({result:run})=>threshold(run))).size>1;
+  return <Card className={styles.card}>
+    <table className={`${styles.runComparison} ${styles.phaseComparison}`}>
+      <caption>对照同一案例各阶段的计算</caption>
+      <thead><tr><th scope="col">项目</th>{stages.map(({id,phase})=><th key={id} scope="col" aria-current={id===currentId?'page':undefined}>
+        {id===currentId ? <>{phaseNames[phase]}<small>当前阶段</small></> : <Button type="link" disabled={busy}
+          aria-label={`打开${phaseNames[phase]}地图`} onClick={()=>onStage(id,'map')}>{phaseNames[phase]}</Button>}
+      </th>)}</tr></thead>
+      <tbody>{rows.map(({label,cell})=><tr key={label}><th scope="row">{label}</th>
+        {stages.map(({id,result:run})=><td key={id} className={id===currentId?styles.phaseCurrent:undefined}>{cell(run)}</td>)}</tr>)}</tbody>
+    </table>
+    {unlikeModels && <p className={styles.caption}>各阶段采用的模型不同。比较前请核对模型的适用条件和浓度单位。</p>}
+    {unlikeThresholds && <p className={styles.caption}>各阶段采用的浓度阈值不同。比较范围时，请同时说明各图所用的阈值。</p>}
+  </Card>;
+}
+
+type StudentExperimentContext = Pick<Props,'api'|'user'|'onExitGuardChange'> & {
+  entries:Entry[],onStage:(id:string,focus?:StageFocus)=>void,takeStageFocus:(id:string)=>StageFocus|undefined,
+  phaseList:{loading:boolean,error:string,reload:()=>void},eventClosed:boolean
+};
+
+function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClosed,onExitGuardChange,takeStageFocus}:StudentExperimentContext & {detail:Detail}) {
   const {config,fields,landmarks} = detail;
+  const {query:{labSection}} = useRouter();
   const {scenario,objective,instruction,requirements,plan,caseVersion} = config.config;
   const puff = config.config.model==='本地高斯烟团';
   const river = config.config.model==='河流一维对流扩散';
@@ -199,32 +284,81 @@ function StudentExperiment({api,user,detail,entries,onStage,onStatusChanged}:Pic
   const movementLabel = puff?'烟团移动方向':'烟羽扩散去向';
   const [lab,setLab] = useState(detail.lab);
   const [observations,setObservations] = useState<Observations>(()=>({...blank(),...detail.lab?.observations}));
+  const savedObservations = useRef(observations);
   const [values,setValues] = useState<Values>(()=>Object.fromEntries(fields.map(field=>[field.key,
     detail.lab?.input.legacy ? field.value : detail.lab?.input.parameters?.[field.key] ?? field.value])));
   const [pointId,setPointId] = useState('');
+  const [readingNeedsReview,setReadingNeedsReview] = useState(false);
+  const [phaseRefreshRequested,setPhaseRefreshRequested] = useState(false);
   const mapAnswers = useRef<HTMLDivElement>(null);
+  const phaseNavigation = useRef<HTMLElement>(null);
   const [layer,setLayer] = useState('gas');
+  const mapCamera = useRef<DiffusionMapCamera['current']>(null);
+  const [evidencePointId,setEvidencePointId] = useState('');
+  const restoreMapFocus = useRef(false);
+  const fieldPrefix = useId();
   const [busy,setBusy] = useState(false);
+  const [runRequestId,setRunRequestId] = useState<string|null>(null);
   const unconfirmedSubmission = useRef<Observations|null>(null);
   const [error,setError] = useState<{message:string,duringRun:boolean}|null>(null);
   const [notice,setNotice] = useState('');
+  const [exitAction,setExitAction] = useState<{leave:()=>void}|null>(null);
+  const [exitSaveFailed,setExitSaveFailed] = useState(false);
   const [checked,setChecked] = useState(()=>Boolean(detail.lab?.observations?.mapViewed || detail.lab?.observations?.landmarks?.length ||
     detail.lab?.observations?.basis || detail.lab?.observations?.conclusion || detail.lab?.observations?.windTo!=null));
+  const [visibleChecks,setVisibleChecks] = useState<Check[]|undefined>(()=>checked?detail.lab?.checks:undefined);
   const point = landmarks.find(item=>item.id===pointId);
-  const locked = !!detail.closed || !config.published || lab?.status==='submitted' || lab?.status==='reviewed';
-  const changed = !!lab?.result && fields.some(field=>values[field.key]!==lab.input.parameters[field.key]);
-  const phaseResults = entries.flatMap(({id,phase,result})=>{
-    if (!result) return [];
-    const unit = result.unit||'mg/m³';
-    const flow = result.riverCentre!=null?`理论峰位 ${result.riverCentre.toLocaleString('zh-CN',{maximumFractionDigits:1})} m`
-      : `下风向 ${result.bearing}°`;
-    const reach = result.riverCentre==null ? '' : result.riverInterval
-      ? ` · 阈值河段 ${result.riverInterval.map(distance=>distance.toFixed(1)).join('–')} m` : ' · 图示段未达到阈值';
-    return [{key:id,label:phaseNames[phase],children:`${result.model||'本地高斯烟羽'} · ${flow} · 阈值 ${result.threshold} ${unit} · 峰值 ${result.maximum.toPrecision(4)} ${unit}${reach}`}];
-  });
+  const answer = observations.landmarks.find(item=>item.id===pointId);
+  const currentEntry = entries.find(item=>item.id===config.id);
+  const stageClosed = eventClosed || !!detail.closed || !(currentEntry?.published ?? config.published);
+  const locked = stageClosed || lab?.status==='submitted' || lab?.status==='reviewed';
+  const changedFields = lab?.result ? fields.filter(field=>values[field.key]!==lab.input.parameters[field.key]) : [];
+  const changed = changedFields.length>0;
+  const parametersDirty = lab?.result && !lab.input.legacy ? changed : fields.some(field=>values[field.key]!==field.value);
+  const observationsDirty = observations!==savedObservations.current &&
+    JSON.stringify(observations)!==JSON.stringify(savedObservations.current);
+  const dirty = observationsDirty || !locked && (parametersDirty || !!runRequestId);
+  const writingDisabled = locked || busy || !!runRequestId;
+  useEffect(()=>{
+    if (!dirty) return;
+    onExitGuardChange(leave=>{
+      setExitSaveFailed(false);
+      setExitAction(current=>current ?? {leave});
+    });
+    const warn = (event:BeforeUnloadEvent) => {event.preventDefault();event.returnValue='';};
+    window.addEventListener('beforeunload',warn);
+    return ()=>{
+      onExitGuardChange(null);
+      window.removeEventListener('beforeunload',warn);
+    };
+  },[dirty,onExitGuardChange]);
+  useEffect(()=>{
+    const focus = takeStageFocus(config.id);
+    if (!focus) return;
+    const section = focus==='map'?'map-section':focus==='feedback'?'feedback':null;
+    const sectionTarget = section && document.getElementById(`${fieldPrefix}-${section}`);
+    const target = sectionTarget || phaseNavigation.current;
+    target?.focus({preventScroll:true});
+    target?.scrollIntoView({block:sectionTarget?'start':'nearest'});
+  },[config.id,fieldPrefix,takeStageFocus]);
+  const focusReferenceSection = useCallback((section:LabReturnSection) => {
+    const target = document.getElementById(`${fieldPrefix}-${section}`) ?? document.getElementById(`${fieldPrefix}-case`);
+    target?.focus({preventScroll:true});
+    target?.scrollIntoView({block:'start'});
+  },[fieldPrefix]);
+  useEffect(()=>{
+    if (isLabReturnSection(labSection)) focusReferenceSection(labSection);
+  },[labSection,focusReferenceSection]);
+  useEffect(()=>{
+    const restoreFocus = ({origin,data}:MessageEvent) => {
+      if (origin===window.location.origin && data?.type===labReturnMessage && data.event===config.eventId &&
+          data.experiment===config.id && isLabReturnSection(data.section)) focusReferenceSection(data.section);
+    };
+    window.addEventListener('message',restoreFocus);
+    return ()=>window.removeEventListener('message',restoreFocus);
+  },[config.eventId,config.id,focusReferenceSection]);
   const finished = lab?.status==='submitted'||lab?.status==='reviewed';
-  const nextStage = !detail.closed && entries.find(item=>item.published&&item.phase===followingPhase[config.phase]);
-  const progress = finished ? 5 : checked ? 4 : lab?.result ? 3 : 1;
+  const nextStage = !eventClosed && !detail.closed && entries.find(item=>item.published&&item.phase===followingPhase[config.phase]);
   const canReadMonitoring = apiAllowed(user,'teaching-diffusion.read','GET',`${base}/${config.id}/monitoring`);
   const canReadHistory = pageAllowed(user,'history') && canReadMonitoring;
   const canReadPlans = pageAllowed(user,'plans') && canReadMonitoring;
@@ -236,9 +370,47 @@ function StudentExperiment({api,user,detail,entries,onStage,onStatusChanged}:Pic
   const canReadResources = pageAllowed(user,'resources') && apiAllowed(user,'teaching-diffusion.read','GET',`${base}/${config.id}/resources`);
   const readingAnswer = observations.reading || emptyReading;
   const resourceAnswer = observations.resource || emptyResource;
+  const monitoringAnswer = observations.monitoring || emptyEvidence;
   const pick = useCallback((id:string)=>setPointId(id),[]);
-  const update = (patch:Partial<Observations>) => {setObservations(prev=>({...prev,...patch}));setChecked(false);};
+  const focusMap = useCallback(()=>{
+    mapAnswers.current?.focus({preventScroll:true});
+    mapAnswers.current?.scrollIntoView({block:'nearest'});
+  },[]);
+  const pickFromMap = useCallback((id:string)=>{pick(id);focusMap();},[pick,focusMap]);
+  useEffect(()=>{
+    if (layer!=='gas' || !restoreMapFocus.current) return;
+    // Wait for the reactivated tab to remove its hidden class before moving focus.
+    const frame = requestAnimationFrame(()=>{
+      restoreMapFocus.current=false;
+      focusMap();
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[layer,focusMap]);
+  const goToCurrentMap = () => {
+    if (layer==='gas') focusMap();
+    else {
+      restoreMapFocus.current=true;
+      setLayer('gas');
+    }
+  };
+  const fieldId = (name:string) => `${fieldPrefix}-${name}`;
+  const focusField = (name:string, block:ScrollLogicalPosition='center') => {
+    const target = document.getElementById(fieldId(name));
+    target?.focus({preventScroll:true});
+    target?.scrollIntoView({block});
+  };
+  const locateCheckField = (field:string) => {
+    if (field==='map') goToCurrentMap();
+    else focusField(field);
+  };
+  const changeParameter = (key:string,value:number|null) => {
+    setValues(previous=>({...previous,[key]:value}));
+    setChecked(false);
+    setNotice('');
+  };
+  const update = (patch:Partial<Observations>) => {setObservations(prev=>({...prev,...patch}));setChecked(false);setNotice('');};
   const save = async (action:'run'|'observations'|'submit') => {
+    if (action!=='run' && runRequestId) return false;
     setBusy(true);setError(null);setNotice('');
     try {
       const path = `${base}/${config.id}`;
@@ -248,44 +420,228 @@ function StudentExperiment({api,user,detail,entries,onStage,onStatusChanged}:Pic
         if (current.lab?.status==='submitted' || current.lab?.status==='reviewed') {
           if (unconfirmedSubmission.current!==observations) {
             setError({message:'服务器已有提交。请复制本页补充的内容，再刷新查看已提交版本。',duringRun:false});
-            return;
+            return false;
           }
           saved=current.lab;
         } else if (current.lab?.version!==lab?.version) {
           setError({message:'服务器上的实验记录已更新。请复制本页填写的内容，再刷新核对后提交。',duringRun:false});
-          return;
+          return false;
         }
         unconfirmedSubmission.current=null;
       }
+      // getRandomValues is also available on the classroom's private HTTP address.
+      const requestId = action==='run' ? runRequestId ?? Array.from(crypto.getRandomValues(new Uint8Array(16)),
+        byte=>byte.toString(16).padStart(2,'0')).join('') : undefined;
+      if (requestId) setRunRequestId(requestId);
       const body = action==='run'
-        ? {version:lab?.version ?? 0, configVersion:config.version, model:config.config.model, parameters:Object.fromEntries(fields.filter(field=>field.editable).map(field=>[field.key,values[field.key]]))}
+        ? {version:lab?.version ?? 0, configVersion:config.version, model:config.config.model,
+          runRequestId:requestId,
+          parameters:Object.fromEntries(fields.filter(field=>field.editable).map(field=>[field.key,values[field.key]])),
+          ...(observationsDirty && {observations})}
         : {version:lab?.version,observations};
       const next:Lab = saved ?? (await api(`${path}/${action}`,{method:action==='observations'?'PUT':'POST',body})).lab;
+      if (action==='run') setRunRequestId(null);
       unconfirmedSubmission.current=null;
       setLab(next);
-      setObservations({...blank(),...next.observations});
+      savedObservations.current = {...blank(),...next.observations};
+      setObservations(savedObservations.current);
       setChecked(action!=='run');
-      if(action==='run'){setPointId('');setLayer('gas');}
-      if (action==='run'||next.status!==lab?.status) onStatusChanged();
-      setNotice(action==='run'?(river?'计算已保存。请在河道图中选择判读断面。':'计算已保存。请在地图中选择假设地标。')
+      setVisibleChecks(action==='run'?undefined:next.checks);
+      if(action==='run') setLayer('gas');
+      if (action==='run'||next.status!==lab?.status) phaseList.reload();
+      setNotice(action==='run'?(changed?'新计算和草稿已保存。请重新判读本次地图，并核对已有结论。'
+        :river?'计算已保存。请在河道图中选择判读断面。':'计算已保存。请在地图中选择假设地标。')
         :action==='observations'?'草稿已保存，检查结果已更新。':'实验已提交，请在此页查看反馈。');
+      return true;
     } catch(err:any) {
-      if (action==='submit' && (err.status==null || err.status===409 || err.status>=500)) {
+      if (action==='run' && (err.status==null || err.status>=500)) {
+        setError({message:'暂时无法确认计算是否已保存。恢复连接后，点击「重试本次计算」取回结果。',duringRun:true});
+      } else if (action==='run') {
+        setRunRequestId(null);
+        setError({message:err.status===409?(changed?'实验记录或阶段状态已更新。请先还原参数，复制本页未保存的笔记，再刷新核对。'
+          :'实验记录或阶段状态已更新。请先复制本页未保存的笔记，再刷新核对。'):err.message,duringRun:true});
+      } else if (action==='submit' && (err.status==null || err.status===409 || err.status>=500)) {
         unconfirmedSubmission.current ??= observations;
         setError({message:'暂时无法确认是否已提交。请保留本页，恢复连接后再次点击「提交教师评阅」核对。',duringRun:false});
-      } else setError({message:err.message,duringRun:action==='run'});
+      } else if (action==='submit' && err.status===400 && Array.isArray(err.data?.checks)) {
+        setVisibleChecks(err.data.checks);
+        setChecked(true);
+        setNotice(err.message);
+      } else setError({message:err.message,duringRun:false});
     }
     finally {setBusy(false);}
+    return false;
   };
   const mapReady = !!lab?.result && !changed;
+  const canSaveBeforeExit = !locked && mapReady && !parametersDirty && observationsDirty && !runRequestId && !unconfirmedSubmission.current;
+  const completeExit = () => {
+    setExitAction(null);
+    exitAction?.leave();
+  };
+  const writeupReady = mapReady || (locked && !!lab);
+  const chooseReading = (id:string) => {
+    if (id===readingAnswer.id) return;
+    setReadingNeedsReview(Boolean(readingAnswer.explanation.trim()));
+    update({reading:{...readingAnswer,id}});
+  };
+  const returned = lab?.status==='returned';
+  const revisionTarget = lab?.revisionTarget ?? (writeupReady?'conclusion':'parameters');
+  const revisionReady = revisionTarget==='parameters' || mapReady;
+  const hasChecks = writeupReady && (!!visibleChecks?.length || locked);
+  const runReady = !locked && !busy && fields.every(field=>values[field.key]!==null);
+  const failedCheck = checked ? visibleChecks?.find(check=>check.required && !check.ok) : undefined;
+  const failedField = failedCheck && checkFields[failedCheck.key];
+  const getNextAction = () => {
+    if (runRequestId) return {step:2,label:'前往重试本次计算',open:()=>focusField('run','start')};
+    if (!mapReady) {
+      if (fields.some(field=>values[field.key]===null)) return {step:1,label:'前往确认参数',open:()=>focusField('parameters','start')};
+      return {step:2,label:'前往运行模型',open:()=>focusField('run','start')};
+    }
+    if (!observations.mapViewed || !observations.landmarks.length) return {step:3,label:'前往地图判读',open:goToCurrentMap};
+    if (!checked) return {step:4,label:'前往保存草稿并检查',open:()=>focusField('check','start')};
+    if (failedCheck && failedField) return {step:4,label:`去补填：${failedCheck.label}`,open:()=>locateCheckField(failedField)};
+    if (failedCheck) return {step:4,label:'查看检查结果',open:()=>focusField('checks','start')};
+    if (returned && !dirty && !notice) return {step:revisionTarget==='parameters'?1:revisionTarget==='map'?3:4,
+      label:`前往${revisionTargets[revisionTarget]}`,open:()=>locateCheckField(revisionTarget)};
+    return {step:5,label:'前往提交',open:()=>focusField('submit','start')};
+  };
+  const nextAction = !locked && (lab || dirty) ? getNextAction() : null;
+  const progress = finished ? 5 : nextAction?.step ?? 1;
+  const steps = [
+    ['案例阅读','case'], ['参数确认','parameters'], ['运行模型',runReady && 'run'],
+    ['地图判读',mapReady && 'map-section'], ['自动检查',hasChecks ? 'checks' : writeupReady && !writingDisabled && 'check'],
+    ['提交',writeupReady && (locked ? 'submitted' : !writingDisabled && 'submit')]
+  ] as const;
+  const canJudge = !writingDisabled && layer==='gas';
+  const proposedPoint = landmarks.find(item=>item.id===monitoringAnswer.landmarkId);
+  const recordsAtPoint = (landmark:Landmark) => {
+    const [lon,lat] = landmark.geometry.coordinates;
+    return monitoring.filter(item=>{
+      if (item.point!==landmark.properties.name) return false;
+      const reference = referencePoints.find(reference=>reference.id===item.pointId);
+      const sampleLon = item.lon ?? reference?.lon;
+      const sampleLat = item.lat ?? reference?.lat;
+      return sampleLon!=null && sampleLat!=null && Math.abs(sampleLon-lon)<=0.00001 && Math.abs(sampleLat-lat)<=0.00001;
+    });
+  };
+  const pointRecordCount = point ? recordsAtPoint(point).length : 0;
+  const evidencePoint = landmarks.find(item=>item.id===evidencePointId);
+  const openPointEvidence = (id:string) => {
+    setEvidencePointId(id);
+    const table = document.getElementById(fieldId('monitoring-records')) as HTMLDetailsElement|null;
+    if (table) table.open=true;
+    focusField('monitoring-records-toggle');
+  };
+  const showMonitoringForm = (id:string) => {
+    if (monitoringAnswer.landmarkId!==id) update({monitoring:{...monitoringAnswer,landmarkId:id}});
+    focusField('monitoring');
+  };
+  const mapControls = <div className={styles.readMap} ref={mapAnswers} tabIndex={-1} role="group" aria-label={river?'断面判读':'地标判读'}>
+    <div className={styles.mapAnswerFields}>
+      <label className={styles.inlineField}><span>{river?'选择断面或参照点':'选择地标'}</span>
+        <Select aria-label="选择地标" showSearch optionFilterProp="label" value={pointId||undefined}
+          placeholder="点击图上的标记，或从列表选择"
+          onChange={pick} options={landmarks.map(item=>({value:item.id,label:item.properties.name}))}/>
+      </label>
+      {point && <label className={styles.inlineField}><span>{point.properties.name}的判读</span>
+        <Select aria-label={`${point.properties.name}的判读`} disabled={!canJudge} value={answer?.state}
+          placeholder="依据本次计算图层选择" options={choices}
+          onChange={state=>update({landmarks:[...observations.landmarks.filter(item=>item.id!==point.id),{id:point.id,state}]})}/>
+      </label>}
+      {answer && canJudge && <Button type="link" onClick={()=>update({landmarks:observations.landmarks.filter(item=>item.id!==pointId)})}>清除当前判读</Button>}
+    </div>
+    {point && <p className={styles.caption} role="status">{point.properties.kind}
+      {point.properties.riverDistance!==undefined&&` · 沿河 ${point.properties.riverDistance} m`}
+      {point.properties.description&&` · ${point.properties.description}`}</p>}
+    <Checkbox checked={observations.mapViewed} disabled={!canJudge} onChange={event=>update({mapViewed:event.target.checked})}>
+      {river?'我已查看本次河道浓度地图':'我已查看本次高斯计算地图'}
+    </Checkbox>
+    {layer!=='gas' && <Button size="small" onClick={goToCurrentMap}>回到本次计算</Button>}
+    {point && monitoring.length>0 && <div>
+      {pointRecordCount>0 ? <Button size="small" onClick={()=>openPointEvidence(point.id)}>
+        查看此点监测记录（{pointRecordCount}）
+      </Button> : <span className={styles.caption}>本阶段没有与此点匹配的监测记录。</span>}
+    </div>}
+    {point && canJudge && monitoring.length>0 && <Button size="small" onClick={()=>showMonitoringForm(point.id)}>
+      {proposedPoint?.id===point.id?'查看此点的布点建议':proposedPoint?'改用此点作为拟布点':'用此点填写布点建议'}
+    </Button>}
+    {observations.landmarks.length>0 && <ul className={styles.answers}>{observations.landmarks.map(answer=>{
+      const item = landmarks.find(point=>point.id===answer.id);
+      return item && <li key={answer.id} className={answer.id===pointId?styles.selected:''}>
+        <Button type="link" onClick={()=>pick(item.id)}>{item.properties.name}</Button>{choices.find(option=>option.value===answer.state)?.label}
+      </li>;
+    })}</ul>}
+  </div>;
   return <>
-    <Steps size="small" current={progress} className={styles.steps}
-      items={['案例阅读','参数确认','运行模型','地图判读','自动检查','提交'].map(title=>({title}))}/>
-    {lab?.feedback && <Alert className={styles.notice} type={lab.status==='returned'?'warning':'info'} showIcon
-      message={lab.status==='returned'?'教师已退回，请按反馈修改':`教师反馈${lab.score===null?'':` · ${lab.score} 分`}`} description={lab.feedback}/>}
-    {locked && <Alert className={styles.notice} type="info" message={detail.closed||!config.published?'当前阶段已关闭，可查看已保存的记录。':statusNames[lab!.status]}/>}
+    <Modal title="实验有未保存的修改" open={!!exitAction} maskClosable={false} closable={!busy} keyboard={!busy}
+      onCancel={()=>{if (!busy) setExitAction(null);}}
+      footer={<Space wrap>
+        <Button disabled={busy} onClick={()=>setExitAction(null)}>继续填写</Button>
+        <Button danger disabled={busy} onClick={completeExit}>放弃修改并离开</Button>
+        {canSaveBeforeExit && <Button type="primary" loading={busy} disabled={busy} aria-label="保存草稿并离开" onClick={async()=>{
+          setExitSaveFailed(false);
+          if (await save('observations')) completeExit();
+          else setExitSaveFailed(true);
+        }}>保存草稿并离开</Button>}
+      </Space>}>
+      <p>{stageClosed ? '本阶段已关闭。可留在本页复制尚未保存的内容。'
+        : runRequestId ? '计算结果等待核对。可留在本页重试并取回草稿。'
+        : parametersDirty ? '参数修改需运行模型才能保存。你可以继续填写并自行运行模型。'
+        : unconfirmedSubmission.current ? '提交结果等待核对。你可以继续填写并在原页核对提交。'
+        : '保存草稿后，可以在待办中继续本阶段。'}</p>
+      {exitSaveFailed && <Alert type="error" showIcon message={error?.message || '草稿保存失败，请重试或继续填写。'}/>}
+    </Modal>
+    <nav className={styles.steps} aria-label="实验步骤">
+      {steps.map(([title,target],index)=><button key={title} type="button" aria-label={`跳到${title}`} disabled={!target}
+        aria-current={progress===index?'step':undefined} onClick={()=>{if (target) focusField(target,'start');}}>{title}</button>)}
+    </nav>
+    <nav ref={phaseNavigation} className={`${styles.phaseNavigation} ${styles.stepTarget}`}
+      tabIndex={-1} aria-label="同一案例的实验阶段">
+      {(Object.entries(phaseNames) as [Phase,string][]).map(([phase,name])=>{
+        const entry = entries.find(item=>item.phase===phase);
+        const current = config.phase===phase;
+        const status = current ? lab?.status : entry?.status;
+        const closed = current ? stageClosed : eventClosed || !!detail.closed || !entry?.published;
+        const label = status ? statusNames[status] : closed ? '暂不可进入' : '未开始';
+        const canOpen = !current && entry && (!closed || status);
+        return <div key={phase} aria-current={current?'page':undefined} className={styles.phaseItem}>
+          {canOpen ? <Button type="link" disabled={busy} onClick={()=>onStage(entry.id)}>{name}</Button> : <strong>{name}</strong>}
+          <span>{current?'当前 · ':''}{closed && status ? `已关闭 · ${label}` : label}</span>
+        </div>;
+      })}
+    </nav>
+    {!eventClosed && !detail.closed && <Space wrap className={styles.phaseRefresh}>
+      <Button size="small" aria-disabled={phaseList.loading || busy}
+        onClick={()=>{
+          if (phaseList.loading || busy) return;
+          setPhaseRefreshRequested(true);
+          phaseList.reload();
+        }}>刷新开放阶段</Button>
+      {(phaseRefreshRequested || phaseList.error) && <span className={styles.caption} role="status">
+        {phaseList.loading?'正在查询开放阶段…':phaseList.error?'未能查询开放阶段，请重试。':'开放阶段已更新。'}
+      </span>}
+    </Space>}
+    {lab?.feedback && <section id={fieldId('feedback')} tabIndex={-1} aria-label="教师反馈" className={styles.stepTarget}>
+      <Alert className={styles.notice} type={returned?'warning':'info'} showIcon
+      message={returned?'教师已退回，请按反馈修改':lab.status==='submitted'?'上次退回反馈':`教师反馈${lab.score===null?'':` · ${lab.score} 分`}`}
+      description={<>
+        <div className={styles.readingValue}>{lab.feedback}</div>
+        {returned && lab.revisionTarget && <p>修改位置　{revisionTargets[lab.revisionTarget]}</p>}
+        {returned && !locked && !revisionReady && <p>确认参数并运行模型后，可继续查看此处。</p>}
+        {returned && !locked && revisionReady && <Button size="small" disabled={busy}
+          onClick={()=>locateCheckField(revisionTarget)}>去修改{revisionTargets[revisionTarget]}</Button>}
+      </>}/>
+    </section>}
+    {nextAction && <section className={styles.nextAction} aria-label="下一步">
+      <div><strong>下一步</strong>
+        {dirty ? <p>有未保存的内容</p> : lab && <p>当前进度已保存</p>}
+      </div>
+      <Button disabled={busy} onClick={nextAction.open}>{nextAction.label}</Button>
+    </section>}
+    {locked && <Alert className={styles.notice} type="info" message={stageClosed?'当前阶段已关闭，可查看已保存的记录。':statusNames[lab!.status]}/>}
     {lab?.input.legacy && <Alert className={styles.notice} type="info" message={locked?'这是历史提交，可查阅原有记录和反馈。':'这是旧版草稿，请重新运行模型进入地图判读。'}/>}
-    <Card title="案例与任务" className={styles.card} extra={<Tag>{phaseNames[config.phase]} · 配置 v{config.version}</Tag>}>
+    <Card title="案例与任务" role="region" aria-label="案例与任务" id={fieldId('case')} tabIndex={-1}
+      className={`${styles.card} ${styles.stepTarget}`} extra={<Tag>{phaseNames[config.phase]} · 配置 v{config.version}</Tag>}>
       <Descriptions size="small" column={{xs:1,sm:2}} items={[
         {key:'case',label:'教学案例',children:scenario.name},{key:'pollutant',label:'案例污染物',children:scenario.pollutant},
         {key:'date',label:'案例发生时间',children:scenario.occurredAt},{key:'scale',label:'案例规模',children:scenario.scale}
@@ -300,73 +656,89 @@ function StudentExperiment({api,user,detail,entries,onStage,onStatusChanged}:Pic
       </Button>}
       {!!readings.length && <div className={styles.notice}>
         <h3>教师指定的阅读资料</h3>
+        {!locked && !writeupReady && <p className={styles.caption}>可先阅读资料，运行模型后再选用并填写引用说明。</p>}
         {readings.map(reading=><ReadingDetails key={reading.id} reading={reading} fromStudentLab
+          action={writeupReady && !locked && <Button size="small" disabled={writingDisabled} onClick={()=>{
+            chooseReading(reading.id);
+            focusField('reading-explanation');
+          }}>{readingAnswer.id===reading.id?'查看此资料的引用说明':'引用此资料'}</Button>}
           href={reading.kind && canReadRecords && apiAllowed(user,'records.read','GET',`/ops/records/${reading.id}`)
             ? classroomBasePath+roleHref('student',{...labContext,module:'records',kind:reading.kind,record:reading.id}) : undefined}/>)}
       </div>}
     </Card>
-    {lab?.input.legacy && locked ? <Card className={styles.card}><ArchivedParameters lab={lab}/></Card> : <Card title={`确认参数 · ${config.config.model || '本地高斯烟羽'}`} className={styles.card}>
-      {puff&&<p className={styles.caption}>用虚构惰性示踪物练习瞬时释放。改变经过时间可观察烟团移动，扩散尺度由当前参数给定。</p>}
-      <div className={styles.parameters}>{fields.map(field=><label key={field.key} className={styles.field}>
-        <span>{field.label}（{field.unit}）</span>
-        <InputNumber aria-label={field.label} value={values[field.key]} min={field.min} max={field.max} step={field.step}
-          disabled={!field.editable||locked||busy}
-          onChange={value=>{setValues(prev=>({...prev,[field.key]:value}));setChecked(false);setNotice('');}}/>
-        <small>{field.editable?'可调整':'教师设定'} · {field.source}</small>
-      </label>)}</div>
-      <Space wrap><Button type="primary" loading={busy} disabled={locked||fields.some(field=>values[field.key]===null)} onClick={()=>save('run')}>
-        {lab?.result?'重新运行模型':'运行模型'}
-      </Button>{lab?.status && <Tag>{statusNames[lab.status]}</Tag>}</Space>
-      {error?.duringRun && <Alert className={styles.notice} type="error" showIcon message={error.message}/>}
-      {changed && <p className={styles.caption}>参数已修改。重新运行后，请依据新结果判读。</p>}
-    </Card>}
-    {mapReady && <Card title={river?'在河道示意图上判读断面':'在地图上判读假设地标'} className={styles.card}>
-      <ResultMaps key={lab!.result!.id} api={api} user={user} detail={{...detail,lab}} onLandmark={pick} onLayer={setLayer}/>
-      <div className={styles.readMap} ref={mapAnswers} tabIndex={-1}>
-        <Checkbox checked={observations.mapViewed} disabled={locked||busy||layer!=='gas'} onChange={event=>update({mapViewed:event.target.checked})}>
-          {river?'我已查看本次河道浓度地图':'我已查看本次高斯计算地图'}
-        </Checkbox>
-        <label className={styles.inlineField}><span>选择地标</span>
-          <Select aria-label="选择地标" showSearch optionFilterProp="label" value={pointId||undefined}
-            placeholder="点击地图地标，或从列表选择"
-            onChange={pick} options={landmarks.map(item=>({value:item.id,label:item.properties.name}))}/>
-        </label>
-        {point && <label className={styles.inlineField}><span>{point.properties.name}的判读</span>
-          <Select aria-label={`${point.properties.name}的判读`} disabled={locked||busy||layer!=='gas'} value={observations.landmarks.find(item=>item.id===point.id)?.state}
-            placeholder="依据本次计算图层选择" options={choices}
-            onChange={state=>update({landmarks:[...observations.landmarks.filter(item=>item.id!==point.id),{id:point.id,state}]})}/>
-        </label>}
-        {layer!=='gas' && <p className={styles.caption}>切回本次计算图层后填写判读。</p>}
-        {observations.landmarks.length>0 && <ul className={styles.answers}>{observations.landmarks.map(answer=>{
-          const item = landmarks.find(point=>point.id===answer.id);
-          return item && <li key={answer.id}><Button type="link" onClick={()=>pick(item.id)}>{item.properties.name}</Button>{choices.find(option=>option.value===answer.state)?.label}</li>;
-        })}</ul>}
-      </div>
+    <Card title={lab?.input.legacy && locked?undefined:`确认参数 · ${config.config.model || '本地高斯烟羽'}`}
+      role="region" aria-label="确认参数" id={fieldId('parameters')} tabIndex={-1} className={`${styles.card} ${styles.stepTarget}`}>
+      {lab?.input.legacy && locked ? <ArchivedParameters lab={lab}/> : <>
+        {puff&&<p className={styles.caption}>用虚构惰性示踪物练习瞬时释放。改变经过时间可观察烟团移动，扩散尺度由当前参数给定。</p>}
+        <div className={styles.parameters}>{fields.map(field=><label key={field.key} className={styles.field}>
+          <span>{field.label}（{field.unit}）</span>
+          <InputNumber id={fieldId(`parameter-${field.key}`)} aria-label={field.label}
+            value={values[field.key]} min={field.min} max={field.max} step={field.step}
+            className={styles.stepTarget}
+            disabled={!field.editable||writingDisabled}
+            onChange={value=>changeParameter(field.key,value)}/>
+          <small>{field.editable?'可调整':'教师设定'} · {field.source}</small>
+        </label>)}</div>
+        {changed && lab && !lab.input.legacy && <div className={styles.pendingParameters}>
+          <p className={styles.caption} role="status">已修改 {changedFields.length} 项参数。
+            {changedFields.length>1 && '做单变量对照时，请只保留要研究的一项修改。'}
+          </p>
+          <table className={`${styles.runComparison} ${styles.pendingParameterTable}`}>
+            <caption>运行前核对参数改动</caption>
+            <thead><tr><th scope="col">参数</th><th scope="col">当前结果用值</th><th scope="col">待运行值</th><th scope="col">操作</th></tr></thead>
+            <tbody>{changedFields.map(field=>{
+              const previous = lab.input.parameters[field.key];
+              const pending = values[field.key];
+              return <tr key={field.key}><th scope="row">{field.label}（{field.unit}）</th>
+                <td>{previous??'—'}</td><td>{pending??'待填写'}</td>
+                <td>{field.editable && previous!=null && <Button type="link" size="small" disabled={writingDisabled}
+                  aria-label={`恢复${field.label}`} onClick={()=>{
+                    changeParameter(field.key,previous);
+                    setError(null);
+                    focusField(`parameter-${field.key}`);
+                  }}>恢复</Button>}</td>
+              </tr>;
+            })}</tbody>
+          </table>
+        </div>}
+        <Space wrap><Button id={fieldId('run')} aria-labelledby={fieldId('run-label')} className={styles.stepTarget}
+          type="primary" loading={busy} disabled={!runReady} onClick={()=>save('run')}>
+          <span id={fieldId('run-label')}>{runRequestId && !busy?'重试本次计算':lab?.result?'重新运行模型':'运行模型'}</span>
+        </Button>{changed && lab && !lab.input.legacy && <Button disabled={writingDisabled} onClick={()=>{
+          setValues(lab.input.parameters);
+          setError(null);
+          focusField('parameters','start');
+        }}>恢复当前结果的参数</Button>}{lab?.status && <Tag>{statusNames[lab.status]}</Tag>}</Space>
+        {error?.duringRun && <Alert className={styles.notice} type="error" showIcon message={error.message}/>}
+        {changed && <p className={styles.caption}>重新运行会保存已填写的笔记和引用。请依据新地图重做判读，再核对结论。</p>}
+      </>}
+    </Card>
+    {mapReady && <Card title={river?'在河道示意图上判读断面':'在地图上判读假设地标'}
+      role="region" aria-label="地图判读" id={fieldId('map-section')} tabIndex={-1} className={`${styles.card} ${styles.stepTarget}`}>
+      <ResultMaps key={lab!.result!.id} api={api} user={user} detail={{...detail,lab}} onLandmark={pickFromMap}
+        onLayer={setLayer} activeLayer={layer} selectedId={pointId} afterMap={mapControls} onProfileLandmark={pick} camera={mapCamera}/>
       {resources.length>0 && canReadResources && <Button className={styles.notice} target="_blank" rel="opener"
         href={classroomBasePath+roleHref('student',{...labContext,module:'resources'})}>查看本阶段应急资源（新标签页）</Button>}
     </Card>}
     {mapReady && resources.length>0 && <Card title="应急资源建议" className={styles.card}>
       <details>
         <summary>比较教师指定的资源</summary>
-        <ResourceEvidenceTable resources={resources} centre={scenario} onLandmark={id=>{pick(id);mapAnswers.current?.focus();}}/>
+        <ResourceEvidenceTable resources={resources} centre={scenario} onLandmark={pickFromMap}/>
       </details>
-      <div className={styles.writeup}>
+      <div className={`${styles.writeup} ${styles.stepTarget}`} id={fieldId('resource')} tabIndex={-1} role="group" aria-label="资源建议">
         <label className={styles.field}><span>建议使用的资源</span>
-          <Select aria-label="建议使用的资源" value={resourceAnswer.id||undefined} disabled={locked||busy} allowClear
+          <Select aria-label="建议使用的资源" value={resourceAnswer.id||undefined} disabled={writingDisabled} allowClear
             options={resources.map(item=>({value:item.id,label:`${item.name} · ${item.available} ${item.unit}`}))}
             placeholder="从本阶段资源中选择" onChange={id=>update({resource:{...resourceAnswer,id:id||''}})}/>
         </label>
         <label className={styles.field}><span>资源建议说明（至少10字）</span>
-          <Input.TextArea aria-label="资源建议说明" value={resourceAnswer.reason} readOnly={locked||busy} rows={3}
+          <Input.TextArea aria-label="资源建议说明" value={resourceAnswer.reason} readOnly={writingDisabled} rows={3}
             maxLength={5000} placeholder="结合本次地图、资源位置与数量写出理由，并说明还需核查什么。"
             onChange={event=>update({resource:{...resourceAnswer,reason:event.target.value}})}/>
         </label>
       </div>
     </Card>}
-    {phaseResults.length>1&&<Card title="对照同一案例各阶段的计算" className={styles.card}>
-      <Descriptions size="small" column={1} items={phaseResults}/>
-      <p className={styles.caption}>{river?'比较各阶段的峰位与阈值河段前，请核对阈值、经过时间和流速。':'比较图层前请核对模型、阈值和参数。网格峰值为模型计算值。'}</p>
-    </Card>}
+    <PhaseComparison entries={entries} currentId={config.id} lab={lab} busy={busy} onStage={onStage}/>
     {mapReady && (referencePoints.length>0 || monitoring.length>0) && <Card title="布点建议与监测数据分析" className={styles.card}>
       <ReferencePoints points={referencePoints}/>
       <Space wrap className={styles.notice}>
@@ -379,41 +751,66 @@ function StudentExperiment({api,user,detail,entries,onStage,onStatusChanged}:Pic
           查看本阶段历史监测（新标签页）
         </Button>}
       </Space>
-      {monitoring.length>0 && <MonitoringAnswerForm points={landmarks} examples={monitoring} baselines={monitoringBaselines}
-        phase={config.phase} version={config.version} answer={observations.monitoring} disabled={locked||busy}
-        onChange={monitoring=>update({monitoring})}/>}
+      {monitoring.length>0 && <div id={fieldId('monitoring')} className={styles.stepTarget} tabIndex={-1}
+        role="group" aria-label="布点建议与监测数据分析">
+        <MonitoringAnswerForm points={landmarks} examples={monitoring} baselines={monitoringBaselines}
+          phase={config.phase} version={config.version} answer={monitoringAnswer} disabled={writingDisabled}
+          recordsId={fieldId('monitoring-records')} recordsToggleId={fieldId('monitoring-records-toggle')}
+          filter={evidencePoint && {name:evidencePoint.properties.name,records:recordsAtPoint(evidencePoint),
+            clear:()=>{setEvidencePointId('');focusField('monitoring-records-toggle');},
+            locate:()=>{pick(evidencePoint.id);goToCurrentMap();}}}
+          onChange={monitoring=>update({monitoring})} onLocate={proposedPoint?()=>{
+            pick(proposedPoint.id);
+            goToCurrentMap();
+          }:undefined}/>
+      </div>}
     </Card>}
-    {(mapReady || locked && lab) && <Card title="实验结论与提交" className={styles.card}>
+    {writeupReady && <Card title="实验结论与提交" role="region" aria-label="实验结论与提交" id={fieldId('submitted')} tabIndex={-1}
+      className={`${styles.card} ${styles.stepTarget}`}>
       <div className={styles.writeup}>
         {!river&&<label className={styles.field}><span>{movementLabel}（从正北顺时针，0–359°）</span>
-          <InputNumber aria-label={movementLabel} disabled={locked||busy} value={observations.windTo}
+          <InputNumber id={fieldId('wind')} aria-label={movementLabel} disabled={writingDisabled} value={observations.windTo}
             onChange={value=>update({windTo:value})} min={0} max={359} precision={0}/>
         </label>}
         <label className={styles.field}><span>参数来源、适用范围和局限</span>
-          <Input.TextArea aria-label="参数来源、适用范围和局限" rows={3} maxLength={5000} value={observations.basis}
-            readOnly={locked||busy} onChange={event=>update({basis:event.target.value})}/>
+          <Input.TextArea id={fieldId('basis')} aria-label="参数来源、适用范围和局限" rows={3} maxLength={5000} value={observations.basis}
+            readOnly={writingDisabled} onChange={event=>update({basis:event.target.value})}/>
         </label>
         <label className={styles.field}><span>实验结论（至少20字）</span>
-          <Input.TextArea aria-label="实验结论" rows={4} maxLength={5000} value={observations.conclusion}
-            readOnly={locked||busy} onChange={event=>update({conclusion:event.target.value})}/>
+          <Input.TextArea id={fieldId('conclusion')} aria-label="实验结论" rows={4} maxLength={5000} value={observations.conclusion}
+            readOnly={writingDisabled} onChange={event=>update({conclusion:event.target.value})}/>
         </label>
-        {!!readings.length && <div>
+        {!!readings.length && <div id={fieldId('reading')} className={styles.stepTarget} tabIndex={-1} role="group" aria-label="教学资料引用">
           <label className={styles.field}><span>引用教学资料</span>
-            <Select aria-label="引用教学资料" value={readingAnswer.id||undefined} disabled={locked||busy} allowClear
+            <Select aria-label="引用教学资料" value={readingAnswer.id||undefined} disabled={writingDisabled} allowClear
               options={readings.map(reading=>({value:reading.id,label:readingLabel(reading)}))}
-              placeholder="选择一条本阶段资料" onChange={id=>update({reading:{...readingAnswer,id:id||''}})}/>
+              placeholder="选择一条本阶段资料" onChange={id=>chooseReading(id||'')}/>
           </label>
+          {!locked && readingNeedsReview && <p className={styles.caption} role="status" id={fieldId('reading-change')}>
+            引用选择已变更，请核对原用途说明是否仍适用。
+          </p>}
           <label className={`${styles.field} ${styles.notice}`}><span>资料用途说明（至少10字）</span>
-            <Input.TextArea aria-label="资料用途说明" value={readingAnswer.explanation} readOnly={locked||busy} rows={3}
+            <Input.TextArea id={fieldId('reading-explanation')} className={styles.stepTarget} aria-label="资料用途说明"
+              aria-describedby={!locked && readingNeedsReview?fieldId('reading-change'):undefined}
+              value={readingAnswer.explanation} readOnly={writingDisabled} rows={3}
               maxLength={5000} placeholder="说明这条资料怎样支持你的地标判读或监测建议。"
-              onChange={event=>update({reading:{...readingAnswer,explanation:event.target.value}})}/>
+              onChange={event=>{
+                setReadingNeedsReview(false);
+                update({reading:{...readingAnswer,explanation:event.target.value}});
+              }}/>
           </label>
         </div>}
       </div>
-      {(checked||locked) && <CheckList checks={lab?.checks||[]}/>}
+      {hasChecks && <div id={fieldId('checks')} className={styles.stepTarget} tabIndex={-1} role="group" aria-label="检查小结">
+        {!checked && !locked && <p className={styles.caption} role="status">填写内容已修改。下方是上次的检查结果，补填后请重新检查。</p>}
+        <CheckList checks={visibleChecks??lab?.checks??[]} onLocate={writingDisabled?undefined:locateCheckField}/>
+      </div>}
       {!locked && <Space wrap>
-        <Button disabled={busy} onClick={()=>save('observations')}>保存草稿并检查</Button>
-        <Button type="primary" loading={busy} onClick={()=>save('submit')}>提交教师评阅</Button>
+        <Button id={fieldId('check')} className={styles.stepTarget} disabled={writingDisabled} onClick={()=>save('observations')}>保存草稿并检查</Button>
+        <Button id={fieldId('submit')} aria-labelledby={fieldId('submit-label')} className={styles.stepTarget}
+          type="primary" loading={busy} disabled={writingDisabled} onClick={()=>save('submit')}>
+          <span id={fieldId('submit-label')}>提交教师评阅</span>
+        </Button>
       </Space>}
       {error && !error.duringRun && <Alert className={styles.notice} type="error" showIcon message={error.message}/>}
       {finished && nextStage && <Button type="primary" onClick={()=>onStage(nextStage.id)}>进入{phaseNames[nextStage.phase]}</Button>}
@@ -433,35 +830,73 @@ function ReferencePoints({points}:{points:ReferencePoint[]}) {
   </details>;
 }
 
-function MonitoringAnswerForm({points,examples,baselines,phase,version,answer=emptyEvidence,disabled,onChange}:{
+function MonitoringAnswerForm({points,examples,baselines,phase,version,answer,disabled,onChange,onLocate,recordsId,recordsToggleId,filter}:{
   points:Landmark[],examples:ObservationEvidence[],baselines:MonitoringBaseline[],phase:Phase,version:number,
-  answer?:MonitoringAnswer,disabled:boolean,onChange:(answer:MonitoringAnswer)=>void
+  answer:MonitoringAnswer,disabled:boolean,onChange:(answer:MonitoringAnswer)=>void,onLocate?:()=>void,
+  recordsId:string,recordsToggleId:string,filter?:{name:string,records:ObservationEvidence[],clear:()=>void,locate:()=>void}
 }) {
   const record = examples.find(item=>item.id===answer.measurementId);
   const matches = matchingBaselines(record,baselines);
   const baseline = matches.find(item=>item.id===answer.baselineId);
+  const id = useId();
+  const [analysisNeedsReview,setAnalysisNeedsReview] = useState(false);
+  const chooseRecord = (measurementId:string) => {
+    setAnalysisNeedsReview(Boolean(answer.analysis.trim()));
+    onChange({...answer,measurementId,baselineId:undefined});
+  };
+  const selectFromTable = (item:ObservationEvidence) => {
+    chooseRecord(item.id);
+    const nextField = matchingBaselines(item,baselines).length ? 'baseline' : 'analysis';
+    const target = document.getElementById(`${id}-${nextField}`);
+    target?.focus({preventScroll:true});
+    target?.scrollIntoView({block:'center'});
+  };
   return <div className={styles.writeup}>
     <label className={styles.field}><span>拟布点地标</span>
       <Select aria-label="拟布点地标" value={answer.landmarkId||undefined} disabled={disabled} options={points.map(item=>({value:item.id,label:item.properties.name}))}
         onChange={landmarkId=>onChange({...answer,landmarkId})}/>
     </label>
+    {onLocate && <div><Button size="small" onClick={onLocate}>在本次地图查看拟布点</Button></div>}
+    <details id={recordsId}>
+      <summary id={recordsToggleId} className={styles.stepTarget}>{filter ? `${filter.name} · 本阶段监测记录`
+        : disabled ? '查看本阶段监测记录' : '查看并选用本阶段监测记录'}</summary>
+      {filter && <Space wrap className={styles.notice}>
+        <Button size="small" onClick={filter.locate}>返回地图查看此点</Button>
+        <Button size="small" onClick={filter.clear}>显示本阶段全部记录</Button>
+      </Space>}
+      <MonitoringEvidenceTable records={filter?.records ?? examples} phaseName={phaseNames[phase]} version={version}
+        selection={disabled ? undefined : {id:answer.measurementId,choose:selectFromTable}}/>
+    </details>
     <label className={styles.field}><span>选用的监测记录</span>
       <Select aria-label="选用的监测记录" value={answer.measurementId||undefined} disabled={disabled} options={examples.map(item=>({value:item.id,label:evidenceLabel(item)}))}
-        onChange={measurementId=>onChange({...answer,measurementId,baselineId:undefined})}/>
+        onChange={chooseRecord}/>
     </label>
-    {baselines.length>0 && <label className={styles.field}><span>较早阶段的对照记录</span>
-      <Select aria-label="较早阶段的对照记录" allowClear value={baseline?.id} disabled={disabled||!matches.length}
-        placeholder={record?'选择本点位较早记录':'先选用一条本阶段记录'}
-        notFoundContent="该点位没有同项目同单位的较早记录"
-        options={matches.map(item=>({value:item.id,label:baselineLabel(item)}))}
-        onChange={baselineId=>onChange({...answer,baselineId})}/>
-      {record && !matches.length && <span className={styles.caption}>此记录无可配对的历史样例，可改选另一条本阶段记录。</span>}
-    </label>}
+    {baselines.length>0 && <div id={`${id}-baseline`} tabIndex={-1} role="group" aria-label="选择较早记录" className={styles.stepTarget}>
+      <label className={styles.field}><span>较早阶段的对照记录</span>
+        <Select aria-label="较早阶段的对照记录" allowClear value={baseline?.id} disabled={disabled||!matches.length}
+          placeholder={record?'选择本点位较早记录':'先选用一条本阶段记录'}
+          notFoundContent="该点位没有同项目同单位的较早记录"
+          options={matches.map(item=>({value:item.id,label:baselineLabel(item)}))}
+          onChange={baselineId=>{
+            setAnalysisNeedsReview(Boolean(answer.analysis.trim()));
+            onChange({...answer,baselineId});
+          }}/>
+        {record && !matches.length && <span className={styles.caption}>此记录无可配对的历史样例，可改选另一条本阶段记录。</span>}
+      </label>
+    </div>}
     <label className={styles.field}><span>布点理由（至少10字）</span>
       <Input.TextArea aria-label="布点理由" rows={3} maxLength={5000} readOnly={disabled} value={answer.reason} onChange={e=>onChange({...answer,reason:e.target.value})}/>
     </label>
+    {!disabled && analysisNeedsReview && <p className={styles.caption} role="status" id={`${id}-analysis-review`}>
+      选用的记录已变更，请核对原数据解读是否仍适用。
+    </p>}
     <label className={styles.field}><span>监测数据解读（至少10字）</span>
-      <Input.TextArea aria-label="监测数据解读" rows={3} maxLength={5000} readOnly={disabled} value={answer.analysis} onChange={e=>onChange({...answer,analysis:e.target.value})}/>
+      <Input.TextArea id={`${id}-analysis`} className={styles.stepTarget} aria-label="监测数据解读" rows={3} maxLength={5000}
+        aria-describedby={!disabled && analysisNeedsReview?`${id}-analysis-review`:undefined}
+        readOnly={disabled} value={answer.analysis} onChange={event=>{
+          setAnalysisNeedsReview(false);
+          onChange({...answer,analysis:event.target.value});
+        }}/>
     </label>
     {record && <div>
       <MonitoringEvidenceTable records={baseline?[record,baseline]:[record]} phaseName={phaseNames[phase]} version={version}/>
@@ -470,11 +905,14 @@ function MonitoringAnswerForm({points,examples,baselines,phase,version,answer=em
   </div>;
 }
 
-function ClassroomProgress({api,user,eventId,setup,refresh,onMembers}:{
-  api:any,user:any,eventId:string,setup:Setup,refresh:()=>void,onMembers?:()=>void
+function ClassroomProgress({api,user,eventId,setup,refresh,onMembers,onPending}:{
+  api:any,user:any,eventId:string,setup:Setup,refresh:()=>void,onMembers?:()=>void,onPending?:()=>void
 }) {
   const [origin,setOrigin] = useState('');
   const [rosterOpen,setRosterOpen] = useState(false);
+  const [rosterStatus,setRosterStatus] = useState<ProgressStatus|'all'|null>(null);
+  const [rosterSearch,setRosterSearch] = useState('');
+  const rosterId = useId();
   const [rosterNotice,setRosterNotice] = useState('');
   useEffect(()=>setOrigin(window.location.origin),[]);
   const href = setup.id && setup.published && !setup.closed
@@ -483,7 +921,14 @@ function ClassroomProgress({api,user,eventId,setup,refresh,onMembers}:{
   const share = href && origin ? new URL(href,origin).href : '';
   const loopback = origin && new URL(origin).hostname === '127.0.0.1';
   const progress = setup.progress;
-  const total = progress && Object.values(progress).reduce((sum,count)=>sum+count,0);
+  const total = Object.values(progress).reduce((sum,count)=>sum+count,0);
+  const term = rosterSearch.trim().toLocaleLowerCase();
+  const visible = (setup.roster ?? []).filter(entry=>(rosterStatus==='all' || entry.status===rosterStatus)
+    && (!term || entry.name.toLocaleLowerCase().includes(term) || entry.username.toLocaleLowerCase().includes(term)));
+  const showRoster = (status:ProgressStatus|'all') => {
+    setRosterStatus(current=>current===status?null:status);
+    setRosterSearch('');
+  };
   const canAddStudents = !setup.closed && apiAllowed(user,'events.read','GET',`/ops/events/${eventId}`)
     && apiAllowed(user,'events.write','POST',studentRosterPath(eventId));
   return <section className={styles.classroomProgress} aria-label="课堂进度">
@@ -492,14 +937,29 @@ function ClassroomProgress({api,user,eventId,setup,refresh,onMembers}:{
       <Button size="small" onClick={refresh}>刷新进度</Button>
     </Space></header>
     {rosterNotice && <p className={styles.caption} role="status">{rosterNotice}</p>}
-    {progress && <Space wrap aria-label="学生人数与实验状态">
-      <Tag color="cyan">已分配 {total} 人</Tag>
-      <Tag>未开始 {progress.notStarted} 人</Tag>
-      <Tag>进行中 {progress.draft} 人</Tag>
-      <Tag>待评阅 {progress.submitted} 人</Tag>
-      <Tag>已退回 {progress.returned} 人</Tag>
-      <Tag color="green">已评分 {progress.reviewed} 人</Tag>
-    </Space>}
+    <Space wrap aria-label="学生人数与实验状态">
+      <Button size="small" type={rosterStatus==='all'?'primary':'default'} aria-expanded={rosterStatus==='all'}
+        aria-controls={rosterId} onClick={()=>showRoster('all')}>已分配 {total} 人</Button>
+      {(Object.keys(progressNames) as ProgressStatus[]).map(status=>status==='submitted' && onPending && progress.submitted>0
+        ? <Button size="small" key={status} onClick={onPending}>待评阅 {progress.submitted} 人</Button>
+        : <Button size="small" key={status} type={rosterStatus===status?'primary':'default'} aria-expanded={rosterStatus===status}
+          aria-controls={rosterId} onClick={()=>showRoster(status)}>{progressNames[status]} {progress[status]} 人</Button>)}
+    </Space>
+    <section id={rosterId} className={rosterStatus ? styles.progressRoster : undefined} hidden={!rosterStatus} aria-label="学生课堂进度">
+      {rosterStatus && <>
+        <Space wrap><strong>{rosterStatus==='all'?'全部学生':progressNames[rosterStatus]}</strong>
+          <Input size="small" allowClear aria-label="查找课堂学生" placeholder="输入姓名或账号" value={rosterSearch}
+            onChange={event=>setRosterSearch(event.target.value)}/>
+        </Space>
+        <p className={styles.caption} role="status">{visible.length ? `显示 ${visible.length} 名学生` : '当前筛选下暂无学生。'}</p>
+        {visible.length>0 && <ul className={styles.progressRosterList} tabIndex={0} aria-label="学生名单">{visible.map(entry=><li key={entry.id}>
+          <span><strong>{entry.name}</strong>{entry.username!==entry.name&&<small>（{entry.username}）</small>}</span>
+          <Tag color={entry.status==='submitted'?'processing':entry.status==='returned'?'warning':entry.status==='reviewed'?'success':undefined}>
+            {progressNames[entry.status]}
+          </Tag>
+        </li>)}</ul>}
+      </>}
+    </section>
     {total===0 && <p className={styles.caption}>请先把学生加入此事件。{onMembers && <Button type="link" size="small" onClick={onMembers}>分配学生</Button>}</p>}
     {share && <div className={styles.shareExperiment}>
       <Space wrap><Button size="small" href={href} target="_blank" rel="noopener">打开学生实验</Button>
@@ -553,8 +1013,9 @@ function TeacherReadings({api,eventId,kinds,sample,readings,onChange,libraryHref
   </details>;
 }
 
-function SetupForm({api,user,eventId,scenarioId,phase,setup,onSaved}:{
-  api:any,user:any,eventId:string,scenarioId:string,phase:Phase,setup:Setup,onSaved:()=>void
+function SetupForm({api,user,eventId,scenarioId,phase,setup,onSaved,onDirtyChange,onBusyChange}:{
+  api:any,user:any,eventId:string,scenarioId:string,phase:Phase,setup:Setup,onSaved:()=>void,
+  onDirtyChange:(dirty:boolean)=>void,onBusyChange:(busy:boolean)=>void
 }) {
   const [config,setConfig] = useState(setup.config);
   const [readings,setReadings] = useState<ReadingChoice[]>(setup.config.readings||[]);
@@ -567,6 +1028,10 @@ function SetupForm({api,user,eventId,scenarioId,phase,setup,onSaved}:{
   const [error,setError] = useState('');
   const [presetId,setPresetId] = useState(setup.presets[0]?.id);
   const [copied,setCopied] = useState(false);
+  const savedSettings = useRef(JSON.stringify([setup.config,setup.config.readings||[]]));
+  const dirty = savedSettings.current!==JSON.stringify([config,readings]);
+  useEffect(()=>onDirtyChange(dirty),[dirty,onDirtyChange]);
+  useEffect(()=>onBusyChange(busy),[busy,onBusyChange]);
   const update = (patch:Partial<Setup['config']>) => setConfig(prev=>({...prev,...patch}));
   const copy = async () => {
     if (!presetId) return;
@@ -606,13 +1071,23 @@ function SetupForm({api,user,eventId,scenarioId,phase,setup,onSaved}:{
           return {id,version,recordVersion};
         })
       }});
+      if (published) {
+        savedSettings.current = JSON.stringify([config,readings]);
+        onDirtyChange(false);
+      }
       onSaved();
     } catch(err:any){setError(err.message);}
     finally{setBusy(false);}
   };
   return <>
     <Space wrap className={styles.notice}><Tag color={setup.published?'success':'default'}>{setup.published?'已开放':'未开放'}</Tag>
-      {setup.version>0 && <Tag>配置 v{setup.version}</Tag>}</Space>
+      {setup.version>0 && <Tag>配置 v{setup.version}</Tag>}
+      {dirty && <Tag color="warning">有未保存的设置</Tag>}
+      {!setup.published && !setup.closed && <Button type="primary" loading={busy} disabled={busy} onClick={()=>save(true)}>
+        开放{phaseNames[phase]}
+      </Button>}
+    </Space>
+    {!setup.published && !setup.closed && <p className={styles.caption}>开放后，已分配的学生可以进入本阶段。可先核对下方设置。</p>}
     {error && <Alert className={styles.notice} type="error" message={error} showIcon/>}
     {setup.closed && <Alert className={styles.notice} type="info" message="事件已结案，已有提交仍可评阅。"/>}
     <TeacherReference guidance={setup.teacherReference}/>
@@ -717,7 +1192,9 @@ const reviewSections = [
   ['lab-review-calculation','计算与地图'], ['lab-review-evidence','学生证据'], ['lab-review-grade','评分反馈']
 ] as const;
 
-function ReviewForm({api,user,detail,student,onSaved}:Pick<Props,'api'|'user'> & {detail:Detail,student:string,onSaved:()=>void}) {
+function ReviewForm({api,user,detail,student,onSaved,onDirtyChange,onBusyChange}:Pick<Props,'api'|'user'> & {
+  detail:Detail,student:string,onSaved:(returned:boolean)=>void,onDirtyChange:(dirty:boolean)=>void,onBusyChange:(busy:boolean)=>void
+}) {
   const lab = detail.lab!;
   const {config,landmarks} = detail;
   const {scenario,caseVersion,rubric,readings=[],resources=[],referencePoints=[],monitoring=[],monitoringBaselines=[],demoCase} = config.config;
@@ -730,16 +1207,45 @@ function ReviewForm({api,user,detail,student,onSaved}:Pick<Props,'api'|'user'> &
   const river = Boolean(lab.result?.river);
   const choices = river?riverAnswers:answerOptions;
   const [feedback,setFeedback] = useState(lab.feedback ?? '');
+  const [revisionTarget,setRevisionTarget] = useState<RevisionTarget>();
   const [score,setScore] = useState<number|null>(lab.score);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const [selected,setSelected] = useState('');
+  const [reviewLayer,setReviewLayer] = useState('gas');
+  const reviewMap = useRef<HTMLDivElement>(null);
+  const focusOnCurrentLayer = useRef(false);
+  const focusMap = useCallback(()=>{
+    reviewMap.current?.focus({preventScroll:true});
+    reviewMap.current?.scrollIntoView({block:'start'});
+  },[]);
+  const locateEvidence = (id:string) => {
+    setSelected(id);
+    if (reviewLayer==='gas') focusMap();
+    else {
+      focusOnCurrentLayer.current = true;
+      setReviewLayer('gas');
+    }
+  };
+  useEffect(()=>{
+    if (reviewLayer!=='gas' || !focusOnCurrentLayer.current) return;
+    const frame = requestAnimationFrame(()=>{
+      focusOnCurrentLayer.current = false;
+      focusMap();
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[reviewLayer,focusMap]);
   const readOnly = lab.status!=='submitted';
+  const dirty = !readOnly && (feedback!==(lab.feedback ?? '') || score!==lab.score || revisionTarget!==undefined);
+  useEffect(()=>onDirtyChange(dirty),[dirty,onDirtyChange]);
   const save = async (returned:boolean) => {
+    if (busy) return;
+    onBusyChange(true);
     setBusy(true);setError('');
-    try{await api(`${base}/${lab.id}/review`,{method:'POST',body:{version:lab.version,returned,feedback,score}});onSaved();}
+    try{await api(`${base}/${lab.id}/review`,{method:'POST',
+      body:{version:lab.version,returned,feedback,score,...(returned && {revisionTarget})}});onSaved(returned);}
     catch(err:any){setError(err.message);}
-    finally{setBusy(false);}
+    finally{setBusy(false);onBusyChange(false);}
   };
   return <div className={styles.review}>
     <Descriptions title="提交概况" size="small" column={{xs:1,sm:2}} items={[
@@ -768,11 +1274,15 @@ function ReviewForm({api,user,detail,student,onSaved}:Pick<Props,'api'|'user'> &
       {lab.input.legacy ? <ArchivedParameters lab={lab}/> : <Descriptions title="本次参数" size="small" column={{xs:1,sm:2}}
         items={detail.fields.map(field=>({key:field.key,label:field.label,children:`${lab.input.parameters?.[field.key] ?? '—'} ${field.unit} · ${field.source}`}))}/>}
       {!lab.result && <Alert type="info" message="此历史提交保留原有作答及反馈。"/>}
-      <ResultMaps api={api} user={user} detail={detail} onLandmark={setSelected}/>
+      <ResultMaps api={api} user={user} detail={detail} onLandmark={setSelected} selectedId={selected}
+        activeLayer={reviewLayer} onLayer={setReviewLayer} frameRef={reviewMap}/>
       {!!lab.observations.landmarks?.length && <ul className={styles.answers} aria-label="学生地标判读">{lab.observations.landmarks.map(item=>{
         const finding = lab.checks.find(check=>check.key==='landmarkMatch')?.judgments?.find(judgment=>judgment.id===item.id);
+        const landmark = landmarks.find(point=>point.id===item.id);
         return <li key={item.id} className={item.id===selected?styles.selected:''}>
-          {landmarks.find(point=>point.id===item.id)?.properties.name} · {choices.find(answer=>answer.value===item.state)?.label}
+          {lab.result && landmark ? <Button type="link" size="small" aria-label={`在提交地图定位${landmark.properties.name}`}
+            onClick={()=>locateEvidence(item.id)}>{landmark.properties.name}</Button> : landmark?.properties.name}
+          {' · '}{choices.find(answer=>answer.value===item.state)?.label}
           {finding && <Tag color={finding.ok?'success':'warning'}>
             {finding.ok?'与图层一致':`图层判读：${choices.find(answer=>answer.value===finding.expected)?.label}`}
           </Tag>}
@@ -804,7 +1314,10 @@ function ReviewForm({api,user,detail,student,onSaved}:Pick<Props,'api'|'user'> &
       <ReferencePoints points={referencePoints}/>
       {answer && <>
         <Descriptions title="学生布点建议与监测数据分析" size="small" column={1} items={[
-          {key:'point',label:'拟布点地标',children:point?.properties.name||'—'},
+          {key:'point',label:'拟布点地标',children:lab.result && point
+            ? <Button type="link" size="small" aria-label={`在提交地图定位拟布点${point.properties.name}`}
+              onClick={()=>locateEvidence(point.id)}>{point.properties.name}</Button>
+            : point?.properties.name||'—'},
           {key:'reason',label:'布点理由',children:<span className={styles.readingValue}>{answer.reason||'—'}</span>},
           {key:'analysis',label:'数据解读',children:<span className={styles.readingValue}>{answer.analysis||'—'}</span>}
         ]}/>
@@ -819,68 +1332,191 @@ function ReviewForm({api,user,detail,student,onSaved}:Pick<Props,'api'|'user'> &
           maxLength={5000} value={feedback} onChange={event=>setFeedback(event.target.value)}/></label>
         <label className={styles.field}><span>成绩（0–100）</span><InputNumber<number> aria-label="成绩" disabled={readOnly||busy} value={score} min={0} max={100} onChange={setScore}/></label>
       </div>
+      {readOnly && lab.revisionTarget && <p>退回定位　{revisionTargets[lab.revisionTarget]}</p>}
+      {!readOnly && <label className={styles.field}><span>退回时定位到（可选）</span>
+        <Select aria-label="退回时定位到" allowClear value={revisionTarget} disabled={busy}
+          placeholder="选择需要修改的位置"
+          options={Object.entries(revisionTargets).map(([value,label])=>({value,label}))}
+          onChange={setRevisionTarget}/>
+      </label>}
       {error && <Alert type="error" message={error} showIcon/>}
+      {busy && <p className={styles.caption} role="status">正在保存评阅，请稍候…</p>}
       {!readOnly && <Space wrap><Button disabled={!feedback.trim()||busy} onClick={()=>save(true)}>退回修改</Button>
         <Button type="primary" loading={busy} disabled={score===null||!feedback.trim()} onClick={()=>save(false)}>保存评分</Button></Space>}
     </section>
   </div>;
 }
 
-function TeacherExperiment({api,user,eventId,cases,defaultScenarioId,onChange,onChanged}:Pick<Props,'api'|'user'|'onChange'> & {
-  eventId:string,cases:{id:string,name:string}[],defaultScenarioId?:string,onChanged:()=>void
+function TeacherExperiment({api,user,eventId,cases,configs,eventClosed,onChange,onChanged,onExitGuardChange}:
+Pick<Props,'api'|'user'|'onChange'|'onExitGuardChange'> & {
+  eventId:string,cases:{id:string,name:string}[],configs:Entry[],eventClosed:boolean,onChanged:()=>void
 }) {
   const {query} = useRouter();
   const startScenario = cases.find(item=>item.id===query.labScenario);
-  const [scenarioId,setScenarioId] = useState(startScenario?.id || defaultScenarioId || cases[0]?.id || '');
+  const [scenarioId,setScenarioId] = useState(startScenario?.id || configs[0]?.scenarioId || cases[0]?.id || '');
   const [phase,setPhase] = useState<Phase>(query.labPhase==='middle'||query.labPhase==='late' ? query.labPhase : 'initial');
+  const [setupDirty,setSetupDirty] = useState(false);
+  const [setupBusy,setSetupBusy] = useState(false);
+  const [reviewDirty,setReviewDirty] = useState(false);
+  const [reviewBusy,setReviewBusy] = useState(false);
+  const [pendingNavigation,setPendingNavigation] = useState<{
+    leave:()=>void,kind:'switch'|'exit'|'review',includeSetup?:boolean
+  }|null>(null);
+  const applySetupSelection = (selection:{scenarioId:string,phase:Phase}) => {
+    setSetupDirty(false);
+    setScenarioId(selection.scenarioId);
+    setPhase(selection.phase);
+  };
+  const selectSetup = (selection:{scenarioId:string,phase:Phase}) => {
+    if (setupBusy || selection.scenarioId===scenarioId && selection.phase===phase) return;
+    if (setupDirty) setPendingNavigation({leave:()=>applySetupSelection(selection),kind:'switch'});
+    else applySetupSelection(selection);
+  };
+  useEffect(()=>{
+    if (!setupDirty && !reviewDirty && !reviewBusy) return;
+    onExitGuardChange(leave=>{
+      if (!reviewBusy) setPendingNavigation(current=>current ?? {
+        leave,kind:reviewDirty?'review':'exit',includeSetup:reviewDirty&&setupDirty
+      });
+    });
+    const warn = (event:BeforeUnloadEvent) => {event.preventDefault();event.returnValue='';};
+    window.addEventListener('beforeunload',warn);
+    return ()=>{
+      onExitGuardChange(null);
+      window.removeEventListener('beforeunload',warn);
+    };
+  },[onExitGuardChange,setupDirty,reviewDirty,reviewBusy]);
   const [selectedReview,setSelectedReview] = useState<ReviewEntry|null>(null);
+  const [savedReview,setSavedReview] = useState<{id:string,message:string}|null>(null);
   const reviewId = selectedReview?.id || '';
   const reviewPanel = useRef<HTMLElement>(null);
+  const reviewList = useRef<HTMLElement>(null);
+  const focusReviewList = useRef(false);
+  const [activeTab,setActiveTab] = useState('setup');
+  const [reviewClassroom,setReviewClassroom] = useState<{id:string;label:string}>();
   const [reviewStatus,setReviewStatus] = useState<ReviewStatus>();
   const [reviewPhase,setReviewPhase] = useState<Phase>();
+  const [searchText,setSearchText] = useState('');
   const [name,setName] = useState('');
   const [exporting,setExporting] = useState(false);
   const filters = new URLSearchParams({eventId});
   if (reviewStatus) filters.set('status',reviewStatus);
   if (reviewPhase) filters.set('phase',reviewPhase);
+  if (reviewClassroom) filters.set('classroomConfigId',reviewClassroom.id);
   if (name) filters.set('student',name);
   const setup = useLoad(api,scenarioId?`${base}/setup?eventId=${eventId}&scenarioId=${scenarioId}&phase=${phase}`:null);
-  const reviews = useLoad(api,`${base}/reviews?${filters}`);
-  const review = useLoad(api,reviewId?`${base}/reviews/${reviewId}`:null);
-  const reviewReady = Boolean(review.data);
+  const reviews = useLoad(api,`${base}/reviews?${filters}`,0,{keepPreviousData:false});
+  const review = useLoad(api,reviewId?`${base}/reviews/${reviewId}`:null,0,{keepPreviousData:false});
+  const pending = ((reviews.data || []) as ReviewEntry[]).filter(record=>record.status==='submitted');
+  const nextPending = pending.find(record=>record.id!==reviewId);
+  const selectReview = (entry:ReviewEntry|null) => {
+    setReviewDirty(false);
+    setSelectedReview(entry);
+    setSavedReview(null);
+  };
+  const leaveReview = (leave:()=>void) => {
+    if (reviewBusy) return;
+    if (reviewDirty) setPendingNavigation({leave,kind:'review'});
+    else leave();
+  };
+  const openClassroomPending = (id:string) => {
+    setReviewClassroom({id,label:cases.find(item=>item.id===scenarioId)?.name || scenarioId});
+    setReviewPhase(phase);
+    setReviewStatus('submitted');
+    setName('');
+    setSearchText('');
+    selectReview(null);
+    focusReviewList.current = true;
+    setActiveTab('reviews');
+    reviews.reload();
+  };
+  useEffect(()=>{
+    if (activeTab!=='reviews' || !focusReviewList.current) return;
+    const frame = requestAnimationFrame(()=>{
+      focusReviewList.current = false;
+      reviewList.current?.focus();
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[activeTab]);
   useEffect(()=>{
     const panel = reviewPanel.current;
-    if (!reviewReady || !panel) return;
+    if (!panel) return;
     panel.focus({preventScroll:true});
     panel.scrollIntoView({block:'start'});
-  },[reviewId,reviewReady]);
-  return <Tabs defaultActiveKey="setup" onChange={key=>{if(key==='reviews')reviews.reload();}} items={[
+  },[reviewId]);
+  return <>
+    <Modal title={pendingNavigation?.kind==='review'?'有未保存的评阅修改':'有未保存的实验设置'}
+      open={!!pendingNavigation} onCancel={()=>setPendingNavigation(null)}
+      footer={<Space wrap>
+        <Button onClick={()=>setPendingNavigation(null)}>继续编辑</Button>
+        <Button danger disabled={setupBusy||reviewBusy} onClick={()=>{
+          setPendingNavigation(null);
+          pendingNavigation?.leave();
+        }}>{pendingNavigation?.kind==='review'&&!pendingNavigation.includeSetup?'放弃评阅修改'
+          :pendingNavigation?.kind==='switch'?'放弃修改并切换':'放弃修改并离开'}</Button>
+      </Space>}>
+      <p>{pendingNavigation?.kind==='review'?'请返回当前提交保存评分或退回意见，或放弃本次修改后继续。'
+        :pendingNavigation?.kind==='switch'?'请返回当前设置保存修改，或放弃本次修改再切换案例或阶段。'
+        :'请返回当前设置保存修改，或放弃本次修改再离开此页。'}</p>
+      {pendingNavigation?.includeSetup && <p>发布与设置中也有未保存的修改，离开此页将一并放弃。</p>}
+    </Modal>
+    <Tabs activeKey={activeTab} onChange={key=>{
+    leaveReview(()=>{
+      setActiveTab(key);
+      if (key==='reviews') reviews.reload();
+      else {
+        if (reviewDirty) selectReview(null);
+        if (!setupDirty && !setupBusy) setup.reload();
+      }
+    });
+  }} items={[
     {key:'setup',label:'发布与设置',children:<Card title="按案例与阶段开放实验">
       <Space wrap className={styles.notice}>
-        <Select aria-label="教学案例" value={scenarioId} options={fieldOptions(cases)} onChange={setScenarioId}/>
-        <Select aria-label="事故阶段" value={phase} options={Object.entries(phaseNames).map(([value,label])=>({value,label}))} onChange={setPhase}/>
+        <Select aria-label="教学案例" value={scenarioId} options={fieldOptions(cases)} disabled={setupBusy}
+          onChange={value=>selectSetup({scenarioId:value,phase})}/>
       </Space>
+      <nav className={styles.phaseNavigation} aria-label="教师阶段设置">
+        {(Object.entries(phaseNames) as [Phase,string][]).map(([value,title])=>{
+          const stage = configs.find(item=>item.scenarioId===scenarioId && item.phase===value);
+          const label = eventClosed?'事件已结案':stage?.published?'已开放':stage?'待开放':'未配置';
+          return <div key={value} className={styles.phaseItem} aria-current={value===phase?'page':undefined}>
+            <Button type="link" disabled={setupBusy} onClick={()=>selectSetup({scenarioId,phase:value})}>{title}</Button>
+            <span>{label}</span>
+          </div>;
+        })}
+      </nav>
       <Loaded state={setup}>{(data:Setup)=>{
         const openTool = (target:string) => onChange(target,{event:eventId,returnLab:eventId,labPhase:phase,labScenario:scenarioId});
+        const configId = data.id;
         return <>
-          <ClassroomProgress api={api} user={user} eventId={eventId} setup={data} refresh={setup.reload}
+          <ClassroomProgress key={`${eventId}:${scenarioId}:${phase}`} api={api} user={user} eventId={eventId} setup={data} refresh={setup.reload}
+            onPending={configId && apiAllowed(user,'teaching-diffusion.read','GET',`${base}/reviews`)
+              ? ()=>openClassroomPending(configId) : undefined}
             onMembers={pageAllowed(user,'event-flow')?()=>openTool('event-flow'):undefined}/>
           <SetupForm key={`${scenarioId}:${phase}:${data.version}`} api={api} user={user} eventId={eventId} scenarioId={scenarioId} phase={phase}
+            onDirtyChange={setSetupDirty} onBusyChange={setSetupBusy}
             setup={data} onSaved={()=>{setup.reload();onChanged();}}/>
         </>;
       }}</Loaded>
     </Card>},
     {key:'reviews',label:'学生提交与评阅',children:<>
-      <Card className={styles.card} title="学生提交">
+      <section aria-label="学生提交" ref={reviewList} tabIndex={-1}><Card className={styles.card} title="学生提交">
+        {reviewClassroom && <Space wrap className={styles.notice}>
+          <Tag color="cyan">本班 · {reviewClassroom.label}</Tag>
+          <Button size="small" onClick={()=>leaveReview(()=>{setReviewClassroom(undefined);selectReview(null);})}>清除课堂范围</Button>
+        </Space>}
         <Space wrap className={styles.notice}>
+          <Button type={reviewStatus==='submitted'?'primary':'default'} aria-pressed={reviewStatus==='submitted'}
+            onClick={()=>setReviewStatus(reviewStatus==='submitted'?undefined:'submitted')}>只看待评阅</Button>
           <Select aria-label="评阅状态" allowClear value={reviewStatus} placeholder="全部状态"
             options={reviewStatuses.map(value=>({value,label:statusNames[value]}))}
-            onChange={value=>{setReviewStatus(value);setSelectedReview(null);}}/>
+            onChange={value=>leaveReview(()=>{setReviewStatus(value);selectReview(null);})}/>
           <Select aria-label="筛选事故阶段" allowClear value={reviewPhase} placeholder="全部阶段"
             options={Object.entries(phaseNames).map(([value,label])=>({value,label}))}
-            onChange={value=>{setReviewPhase(value);setSelectedReview(null);}}/>
-          <Input.Search aria-label="筛选学生" allowClear maxLength={100} placeholder="输入姓名或账号"
-            onSearch={value=>{setName(value.trim());setSelectedReview(null);}}/>
+            onChange={value=>leaveReview(()=>{setReviewPhase(value);setReviewClassroom(undefined);selectReview(null);})}/>
+          <Input.Search aria-label="筛选学生" allowClear maxLength={100} placeholder="输入姓名或账号" value={searchText}
+            onChange={event=>setSearchText(event.target.value)}
+            onSearch={value=>leaveReview(()=>{setName(value.trim());selectReview(null);})}/>
           <Button onClick={reviews.reload}>刷新提交</Button>
           <Button loading={exporting} onClick={async()=>{
             setExporting(true);
@@ -888,23 +1524,96 @@ function TeacherExperiment({api,user,eventId,cases,defaultScenarioId,onChange,on
             finally { setExporting(false); }
           }}>导出成绩与反馈</Button>
         </Space>
-        <Loaded state={reviews}>{(records:ReviewEntry[])=>
-          records.length ? <div className={styles.submissions}>{records.map(record=><button key={record.id} type="button"
-            aria-pressed={record.id===reviewId} onClick={()=>setSelectedReview(record)}>
-            <strong>{record.student}{record.username!==record.student&&`（${record.username}）`}</strong>
-            <span>{phaseNames[record.phase]} · {record.title}{record.score!==null&&` · ${record.score} 分`}</span>
-            <Tag color={record.status==='submitted'?'processing':'default'}>{statusNames[record.status]}</Tag>
-          </button>)}</div> : <Empty description={name||reviewPhase||reviewStatus?'当前筛选条件下暂无提交':'暂无学生提交'}/>}</Loaded>
-      </Card>
-      {selectedReview && <section ref={reviewPanel} tabIndex={-1} aria-label="查看与评阅"><Card title="查看与评阅">
-        <Loaded state={review}>{(data:Detail)=><ReviewForm key={`${data.lab!.id}:${data.lab!.version}`} api={api} user={user}
-          detail={data} student={selectedReview.student} onSaved={()=>{review.reload();reviews.reload();}}/>}</Loaded>
+        <div aria-busy={reviews.loading}>
+          {reviewStatus==='submitted' && reviews.data && !reviews.error && <p className={styles.caption} role="status">待评阅 {pending.length} 份</p>}
+          <Loaded state={reviews}>{(records:ReviewEntry[])=>
+            records.length ? <div className={styles.submissions}>{records.map(record=><button key={record.id} type="button"
+              aria-pressed={record.id===reviewId} aria-disabled={reviewBusy} onClick={()=>{
+                if (record.id!==reviewId) leaveReview(()=>selectReview(record));
+              }}>
+              <strong>{record.student}{record.username!==record.student&&`（${record.username}）`}</strong>
+              <span>{phaseNames[record.phase]} · {record.title}{record.score!==null&&` · ${record.score} 分`}</span>
+              <Tag color={record.status==='submitted'?'processing':'default'}>{statusNames[record.status]}</Tag>
+            </button>)}</div> : <Empty description={name||reviewPhase||reviewStatus?'当前筛选条件下暂无提交':'暂无学生提交'}/>}</Loaded>
+        </div>
+      </Card></section>
+      {selectedReview && <section ref={reviewPanel} tabIndex={-1} aria-label="查看与评阅"><Card
+        title={`查看与评阅 · ${selectedReview.student} · ${phaseNames[selectedReview.phase]}`}>
+        {review.loading && <p className={styles.caption} role="status">正在加载此提交…</p>}
+        {!review.loading && <Loaded state={review}>{(data:Detail)=><ReviewForm key={`${data.lab!.id}:${data.lab!.version}`} api={api} user={user}
+          detail={data} student={selectedReview.student} onDirtyChange={setReviewDirty} onBusyChange={setReviewBusy} onSaved={returned=>{
+            setReviewDirty(false);
+            setSavedReview({id:reviewId,message:returned?'已退回学生修改。':'评分已保存。'});
+            review.reload();reviews.reload();
+          }}/>}</Loaded>}
+        {savedReview?.id===reviewId && <div className={styles.notice}>
+          <p role="status">{savedReview.message}</p>
+          {!reviews.error && !reviews.loading && reviews.data && (nextPending
+            ? <Button type="primary" onClick={()=>leaveReview(()=>selectReview(nextPending))}>评阅下一份</Button>
+            : (!reviewStatus || reviewStatus==='submitted') && <p>当前筛选下的待评阅提交已处理完毕。</p>)}
+        </div>}
       </Card></section>}
     </>}
-  ]}/>;
+    ]}/>
+  </>;
 }
 
-export default function StudentDiffusionLab({api,user,e,experimentId,revision,onChange}:Props) {
+function OpenStudentExperiment({configId,...props}:StudentExperimentContext & {configId:string}) {
+  const detail = useLoad(props.api,`${base}/${configId}`);
+  return <Loaded state={detail}>{(data:Detail)=><StudentExperiment {...props} detail={data}/>}</Loaded>;
+}
+
+function StudentExperimentQueue({entries,events,availability,onOpen}:{
+  entries:Entry[],events:EventChoice[],availability:ReturnType<typeof useLoad>,onOpen:(eventId:string,entry:Entry)=>void
+}) {
+  const [refreshRequested,setRefreshRequested] = useState(false);
+  const {data,error,loading,reload} = availability;
+  const byEvent = new Map(events.map(event=>[event.id,event]));
+  const rows = entries.flatMap(entry=>{
+    const event = byEvent.get(entry.eventId);
+    if (!event) return [];
+    const closed = !entry.published || event.stage==='closed';
+    const pending = !closed && entry.status!=='submitted' && entry.status!=='reviewed';
+    return closed && !entry.status ? [] : [{entry,event,closed,pending}];
+  });
+  const pendingOrder = {returned:0,draft:1,new:2,submitted:3,reviewed:4};
+  const pending = rows.filter(row=>row.pending)
+    .sort((a,b)=>pendingOrder[a.entry.status ?? 'new']-pendingOrder[b.entry.status ?? 'new']);
+  const history = rows.filter(row=>!row.pending);
+  const actions = {returned:'修改后重交',draft:'继续草稿',new:'开始实验',submitted:'查看提交',reviewed:'查看成绩与反馈'};
+  const list = (items:typeof rows,empty:string) => items.length ? <div className={`${styles.submissions} ${styles.studentQueue}`}>
+    {items.map(({entry,event,closed})=><button key={entry.id} type="button" onClick={()=>onOpen(entry.eventId,entry)}>
+      <strong>{event.name}</strong>
+      <span>{phaseNames[entry.phase]} · {entry.title}</span>
+      <span className={styles.queueAction}>
+        <Tag color={!closed&&entry.status==='returned'?'warning':undefined}>
+          {closed?'已关闭':entry.status?statusNames[entry.status]:'未开始'}
+        </Tag>
+        <span>{closed?'查看历史记录':actions[entry.status ?? 'new']}</span>
+        {!closed && entry.status==='returned' && entry.revisionTarget && <span>修改位置 · {revisionTargets[entry.revisionTarget]}</span>}
+      </span>
+    </button>)}
+  </div> : <Empty description={empty}/>;
+  return <Card title="我的扩散实验" role="region" aria-label="我的扩散实验" className={styles.card}
+    extra={<Button size="small" aria-disabled={loading} onClick={()=>{
+      if (loading) return;
+      setRefreshRequested(true);
+      reload();
+    }}>刷新实验列表</Button>}>
+    <div className={styles.caption} role="status">
+      {loading?'正在查询实验…':error
+        ? (data?'刷新失败，当前显示上次加载的结果。请重试。':'无法加载实验列表，请重试。')
+        : refreshRequested?'实验列表已更新。':null}
+    </div>
+    {data && <Tabs items={[
+      {key:'pending',label:`待完成（${pending.length}）`,children:list(pending,
+        events.length?'暂无待完成的实验':'暂未加入教学事件。请联系教师分配。')},
+      {key:'history',label:`提交与历史（${history.length}）`,children:list(history,'暂无提交或历史记录')}
+    ]}/>}
+  </Card>;
+}
+
+export default function StudentDiffusionLab({api,user,e,experimentId,revision,onChange,onExitGuardChange}:Props) {
   const teacher = user.role!=='student';
   const eventId = e?.id || '';
   const available = useLoad(api,`${base}/available${eventId?`?eventId=${eventId}`:''}`,revision);
@@ -913,14 +1622,22 @@ export default function StudentDiffusionLab({api,user,e,experimentId,revision,on
   const lessonPacks:LessonPack[] = available.data?.lessonPacks||[];
   const selectedConfig = configs.find(item=>item.id===experimentId);
   const configId = selectedConfig?.id;
-  const detail = useLoad(api,!teacher&&configId?`${base}/${configId}`:null);
   const [sampleDialog,setSampleDialog] = useState<Record<string,unknown>|null>(null);
+  const requestedStage = useRef<{id:string,focus:StageFocus}|null>(null);
+  const takeStageFocus = useCallback((id:string)=>{
+    const target = requestedStage.current;
+    requestedStage.current=null;
+    return target?.id===id ? target.focus : undefined;
+  },[]);
   const go = (event:string,experiment='') => onChange('student-diffusion',{event,experiment});
   return <div className={styles.workspace}>
     <header className={styles.header}><div>
       <Typography.Title level={2}>{teacher?'扩散实验设置与评阅':'学生污染物扩散实验'}</Typography.Title>
-      <p>{teacher?'按事件开放实验阶段，查看学生提交。':'选择已加入的事件，运行模型并提交地图判读。'}</p>
-    </div><Button onClick={()=>onChange('subsystem',{subsystem:'spatial'})}>返回一张图教学</Button></header>
+      <p>{teacher?'按事件开放实验阶段，查看学生提交。':'从待完成列表进入实验，或按事件筛选。'}</p>
+    </div><Space wrap>
+      {!teacher && !!configId && <Button onClick={()=>go('')}>返回我的扩散实验</Button>}
+      <Button onClick={()=>onChange('subsystem',{subsystem:'spatial'})}>返回一张图教学</Button>
+    </Space></header>
     <Card className={styles.card} title="选择事件">
       <Space wrap>
         <Select className={styles.eventSelect} aria-label="选择事件" placeholder={teacher?'选择负责的事件':'选择已加入的事件'} allowClear showSearch optionFilterProp="label"
@@ -949,16 +1666,24 @@ export default function StudentDiffusionLab({api,user,e,experimentId,revision,on
           }
         })}>创建教学样例</Button>}
       </Space>
-      {available.data && !events.length && <p className={styles.caption}>{teacher?'请先创建教学事件并分配学生。':'暂未加入教学事件。请联系教师分配。'}</p>}
-      {!teacher && available.data && eventId && !configs.length && <p className={styles.caption}>教师尚未开放此事件的扩散实验。</p>}
+      {teacher && available.data && !events.length && <p className={styles.caption}>请先创建教学事件并分配学生。</p>}
+      {!teacher && available.data && events.some(event=>event.id===eventId) && !configs.length && <p className={styles.caption}>教师尚未开放此事件的扩散实验。</p>}
     </Card>
-    {available.error && <Alert className={styles.notice} type="error" showIcon message={available.error} action={<Button size="small" onClick={()=>go('')}>返回事件列表</Button>}/>}
+    {available.error && teacher && <Alert className={styles.notice} type="error" showIcon message={available.error} action={<Button size="small" onClick={()=>go('')}>返回事件列表</Button>}/>}
     {!teacher && available.data && experimentId && !configId && <Alert className={styles.notice} type="warning" message="此实验当前不可访问，请选择已开放的阶段。"/>}
+    {!teacher && !configId && <StudentExperimentQueue key={eventId} entries={configs} events={events} availability={available}
+      onOpen={(event,entry)=>{
+        if (entry.status==='returned'||entry.status==='reviewed') requestedStage.current={id:entry.id,focus:'feedback'};
+        go(event,entry.id);
+      }}/>}
     {teacher && eventId && available.data && <TeacherExperiment key={eventId} api={api} user={user} eventId={eventId}
-      cases={available.data.cases} defaultScenarioId={configs[0]?.scenarioId} onChange={onChange} onChanged={available.reload}/>}
-    {!teacher && configId && <Loaded state={detail}>{(data:Detail)=><StudentExperiment key={configId} api={api} user={user} detail={data}
+      cases={available.data.cases} configs={configs} eventClosed={events.find(event=>event.id===eventId)?.stage==='closed'}
+      onChange={onChange} onChanged={available.reload} onExitGuardChange={onExitGuardChange}/>}
+    {!teacher && configId && <OpenStudentExperiment key={configId} configId={configId} api={api} user={user}
       entries={configs.filter(item=>item.scenarioId===selectedConfig?.scenarioId)}
-      onStage={id=>go(eventId,id)} onStatusChanged={available.reload}/>}</Loaded>}
+      phaseList={available} eventClosed={events.find(event=>event.id===eventId)?.stage==='closed'}
+      onStage={(id,focus='navigation')=>{requestedStage.current={id,focus};go(eventId,id);}} takeStageFocus={takeStageFocus}
+      onExitGuardChange={onExitGuardChange}/>}
     <ActionDialog dialog={sampleDialog} close={()=>setSampleDialog(null)} completed={available.reload}/>
   </div>;
 }

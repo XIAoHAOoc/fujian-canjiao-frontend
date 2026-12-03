@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS teaching_diffusion_lab (
   KEY idx_teaching_diffusion_lab_student (student_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 ALTER TABLE teaching_diffusion_lab ADD COLUMN IF NOT EXISTS result_json LONGTEXT NULL AFTER result_model_id;
+ALTER TABLE teaching_diffusion_lab ADD COLUMN IF NOT EXISTS revision_target VARCHAR(20) NULL AFTER feedback;
 
 CREATE TABLE IF NOT EXISTS teaching_diffusion_demo_progress (
   config_id VARCHAR(36) NOT NULL,
