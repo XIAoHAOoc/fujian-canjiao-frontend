@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { useRouter } from 'next/router';
 import { Alert, Button, Card, Checkbox, Descriptions, Empty, Input, InputNumber, Modal, Select, Space, Tabs, Tag, Typography } from 'antd';
 import { ActionDialog, attempt, download, f, Loaded, stamp, useLoad } from './common';
@@ -13,8 +13,10 @@ import { MonitoringDifference, MonitoringEvidenceTable, baselineLabel, evidenceL
   type MonitoringBaseline, type ObservationEvidence, type ReferencePoint } from './lab-monitoring-reference';
 import styles from '../../styles/student-diffusion-lab.module.css';
 import MonitoringExplorer from './monitoring-explorer';
+import DiffusionReplay, { type ReplayContext, type ReplayHistory } from './diffusion-replay';
 const monitoringAnalysis=require('../../../local/monitoring-explorer.cjs');
 const monitoringLocation=require('../../../local/monitoring-location.cjs');
+const replayEngine=require('../../../local/diffusion-replay.cjs');
 
 const base = '/ops/teaching/diffusion';
 const phaseNames = {initial:'事故初期',middle:'事故中期',late:'事故后期'};
@@ -59,6 +61,7 @@ type Settings = {
 type Field = {key:string,label:string,unit:string,min:number,max:number,step:number,value:number,source:string,editable:boolean};
 type Lab = {
   id:string, version:number, status:Status, score:number|null, feedback:string|null, input:{parameters:Values,legacy:boolean},
+  studentId?:string,eventId?:string,configId?:string,scenarioId?:string,phase?:Phase,
   observations:Observations, checks:Check[], result:MapResult|null, configVersion:number|null, submittedAt:string|null,
   revisionTarget?:RevisionTarget|null,
   previousRun?:{parameters:Values,result:MapResult}|null
@@ -296,6 +299,15 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   const choices = river?riverAnswers:answerOptions;
   const movementLabel = puff?'烟团移动方向':'烟羽扩散去向';
   const [lab,setLab] = useState(detail.lab);
+  const replayContext:ReplayContext = useMemo(()=>({
+    studentId:user.id,eventId:config.eventId,configId:config.id,configVersion:config.version,
+    scenarioId:scenario.id,phase:config.phase,model:config.config.model,fieldKeys:fields.map(field=>field.key)
+  }),[user.id,config.eventId,config.id,config.version,scenario.id,config.phase,config.config.model,fields]);
+  const [replayHistory,setReplayHistory] = useState<ReplayHistory>(()=>replayEngine.capture(null,detail.lab,replayContext));
+  const replayScope = replayEngine.identity(replayContext,lab);
+  // The owner/config/version gate also applies at render time, before effects.
+  const replayFrames = replayScope && replayHistory.scope===replayScope && replayHistory.frames.at(-1)?.id===lab?.result?.id ? replayHistory.frames : [];
+  useEffect(()=>setReplayHistory(previous=>replayEngine.capture(previous,lab,replayContext)),[lab,replayContext]);
   const [observations,setObservations] = useState<Observations>(()=>({...blank(),...detail.lab?.observations}));
   const savedObservations = useRef(observations);
   const [values,setValues] = useState<Values>(()=>Object.fromEntries(fields.map(field=>[field.key,
@@ -456,6 +468,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
       if (action==='run') setRunRequestId(null);
       unconfirmedSubmission.current=null;
       setLab(next);
+      setReplayHistory(previous=>replayEngine.capture(previous,next,replayContext));
       savedObservations.current = {...blank(),...next.observations};
       setObservations(savedObservations.current);
       setChecked(action!=='run');
@@ -718,6 +731,8 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
         {changed && <p className={styles.caption}>重新运行会保存已填写的笔记和引用。请依据新地图重做判读，再核对结论。</p>}
       </>}
     </Card>
+    {replayFrames.length>0 && <DiffusionReplay frames={replayFrames} scenario={scenario} landmarks={landmarks} fields={fields}
+      pending={changed} canTime={!locked&&fields.some(field=>field.key===replayEngine.timeKey(config.config.model)&&field.editable)}/>}
     {mapReady && <Card title={river?'在河道示意图上判读断面':'在地图上判读假设地标'}
       role="region" aria-label="地图判读" id={fieldId('map-section')} tabIndex={-1} className={`${styles.card} ${styles.stepTarget}`}>
       <ResultMaps key={lab!.result!.id} api={api} user={user} detail={{...detail,lab}} onLandmark={pickFromMap}
