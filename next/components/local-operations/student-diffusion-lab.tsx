@@ -22,8 +22,10 @@ import type {ConfirmedRun} from './diffusion-investigation';
 import StudentToolWorkbench, { type ToolId, type WorkbenchState, type ToolAvailability } from './student-tool-workbench';
 import MonitoringPlacement,{type PlacementCatalog,type PlacementState} from './monitoring-placement';
 import type {StrategyState,StrategyData} from './monitoring-strategy';
+import ResourceComparison,{type ResourceComparisonState,type ResourceCatalog} from './resource-comparison';
 const placementEngine=require('../../../local/student-monitoring-placement.cjs');
 const strategyEngine=require('../../../local/student-monitoring-strategy.cjs');
+const resourceEngine=require('../../../local/student-resource-comparison.cjs');
 const workbenchEngine=require('../../../local/student-tool-workbench.cjs');
 const monitoringAnalysis=require('../../../local/monitoring-explorer.cjs');
 const monitoringLocation=require('../../../local/monitoring-location.cjs');
@@ -317,6 +319,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   const activeTool:ToolId|null=workbenchEngine.current(toolState,workbenchScope).active;
   const [monitoringAnalysisNeedsReview,setMonitoringAnalysisNeedsReview]=useState(false);
   const [monitoringReasonNeedsReview,setMonitoringReasonNeedsReview]=useState(false);
+  const [resourceReasonNeedsReview,setResourceReasonNeedsReview]=useState(false);
   const [boardRequest,setBoardRequest]=useState<EvidenceBoardRequest|null>(null);
   const boardSequence=useRef(0);
   const runSequence=useRef(0);
@@ -330,6 +333,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   const placementScope=replayScope??boardScope;
   const [placementState,setPlacementState]=useState<PlacementState>(()=>placementEngine.fresh(placementScope));
   const [strategyState,setStrategyState]=useState<StrategyState>(()=>strategyEngine.fresh(placementScope));
+  const [resourceState,setResourceState]=useState<ResourceComparisonState>(()=>resourceEngine.fresh(placementScope));
   // The owner/config/version gate also applies at render time, before effects.
   const replayFrames = replayScope && replayHistory.scope===replayScope && replayHistory.frames.at(-1)?.id===lab?.result?.id ? replayHistory.frames : [];
   useEffect(()=>setReplayHistory(previous=>replayEngine.capture(previous,lab,replayContext)),[lab,replayContext]);
@@ -541,6 +545,29 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   const strategyData:StrategyData|null=useMemo(()=>placementCatalog?strategyEngine.series(replayFrames,placementCatalog,
     placementEngine.view(placementState,placementScope,placementCatalog)):null,[replayFrames,placementCatalog,placementState,placementScope]);
   useEffect(()=>setStrategyState(previous=>strategyEngine.reconcile(previous,placementScope,strategyData)),[placementScope,strategyData]);
+  const resourceCatalog:ResourceCatalog|null=useMemo(()=>placementFrame?resourceEngine.catalog({scenario,frame:placementFrame,
+    resources,landmarks,placementCatalog,targetIds:[monitoringAnswer.landmarkId,...placementEngine.view(placementState,placementScope,placementCatalog)
+      .flatMap((row:{point:{id:string}|null})=>row.point?[row.point.id]:[])]}):null,
+    [placementFrame,scenario,resources,landmarks,placementCatalog,placementState,placementScope,monitoringAnswer.landmarkId]);
+  useEffect(()=>setResourceState(previous=>resourceEngine.reconcile(previous,placementScope,resourceCatalog)),[placementScope,resourceCatalog]);
+  const resourceComparisonAvailable=!!resourceCatalog&&(resources.length>0||resourceEngine.hasDraft(resourceState,placementScope));
+  const openResourceComparison=()=>{
+    if(!resourceComparisonAvailable)return;
+    setResourceState(previous=>resourceEngine.setOpen(previous,placementScope,true));
+    focusField('resource-comparison','start');
+  };
+  const changeResourceAnswer=(next:ResourceAnswer)=>{
+    if(next.reason!==resourceAnswer.reason)setResourceReasonNeedsReview(false);
+    else if(next.id!==resourceAnswer.id)setResourceReasonNeedsReview(Boolean(resourceAnswer.reason.trim()));
+    update({resource:next});
+  };
+  const adoptResource=(key:'A'|'B',token:string)=>{
+    const selected:ResourceEvidence|null=resourceEngine.resolve(resourceState,placementScope,resourceCatalog,key,token,
+      mapReady&&!writingDisabled&&resources.length>0);
+    if(!selected||!resources.some(item=>item.id===selected.id))return;
+    if(resourceAnswer.id!==selected.id)changeResourceAnswer({...resourceAnswer,id:selected.id});
+    focusField('resource');
+  };
   const placementAvailable=!!placementCatalog&&(placementCatalog.items.length>0||placementEngine.current(placementState,placementScope).items.length>0||strategyEngine.current(strategyState,placementScope).entries.length>0);
   const openPlacement=()=>{
     if(!placementAvailable)return;
@@ -832,26 +859,34 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
         onEvidence={monitoring.length?openPointEvidence:undefined}
         strategyData={strategyData} strategyState={strategyState} onStrategyState={setStrategyState} canRunStrategy={!writingDisabled}
         onAdopt={mapReady&&!writingDisabled&&monitoring.length>0?adoptPlacementPoint:undefined}/>}
+      {resourceComparisonAvailable&&<Button className={styles.notice} onClick={openResourceComparison}>比较应急资源组合</Button>}
       {resources.length>0 && canReadResources && <Button className={styles.notice} target="_blank" rel="opener"
         href={classroomBasePath+roleHref('student',{...labContext,module:'resources'})}>查看本阶段应急资源（新标签页）</Button>}
     </Card>}
-    {mapReady && resources.length>0 && <Card title="应急资源建议" className={styles.card}>
-      <details>
+    {mapReady && (resources.length>0||resourceComparisonAvailable) && <Card title="应急资源建议" className={styles.card}>
+      {resources.length>0&&<details>
         <summary>比较教师指定的资源</summary>
         <ResourceEvidenceTable resources={resources} centre={scenario} onLandmark={pickFromMap}/>
-      </details>
-      <div className={`${styles.writeup} ${styles.stepTarget}`} id={fieldId('resource')} tabIndex={-1} role="group" aria-label="资源建议">
+      </details>}
+      {resourceComparisonAvailable&&placementFrame&&resourceCatalog&&<ResourceComparison key={placementScope}
+        id={fieldId('resource-comparison')} scope={placementScope} state={resourceState} catalog={resourceCatalog}
+        scenario={scenario} frame={placementFrame} records={monitoring} baselines={monitoringBaselines} formalId={resourceAnswer.id}
+        onState={setResourceState} onLocate={id=>{pick(id);goToCurrentMap();}}
+        onEvidence={monitoring.length?openPointEvidence:undefined}
+        onAdopt={!writingDisabled&&resources.length>0?adoptResource:undefined}/>}
+      {resources.length>0&&<div className={`${styles.writeup} ${styles.stepTarget}`} id={fieldId('resource')} tabIndex={-1} role="group" aria-label="资源建议">
         <label className={styles.field}><span>建议使用的资源</span>
           <Select aria-label="建议使用的资源" value={resourceAnswer.id||undefined} disabled={writingDisabled} allowClear
             options={resources.map(item=>({value:item.id,label:`${item.name} · ${item.available} ${item.unit}`}))}
-            placeholder="从本阶段资源中选择" onChange={id=>update({resource:{...resourceAnswer,id:id||''}})}/>
+            placeholder="从本阶段资源中选择" onChange={id=>changeResourceAnswer({...resourceAnswer,id:id||''})}/>
         </label>
+        {!writingDisabled&&resourceReasonNeedsReview&&<p className={styles.caption} role="status" id={fieldId('resource-reason-review')}>建议资源已改变。原说明保留，请结合所选资源重新核对。</p>}
         <label className={styles.field}><span>资源建议说明（至少10字）</span>
-          <Input.TextArea aria-label="资源建议说明" value={resourceAnswer.reason} readOnly={writingDisabled} rows={3}
+          <Input.TextArea aria-label="资源建议说明" aria-describedby={!writingDisabled&&resourceReasonNeedsReview?fieldId('resource-reason-review'):undefined} value={resourceAnswer.reason} readOnly={writingDisabled} rows={3}
             maxLength={5000} placeholder="结合本次地图、资源位置与数量写出理由，并说明还需核查什么。"
-            onChange={event=>update({resource:{...resourceAnswer,reason:event.target.value}})}/>
+            onChange={event=>changeResourceAnswer({...resourceAnswer,reason:event.target.value})}/>
         </label>
-      </div>
+      </div>}
     </Card>}
     <PhaseComparison entries={entries} currentId={config.id} lab={lab} busy={busy} onStage={onStage}/>
     <StudentToolWorkbench key={workbenchScope} id={fieldId('tool-workbench')} scope={workbenchScope} state={toolState} tools={tools}
