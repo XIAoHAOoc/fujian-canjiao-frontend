@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Modal, Progress, Select } from 'antd';
 import { ApartmentOutlined, ArrowRightOutlined, CheckCircleFilled, CompassOutlined, ExperimentOutlined, FolderOpenOutlined, LockOutlined, ReloadOutlined, SearchOutlined, StarFilled, TrophyOutlined } from '@ant-design/icons';
+import StudentArcade,{type ArcadeView,type ArcadeAction,type ArcadeResult} from './student-arcade';
 import StudentRoom,{RoomAvatar,type RoomView,type RoomAction,type RoomResult} from './student-room';
 import StudentExpedition,{type ExpeditionView,type ExpeditionAction,type ExpeditionResult} from './student-expedition';
 import CaseChallenge from './case-challenge';
@@ -14,6 +15,7 @@ import s from '../../styles/student-growth.module.css';
 const engine=require('../../../local/student-growth.cjs');
 const expedition=require('../../../local/student-expedition.cjs');
 const room=require('../../../local/student-room.cjs');
+const arcade=require('../../../local/student-arcade.cjs');
 type Kind='challenge'|'map'|'story'|'sandbox';
 type Action={kind:Kind;caseId:number|null};
 type Metric={count:number;total:number};
@@ -23,7 +25,7 @@ type CaseRow={id:number;version:number;name:string;challenge:{available:boolean;
   story:{count:number;total:number;endings:{id:string;title:string}[];inProgress:boolean}};
 type Badge={id:string;title:string;description:string;current:number;target:number;available:boolean;unlocked:boolean};
 type Mission={id:string;title:string;description:string;kind:Kind;count:number;target:number;state:'unavailable'|'complete'|'ready'|'locked';action:Action|null};
-type Growth={room:RoomView;expedition:ExpeditionView;cases:CaseRow[];discoveries:{id:string;title:string;found:boolean}[];metrics:Record<Kind,Metric>;level:{number:number;title:string;xp:number;min:number;next:number|null;progress:number;remaining:number};
+type Growth={arcade:ArcadeView;room:RoomView;expedition:ExpeditionView;cases:CaseRow[];discoveries:{id:string;title:string;found:boolean}[];metrics:Record<Kind,Metric>;level:{number:number;title:string;xp:number;min:number;next:number|null;progress:number;remaining:number};
   xp:number;title:string;chosenTitle:string|null;badges:Badge[];missions:Mission[]};
 const modes:{id:Kind;title:string;unit:string}[]=engine.MODES;
 const icons={challenge:SearchOutlined,map:CompassOutlined,story:ApartmentOutlined,sandbox:ExperimentOutlined};
@@ -41,8 +43,8 @@ function caseStarted(row:CaseRow){
   return row.challenge.complete||row.map.count>0||row.story.count>0||row.story.inProgress;
 }
 
-export function GrowthBoard({data,studentName,openGame,onTitle,onRefresh,goCases,onExpedition,onRoom}:{
-  data:Growth;studentName:string;openGame:(action:Action)=>void;onTitle:(id:string)=>void;onRefresh:()=>void;goCases:()=>void;onExpedition:(action:ExpeditionAction)=>ExpeditionResult;onRoom:(action:RoomAction)=>RoomResult;
+export function GrowthBoard({data,studentName,openGame,onTitle,onRefresh,goCases,onExpedition,onRoom,onArcade}:{
+  data:Growth;studentName:string;openGame:(action:Action)=>void;onTitle:(id:string)=>void;onRefresh:()=>void;goCases:()=>void;onExpedition:(action:ExpeditionAction)=>ExpeditionResult;onRoom:(action:RoomAction)=>RoomResult;onArcade:(action:ArcadeAction)=>ArcadeResult;
 }){
   const [filter,setFilter]=useState<'all'|'active'|'missing'|'complete'>('all');
   const badges=data.badges.filter(item=>item.unlocked);
@@ -81,6 +83,8 @@ export function GrowthBoard({data,studentName,openGame,onTitle,onRefresh,goCases
         </article>;
       })}
     </section>
+
+    <StudentArcade view={data.arcade} dispatch={onArcade}/>
 
     <StudentRoom view={data.room} name={studentName} dispatch={onRoom}/>
 
@@ -208,6 +212,20 @@ export default function StudentGrowth({api,user,onChange}:{api:any;user:any;onCh
       return {ok:result.ok,message:result.message};
     }catch{return {ok:false,message:'本机存储不可写，布置未保存。'};}
   };
+  const applyArcade=(action:ArcadeAction):ArcadeResult=>{
+    if(!allowed||!data)return {ok:false,message:'当前没有可操作的益智馆。'};
+    const key=arcade.recordKey(user.id);
+    if(!key)return {ok:false,message:'当前账号无法保存游戏。'};
+    try{
+      // Read only this account's game journal again; reject stale moves
+      // from another browser tab against its latest round and action count.
+      const current=arcade.readRecord(window.localStorage.getItem(key));
+      const result=arcade.transition(current,action);
+      if(result.ok)window.localStorage.setItem(key,JSON.stringify(result.record));
+      refresh();
+      return {ok:result.ok,message:result.message};
+    }catch{return {ok:false,message:'本机存储不可写，本次操作未保存。'};}
+  };
   const setTitle=(id:string)=>{
     if(!data||!allowed||id!=='auto'&&!data.badges.some(item=>item.id===id&&item.unlocked))return;
     const key=engine.titleKey(user.id);
@@ -226,7 +244,7 @@ export default function StudentGrowth({api,user,onChange}:{api:any;user:any;onCh
   if(!data)return <Alert type="warning" message="本机探索记录无法读取" description="不显示可能不准确的等级和收藏，请允许浏览器本地存储或返回案例继续探索。" action={<Button onClick={refresh}>重试</Button>}/>;
   return <>
     {saveError&&<Alert type="warning" message={saveError} showIcon closable onClose={()=>setSaveError('')}/>}
-    <GrowthBoard data={data} studentName={user.displayName} openGame={openGame} onTitle={setTitle} onRefresh={refresh} onExpedition={applyExpedition} onRoom={applyRoom} goCases={()=>onChange('cases')}/>
+    <GrowthBoard data={data} studentName={user.displayName} openGame={openGame} onTitle={setTitle} onRefresh={refresh} onExpedition={applyExpedition} onRoom={applyRoom} onArcade={applyArcade} goCases={()=>onChange('cases')}/>
     <Modal open={!!game} title={game?labels[game.kind]:''} width={game?.kind==='sandbox'?1080:game?.kind==='map'?980:game?.kind==='story'?920:720}
       footer={null} maskClosable={false} destroyOnClose onCancel={()=>{setGame(null);refresh();}}>
       {game?.kind==='sandbox'&&<StudentSandbox key={user.id} userId={user.id} onCount={noop}/>}

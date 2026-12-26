@@ -34,6 +34,7 @@
 .exhibitIcon[data-kind=badge] { color:#866019; background:#f9e8be; border-color:#dec27e; border-radius:50%; }
 .exhibitIcon[data-kind=seal] { color:#8d4f36; background:#ffe7db; border-color:#d8ab96; border-radius:50%; }
 .exhibitIcon[data-kind=case] { color:#2b678b; background:#e1edf8; border-color:#a7c7de; border-radius:8px; }
+.exhibitIcon[data-kind=puzzle] { color:#7e4f99; background:#f1e0fa; border-color:#c6a5dc; border-radius:10px; }
 .exhibitIcon[data-kind=lab] { color:#805d99; background:#f0e4f4; border-color:#d7bddd; }
 .emptyIcon { display:grid; place-items:center; width:44px; aspect-ratio:1; border:1px dashed currentColor; border-radius:9px; opacity:.65; font-size:20px; }
 .floor { position:relative; min-height:99px; display:flex; justify-content:space-between; align-items:flex-end; gap:12px; padding:10px 17px 13px; background:repeating-linear-gradient(105deg,var(--floor) 0 45px,var(--floor2) 46px 48px); color:var(--ink); }

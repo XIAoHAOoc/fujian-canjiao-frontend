@@ -48,6 +48,7 @@ function inventory(data){
     for(const chapter of data.expedition.chapters)if(chapter.state==='complete')
       add('seal:'+id+':'+version+':'+chapter.id,'seal',chapter.seal,name+' · v'+version,'seal');
   }
+  for(const reward of data.arcade?.rewards??[])add(reward.id,'puzzle',reward.title,reward.detail,reward.icon);
   for(const d of data.discoveries??[])if(d.found)add('lab:'+d.id,'lab',d.title,'自由实验沙盒','lab');
   for(const c of data.cases??[]){
     const prefix='case:'+c.id+':'+c.version+':',detail=c.name+' · v'+c.version;

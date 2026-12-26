@@ -4,7 +4,7 @@ import { ApartmentOutlined, BookOutlined, CompassOutlined, ExperimentOutlined, F
 import s from '../../styles/student-room.module.css';
 
 type StyleKind='theme'|'avatar'|'ornament';
-type ItemKind='badge'|'seal'|'lab'|'case';
+type ItemKind='badge'|'seal'|'lab'|'case'|'puzzle';
 type StyleOption={id:string;title:string;requirement:string;unlocked:boolean};
 type Exhibit={id:string;kind:ItemKind;title:string;detail:string;icon:string};
 type Slot={index:number;locked:boolean;item:Exhibit|null;hidden:boolean;requirement:string};
@@ -15,8 +15,8 @@ export type RoomResult={ok:boolean;message:string};
 const avatars={compass:CompassOutlined,detective:SearchOutlined,map:GlobalOutlined,scientist:ExperimentOutlined,curator:TrophyOutlined};
 const ornaments={books:BookOutlined,globe:GlobalOutlined,flask:ExperimentOutlined,trophy:TrophyOutlined};
 const icons:Record<string,typeof TrophyOutlined>={detective:SearchOutlined,perfect:StarFilled,atlas:CompassOutlined,'map-master':GlobalOutlined,map:GlobalOutlined,story:ApartmentOutlined,
-  'story-master':BookOutlined,lab:ExperimentOutlined,'lab-master':ExperimentOutlined,'all-round':TrophyOutlined,'case-master':FolderOpenOutlined,curator:TrophyOutlined,seal:FlagOutlined,badge:TrophyOutlined,case:FolderOpenOutlined};
-const kinds:{id:'all'|ItemKind;title:string}[]=[{id:'all',title:'全部'},{id:'badge',title:'徽章'},{id:'seal',title:'印章'},{id:'case',title:'案例'},{id:'lab',title:'实验'}];
+  'story-master':BookOutlined,lab:ExperimentOutlined,'lab-master':ExperimentOutlined,'all-round':TrophyOutlined,'case-master':FolderOpenOutlined,curator:TrophyOutlined,seal:FlagOutlined,badge:TrophyOutlined,case:FolderOpenOutlined,memory:BookOutlined,logic:ApartmentOutlined,paint:ExperimentOutlined,master:TrophyOutlined,puzzle:StarFilled};
+const kinds:{id:'all'|ItemKind;title:string}[]=[{id:'all',title:'全部'},{id:'badge',title:'徽章'},{id:'seal',title:'印章'},{id:'case',title:'案例'},{id:'lab',title:'实验'},{id:'puzzle',title:'益智馆'}];
 const styleLabels={theme:'展室主题',avatar:'个人头像',ornament:'桌面摆件'};
 const themes:Record<string,string[]>={studio:['#e7ddc8','#7e9b83','#6a513b'],atlas:['#c2e5ec','#386f96','#164765'],lab:['#f7e2bd','#a8793d','#8b4b21'],museum:['#273650','#b59c63','#10182c']};
 

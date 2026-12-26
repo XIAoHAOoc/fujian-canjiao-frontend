@@ -6,6 +6,7 @@ const storyEngine=require('./case-story.cjs');
 const sandbox=require('./student-sandbox.cjs');
 const expedition=require('./student-expedition.cjs');
 const room=require('./student-room.cjs');
+const arcade=require('./student-arcade.cjs');
 const {caseDisplay}=require('./case-display.cjs');
 const positive=value=>Number.isSafeInteger(value)&&value>0;
 const POINTS={challenge:30,map:10,story:20,sandbox:40};
@@ -58,7 +59,8 @@ function readProgress(catalog,studentId,getItem){
     const discoveries=sandbox.TASKS.map(task=>({id:task.id,title:task.title,found:!!record?.findings[task.id]}));
     const raw=getItem(expedition.recordKey(studentId)),expeditionRecord=expedition.readRecord(raw);
     const roomRaw=getItem(room.recordKey(studentId)),roomRecord=room.readRecord(roomRaw);
-    return {cases,discoveries,titleRaw:getItem(titleKey(studentId)),expeditionRecord,expeditionIssue:!!raw&&!expeditionRecord,roomRecord,roomIssue:!!roomRaw&&!roomRecord};
+    const arcadeRaw=getItem(arcade.recordKey(studentId)),arcadeRecord=arcade.readRecord(arcadeRaw);
+    return {cases,discoveries,titleRaw:getItem(titleKey(studentId)),expeditionRecord,expeditionIssue:!!raw&&!expeditionRecord,roomRecord,roomIssue:!!roomRaw&&!roomRecord,arcadeRecord,arcadeIssue:!!arcadeRaw&&!arcadeRecord};
   }catch{return null;}
 }
 
@@ -143,7 +145,7 @@ function summarize(progress){
     mission('story-collection','结局图鉴','尝试不同调查路径，集齐一个案例的结局。','story',fullStories,1,s.count>0,s.total>0,cases,true),
     mission('lab-collection','实验图鉴','完成并收录三个不同的实验发现。','sandbox',l.count,l.total,l.count>0,l.total>0,cases,true),
   ];
-  const data={...progress,expedition:journey,metrics,level,xp,title,chosenTitle,badges,missions:[...first,...advanced]};
+  const data={...progress,expedition:journey,arcade:arcade.project(progress.arcadeRecord,!!progress.arcadeIssue),metrics,level,xp,title,chosenTitle,badges,missions:[...first,...advanced]};
   return {...data,room:room.project(progress.roomRecord,data,!!progress.roomIssue)};
 }
 module.exports={POINTS,LEVELS,MODES,buildCatalog,titleKey,readProgress,levelFor,readTitle,summarize};
