@@ -43,3 +43,31 @@
  .stages { grid-template-columns:1fr; }
  .breakdown { width:calc(100cqw - 100px); }
 }
+.analyticsHeading { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:6px 16px; margin-top:20px; }
+.analyticsHeading h3,.distribution h4 { margin:0; color:#123743; font-size:16px; font-weight:650; }
+.analyticsHeading>span,.statNote,.gradeMean>span,.distribution p { font-size:13px; color:#536e79; }
+.analyticsHeading+.totals { margin-top:10px; }
+.analytics { padding:0 0 16px; margin-bottom:16px; border-bottom:1px solid #dce7eb; }
+.practiceTotals { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:12px 0; }
+.practiceTotals button { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; border:1px solid transparent; border-radius:10px; padding:12px; font:inherit; font-size:14px; cursor:pointer; color:#42596a; background:#f0f5f7; }
+.practiceTotals button[aria-pressed=true],.practiceTotals button:hover { border-color:currentColor; }
+.practiceTotals strong { font-size:20px; font-variant-numeric:tabular-nums; }
+.panel [data-state=submitted] { background:#e8f4ff; color:#22618d; }
+.panel [data-state=returned] { background:#fff4de; color:#865512; }
+.panel [data-state=reviewed] { background:#e7f6ef; color:#156046; }
+.gradePanel { display:grid; grid-template-columns:minmax(145px,1fr) minmax(0,2fr); gap:20px; background:#f7fafb; border:1px solid #dfeaec; border-radius:10px; padding:16px; }
+.gradeMean { display:flex; flex-direction:column; justify-content:center; gap:6px; }
+.gradeMean strong { color:#123743; font-size:clamp(20px,3vw,32px); font-variant-numeric:tabular-nums; }
+.distribution { display:grid; gap:5px; }
+.distribution h4 { font-size:14px; margin-bottom:4px; }
+.distribution p,.statNote { margin:8px 0 0; }
+.band { display:grid; grid-template-columns:60px minmax(0,1fr) 44px; align-items:center; gap:8px; font-size:12px; color:#42596a; font-variant-numeric:tabular-nums; }
+.band :global(.ant-progress) { margin:0; }
+.practiceCell { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.practiceCell .account { font-size:12px; }
+@container (max-width:750px) {
+ .practiceTotals { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .practiceTotals button { padding:9px; }
+ .gradePanel { grid-template-columns:1fr; gap:16px; padding:12px; }
+ .gradeMean { flex-direction:row; align-items:baseline; flex-wrap:wrap; }
+}

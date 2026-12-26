@@ -1,6 +1,8 @@
 const {isDeepStrictEqual}=require('node:util');
 const {practiceTemplate}=require('./case-practice-templates.cjs');
-const {learningSummary,filterStudents,progressSheet,statuses}=require('./case-learning.cjs');
+const {learningSummary,filterStudents,progressSheet,statuses,practiceStatuses}=require('./case-learning.cjs');
+const {practiceMetadata,practiceSummary,learningOverview}=require('./case-learning-analytics.cjs');
+const {allowed}=require('./access.cjs');
 const {caseDisplay}=require('./case-display.cjs');
 const {pattern,actionImageFields,projectImagePath}=require('./media-paths.cjs');
 const {photoGroups,caseCoordinate}=require('./case-photo-points.cjs');
@@ -123,26 +125,32 @@ function register(app,c){
   const selected=req.query.caseId===undefined?library[0]:library.find(item=>String(item.eventId)===req.query.caseId);
   check(req.query.caseId===undefined||selected,'该案例不在系统内置目录中',404);
   if(!selected)return res.json({cases,caseId:null,students:[]});
-  const [students,versions]=await Promise.all([
+  // Endpoint-specific role grants must not be bypassed by the combined dashboard.
+  const includePractice=selected.hasPractice && allowed(req,'GET',`${base}/cases/${selected.eventId}/practice/submissions`);
+  const [students,versions,practices]=await Promise.all([
    rows(pool,`SELECT u.id,u.username,u.display_name,p.case_version,p.completed_json,p.updated_at,p.stage_index,p.resume_action_id
     FROM teaching_user u LEFT JOIN operation_case_progress p ON p.user_id=u.id AND p.case_id=?
     WHERE u.role='student' AND u.active=1 ORDER BY u.display_name,u.username`,[selected.eventId]),
    rows(pool,'SELECT version,definition_json FROM operation_case_revision WHERE case_id=?',[selected.eventId]),
+   includePractice?practiceMetadata(pool,rows,selected.eventId):[],
   ]);
+  const byLearner=new Map(practices.map(row=>[row.user_id,row]));
   const definitions=new Map(versions.map(row=>[row.version,parse(row.definition_json)]));
   const report=students.map(row=>{
    const definition=definitions.get(row.case_version);
    const summary=summarize(definition??selected,definition?row:null);
-   return {id:row.id,username:row.username,displayName:row.display_name,caseVersion:row.case_version,...summary};
+   return {id:row.id,username:row.username,displayName:row.display_name,caseVersion:row.case_version,...summary,
+    ...(includePractice?{practice:practiceSummary(byLearner.get(row.id))}:{})};
   });
   if(req.query.format==='xlsx'){
-   const {q='',status=''}=req.query;
-   check(typeof q==='string'&&q.length<=120&&typeof status==='string'&&(!status||Object.hasOwn(statuses,status)),'筛选条件无效');
-   const filtered=filterStudents(report,q,status);
-   const {columns,data}=progressSheet(selected.eventName,filtered,selected.stages);
+   const {q='',status='',practiceStatus=''}=req.query;
+   check(typeof q==='string'&&q.length<=120&&typeof status==='string'&&(!status||Object.hasOwn(statuses,status))&&
+    typeof practiceStatus==='string'&&(!practiceStatus||includePractice&&Object.hasOwn(practiceStatuses,practiceStatus)),'筛选条件无效');
+   const filtered=filterStudents(report,q,status,practiceStatus);
+   const {columns,data}=progressSheet(selected.eventName,filtered,selected.stages,includePractice);
    return excel(res,'case-progress-'+selected.eventId,columns,data);
   }
-  res.json({cases,caseId:selected.eventId,hasPractice:selected.hasPractice,students:report});
+  res.json({cases,caseId:selected.eventId,hasPractice:selected.hasPractice,students:report,overview:learningOverview(report,includePractice)});
  }));
  app.get(`${base}/cases/export.xlsx`,route(async(req,res)=>{const library=await list(req);const ids=req.query.ids?String(req.query.ids).split(',').map(Number):null;const selected=ids?library.filter(r=>ids.includes(r.eventId)):library;check(!ids||ids.length===selected.length,'选中的案例已变更或无权限',409);await excel(res,'teaching-case-index',[['eventName','情景模拟名称'],['eventType','事故类型'],['pollutantType','典型污染物类别'],['sceneObject','情景对象'],['pollutantName','污染物名称'],['cas','cas编号']].map(([key,header])=>({key,header,width:key==='eventName'?65:25})),selected);}));
  app.get(`${base}/cases/export.json`,route(async(req,res)=>{const library=await list(req),ids=req.query.ids?String(req.query.ids).split(',').map(Number):null,selected=ids?library.filter(r=>ids.includes(r.eventId)):library;check(!ids||ids.length===selected.length,'选中的案例已变更或无权限',409);res.type('application/json');res.setHeader('Content-Disposition','attachment; filename="teaching-cases.json"');res.send(JSON.stringify({format:'local-case-library-1',cases:selected.map(d=>({definition:Object.fromEntries([...fields.map(k=>[k,d[k]]),['stages',d.stages]])}))},null,2));}));
