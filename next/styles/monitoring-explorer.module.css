@@ -1,0 +1,41 @@
+.explorer { display:grid; gap:12px; margin:12px 0; padding:clamp(12px,2vw,17px); border:1px solid #cfdfe4; border-radius:10px; background:#fff; color:#264b58; min-width:0; }
+.head { display:flex; align-items:flex-start; gap:10px; }
+.head>span { display:grid; place-items:center; flex:none; width:37px; height:37px; border-radius:8px; background:#e4f2f1; color:#277b7a; font-size:21px; }
+.head h3 { color:#234e5a; font-size:17px; margin:0 0 4px; }
+.head p,.note { color:#536c75; font-size:12px; line-height:1.55; margin:0; }
+.seriesLabel { display:grid; gap:5px; font-size:12px; font-weight:600; }
+.workspace { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(235px,1fr); gap:12px; align-items:start; }
+.chartCard,.controls { display:grid; gap:10px; border:1px solid #dde7ea; border-radius:8px; padding:11px; min-width:0; background:#f8fafb; }
+.chartHead { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:5px; }
+.chartHead strong { font-size:13px; overflow-wrap:anywhere; }
+.chartHead span,.legend { font-size:11px; color:#56707a; }
+.chart { display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:185px auto; gap:6px 8px; padding:4px 5px 0 0; }
+.yAxis { display:flex; flex-direction:column; justify-content:space-between; text-align:right; font-size:10px; font-variant-numeric:tabular-nums; color:#4b6873; padding:8px 0; }
+.plotArea { padding:10px 14px 10px 10px; min-width:0; background:#fff; border-radius:5px; border:1px solid #e1e9ec; }
+.plot { height:100%; position:relative; background:repeating-linear-gradient(to bottom,#dce7eb 0 1px,transparent 1px 25%); border-bottom:1px solid #b0c5ce; border-left:1px solid #b0c5ce; }
+.point { appearance:none; position:absolute; width:15px; height:15px; border:2px solid #287f79; border-radius:50%; background:#287f79; transform:translate(-50%,-50%); cursor:pointer; padding:0; }
+.point[data-kind=baseline] { background:#fff; border-color:#6579aa; border-radius:3px; width:13px; height:13px; }
+.point[data-selected=true] { box-shadow:0 0 0 3px #ecc275; z-index:2; }
+.point:focus-visible { z-index:3; outline:3px solid #b37a23; outline-offset:3px; }
+.xAxis { grid-column:2; display:flex; gap:6px; justify-content:space-between; font-size:10px; color:#4b6873; overflow-wrap:anywhere; }
+.xAxis span:last-child { text-align:right; }
+.legend { display:flex; gap:6px 12px; flex-wrap:wrap; }
+.legend span { display:inline-flex; align-items:center; gap:4px; }
+.legend i { display:block; width:9px; height:9px; border-radius:50%; background:#287f79; border:1px solid #287f79; }
+.legend i[data-kind=baseline] { background:white; border-color:#6579aa; border-radius:2px; }
+.controls label { display:grid; gap:5px; font-size:12px; font-weight:600; }
+.controls>button { justify-self:start; white-space:normal; height:auto; }
+.difference { display:grid; gap:5px; padding:10px; background:#e7f3ee; border:1px solid #bfded1; color:#296253; border-radius:7px; font-size:12px; }
+.difference strong { font-size:clamp(18px,3vw,25px); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.details { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.record { border:1px solid #dce6ea; border-radius:8px; padding:10px; background:#fbfcfd; min-width:0; }
+.record>div { display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:6px; }
+.record>div>span { font-size:11px; color:#55717d; }
+.record strong { color:#275c66; font-size:18px; overflow-wrap:anywhere; }
+.record strong small { font-size:12px; }
+.record dl { display:grid; grid-template-columns:auto minmax(0,1fr); gap:5px 9px; margin:9px 0 0; font-size:11px; line-height:1.5; }
+.record dt { color:#5a727b; }
+.record dd { margin:0; color:#365660; overflow-wrap:anywhere; }
+.empty { color:#56717b; font-size:13px; padding:9px 0; }
+@media(max-width:850px){.workspace{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.details{grid-template-columns:minmax(0,1fr)}.chart{grid-template-rows:155px auto}.chartCard,.controls{padding:8px}}

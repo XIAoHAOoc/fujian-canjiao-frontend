@@ -12,7 +12,8 @@ import ClassroomStudentRoster, { studentRosterPath } from './classroom-student-r
 import { MonitoringDifference, MonitoringEvidenceTable, baselineLabel, evidenceLabel, matchingBaselines,
   type MonitoringBaseline, type ObservationEvidence, type ReferencePoint } from './lab-monitoring-reference';
 import styles from '../../styles/student-diffusion-lab.module.css';
-import SandboxEntry from './student-sandbox';
+import MonitoringExplorer from './monitoring-explorer';
+const monitoringAnalysis=require('../../../local/monitoring-explorer.cjs');
 
 const base = '/ops/teaching/diffusion';
 const phaseNames = {initial:'事故初期',middle:'事故中期',late:'事故后期'};
@@ -162,6 +163,7 @@ function RunComparison({lab,result,previous,fields}:{
   lab:Lab,result:MapResult,previous:NonNullable<Lab['previousRun']>,fields:Field[]
 }) {
   const runs = [previous,{parameters:lab.input.parameters,result}];
+  const interpretation=monitoringAnalysis.compareRuns(previous,{parameters:lab.input.parameters,result},fields);
   const value = (number:number|null|undefined, unit:string) => number==null ? '—' : `${number} ${unit}`;
   const concentrationUnit = (run:MapResult) => run.unit || (run.river?'mg/L':'mg/m³');
   const thresholds = runs.map(({result:run})=>run.input.mapping?.level==null
@@ -182,6 +184,15 @@ function RunComparison({lab,result,previous,fields}:{
       <tbody>{rows.map(({key,label,cells})=><tr key={key}><th scope="row">{label}</th>
         <td>{cells[0]}</td><td>{cells[1]}</td></tr>)}</tbody>
     </table>
+    {interpretation&&<div className={styles.pendingParameters} aria-label="模型结果变化判读">
+      <strong>模型结果变化判读</strong>
+      <p className={styles.caption}>{interpretation.controlled
+        ? `两次计算只修改了「${interpretation.changed[0].label}」，模型、单位和阈值一致，适合开展单变量对照。`
+        : interpretation.changed.length===0?'没有记录到参数差异，不能据此归因。'
+        : `共修改 ${interpretation.changed.length} 项参数；${interpretation.sameModel&&interpretation.sameUnit&&interpretation.sameThreshold?'多项条件变化时不宜归因于单一参数。':'模型、浓度单位或阈值口径存在差异/缺失，请分别判读。'}`}</p>
+      {interpretation.difference!==null&&<p>图示计算峰值变化（本次 − 上次）：<strong>{interpretation.difference>0?'+':''}{interpretation.difference} {interpretation.unit}</strong>。</p>}
+      <small>这是已运行模型的结果对照，不是实测数据或实际污染范围判断；仍需说明模型假设与计算覆盖范围。</small>
+    </div>}
     {thresholds.every(level=>level!=='—') && thresholds[0]!==thresholds[1] && <p className={styles.caption}>
       两次浓度阈值不同。若要比较其他参数的影响，请统一阈值后再运行。
     </p>}
@@ -868,6 +879,15 @@ function MonitoringAnswerForm({points,examples,baselines,phase,version,answer,di
       <MonitoringEvidenceTable records={filter?.records ?? examples} phaseName={phaseNames[phase]} version={version}
         selection={disabled ? undefined : {id:answer.measurementId,choose:selectFromTable}}/>
     </details>
+    <MonitoringExplorer key={`${phase}:${version}:${filter?.name??'all'}`} records={filter?.records??examples} baselines={baselines}
+      phaseName={phaseNames[phase]} version={version} onUse={disabled?undefined:(measurementId,baselineId)=>{
+        const chosen=examples.find(item=>item.id===measurementId);
+        if(!chosen||examples.filter(item=>item.id===measurementId).length!==1||baselineId&&(!matchingBaselines(chosen,baselines).some(item=>item.id===baselineId)||baselines.filter(item=>item.id===baselineId).length!==1))return;
+        setAnalysisNeedsReview(Boolean(answer.analysis.trim()));
+        onChange({...answer,measurementId,baselineId});
+        const target=document.getElementById(`${id}-analysis`);
+        target?.focus({preventScroll:true});target?.scrollIntoView({block:'center'});
+      }}/>
     <label className={styles.field}><span>选用的监测记录</span>
       <Select aria-label="选用的监测记录" value={answer.measurementId||undefined} disabled={disabled} options={examples.map(item=>({value:item.id,label:evidenceLabel(item)}))}
         onChange={chooseRecord}/>
@@ -1639,7 +1659,6 @@ export default function StudentDiffusionLab({api,user,e,experimentId,revision,on
       {!teacher && !!configId && <Button onClick={()=>go('')}>返回我的扩散实验</Button>}
       <Button onClick={()=>onChange('map')}>返回环境应急一张图</Button>
     </Space></header>
-    {!teacher&&!configId&&<SandboxEntry key={user.id} userId={user.id}/>}
     <Card className={styles.card} title="选择事件">
       <Space wrap>
         <Select className={styles.eventSelect} aria-label="选择事件" placeholder={teacher?'选择负责的事件':'选择已加入的事件'} allowClear showSearch optionFilterProp="label"

@@ -8,7 +8,7 @@ export const sections: Subsystem[] = [
   result:'案例阅读记录、地图标注、扩散推演结果与疏散方案。',
   items:[
    ['cases','案例演示','almffzjx'],
-   ['student-growth','探索成长中心','jxxxk'],
+   ['student-growth','专业学习档案','jxxxk'],
    ['lessons','内置课程','jxxxk'],
    ['case-organization','应急组织架构图','almffzjx'],
    ['map','环境应急一张图','yjglyss'],

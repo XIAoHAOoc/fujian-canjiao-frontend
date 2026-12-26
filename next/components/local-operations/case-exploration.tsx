@@ -78,7 +78,7 @@ export function AtlasMap({sites,collected,wrong,located,canLocate,onPick,mapRead
   useEffect(()=>{if(view==='imagery'&&(!mapReady||!imagery))setView('grid');},[view,mapReady,imagery]);
   const extent=plot.extent;
   if(!extent)return null;
-  return <section className={s.atlas} aria-label="案例地理探索地图">
+  return <section className={s.atlas} aria-label="案例地理参照地图">
     <div className={s.mapToolbar}>
       <strong><CompassOutlined/> 地图调查台</strong>
       <div>
@@ -169,9 +169,9 @@ export default function CaseExploration({sites,caseName,caseId,caseVersion,userI
   const card=reviewed??activeSite;
   if(!deck.length)return <p>此案例暂无适合收集的地理参照，仍可在案例演示中查看课堂地图。</p>;
   if(!hydrated)return <div role="status" className={s.loading}>正在读取本机探索档案…</div>;
-  return <section className={s.exploration} aria-label="地图线索探索">
+  return <section className={s.exploration} aria-label="地理参照核对">
     <header className={s.header}>
-      <div><span>{caseName} · v{caseVersion}</span><h2 ref={heading} tabIndex={-1}>{session.phase==='complete'?'地图档案已集齐':'地图线索探索'}</h2></div>
+      <div><span>{caseName} · v{caseVersion}</span><h2 ref={heading} tabIndex={-1}>{session.phase==='complete'?'地理参照已核对':'地理参照核对'}</h2></div>
       <span className={s.count}><TrophyOutlined/> {total}/{deck.length} 档案</span>
     </header>
     <Progress percent={Math.round(total*100/deck.length)} showInfo={false} strokeColor="#158f76"/>
@@ -180,14 +180,14 @@ export default function CaseExploration({sites,caseName,caseId,caseVersion,userI
         located={session.phase==='evidence'?mission?.id:undefined} canLocate={session.phase==='locate'} onPick={pick} mapReady={mapReady} imagery={imagery} attribution={attribution}/>
       <section className={s.task} aria-label="当前探索任务">
         {session.phase==='complete'?<>
-          <div className={s.complete}><TrophyOutlined/><strong>地理探索家</strong><span>已整理全部地理参照档案。</span></div>
-          <Button type="primary" icon={<ReloadOutlined/>} onClick={()=>{setReviewId(undefined);setSession(engine.newSession(deck));}}>再次探索</Button>
+          <div className={s.complete}><TrophyOutlined/><strong>地理参照核对完成</strong><span>已核对全部课堂地图参照。</span></div>
+          <Button type="primary" icon={<ReloadOutlined/>} onClick={()=>{setReviewId(undefined);setSession(engine.newSession(deck));}}>再次核对</Button>
         </>:mission&&<>
           <span className={s.taskLabel}><EnvironmentOutlined/> 地标任务 {session.index+1}/{deck.length}</span>
           {session.phase==='locate'?<>
             <h3>{mission.prompt}</h3>
             <p>点击地图编号，或使用下方坐标列表定位。</p>
-            {session.wrongPins.length>0&&<p className={s.feedback} role="status">这个标记不符合当前线索，试试其他地标。</p>}
+            {session.wrongPins.length>0&&<p className={s.feedback} role="status">这个标记不符合当前方位条件，试试其他地标。</p>}
             <Button icon={<BulbOutlined/>} disabled={session.hint} onClick={()=>setSession(previous=>engine.showHint(previous))}>地理提示</Button>
             {session.hint&&<p className={s.hint} role="status">{mission.hint}</p>}
           </>:<>
@@ -201,9 +201,9 @@ export default function CaseExploration({sites,caseName,caseId,caseVersion,userI
             </div>
             {session.phase==='evidence'&&session.wrongEvidence.length>0&&<p className={s.feedback} role="status">尚不能依据这项资料得出该结论，再核对一下。</p>}
             {session.phase==='collected'&&<>
-              <div className={s.success} role="status"><strong><CheckCircleFilled/> 档案已收集</strong><span>{mission.evidence.explanation}</span></div>
+              <div className={s.success} role="status"><strong><CheckCircleFilled/> 参照已核对</strong><span>{mission.evidence.explanation}</span></div>
               <Button type="primary" icon={<ArrowRightOutlined/>} onClick={()=>{setReviewId(undefined);setSession(previous=>engine.advance(deck,previous));}}>
-                {session.index===deck.length-1?'完成探索':'下一条地标线索'}</Button>
+                {session.index===deck.length-1?'完成核对':'下一条地理参照'}</Button>
             </>}
           </>}
         </>}

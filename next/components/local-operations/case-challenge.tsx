@@ -57,52 +57,52 @@ export default function CaseChallenge({definition,caseVersion,userId,caseId}:Pro
   const recordNote=persistent?'个人最佳纪录仅保存在当前浏览器。':'当前浏览器无法保存个人纪录，仅保留本次会话成绩。';
 
   if(!preview.length)return <div className={s.empty}>此案例暂无适合挑战的线索，仍可继续案例演示。</div>;
-  return <section className={s.challenge} aria-label="案例侦探挑战">
+  return <section className={s.challenge} aria-label="案例研判练习">
     <div className={s.caseLine}><CompassOutlined/> <span>{definition.eventName}</span><span>v{caseVersion}</span></div>
     {!game ? <>
       <div className={s.cover}>
         <div className={s.coverIcon}><FolderOpenOutlined/></div>
-        <div><h2>开启案情档案</h2><p>把散落的线索归入正确的案例环节，完成证据判读，收集属于你的调查档案。</p></div>
+        <div><h2>案例资料与证据研判</h2><p>依据案例教学资料核对展示环节与已有研判结论，练习区分资料、判断及适用范围。</p></div>
       </div>
       <div className={s.missions}>
-        {preview.some(round=>round.kind==='archive')&&<div><FolderOpenOutlined/><strong>线索归档</strong><span>为课堂线索找到对应的案例幕次</span></div>}
+        {preview.some(round=>round.kind==='archive')&&<div><FolderOpenOutlined/><strong>资料归类</strong><span>为案例资料找到对应的案例幕次</span></div>}
         {preview.some(round=>round.kind==='evidence')&&<div><BulbOutlined/><strong>证据判读</strong><span>核对已有资料中的研判结论</span></div>}
-        <div><TrophyOutlined/><strong>挑战纪录</strong><span>一次答对、连续命中与完美档案</span></div>
+        <div><TrophyOutlined/><strong>练习反馈</strong><span>首次答对情况和资料依据</span></div>
       </div>
       {record&&<div className={s.personal}><TrophyOutlined/><span>个人最佳 {record.best.firstTry}/{record.best.total} 一次答对 · 已完成 {record.plays} 局</span></div>}
-      <Button type="primary" size="large" block icon={<ArrowRightOutlined/>} onClick={start}>开始挑战 · {preview.length} 条线索</Button>
+      <Button type="primary" size="large" block icon={<ArrowRightOutlined/>} onClick={start}>开始练习 · {preview.length} 条线索</Button>
       <p className={s.note}>不限时，可使用提示和重试。仅挑战案例展示内容，不计入正式实训或教师评分。{recordNote}</p>
     </> : summary.complete ? <>
       <div className={s.cover} data-complete="true">
         <div className={s.coverIcon}><TrophyOutlined/></div>
-        <div><h2 ref={heading} tabIndex={-1}>{engine.achievement(summary)}</h2><p>档案已整理完成，{summary.total} 条线索全部收集。</p></div>
+        <div><h2 ref={heading} tabIndex={-1}>研判练习完成</h2><p>已核对 {summary.total} 项案例资料与研判问题。</p></div>
       </div>
       <div className={s.stats}>
         <div><span>一次答对</span><strong>{summary.firstTry}/{summary.total}</strong></div>
-        <div><span>最长连击</span><strong>{summary.bestStreak}</strong></div>
-        <div><span>线索收集</span><strong>{summary.solved}/{summary.total}</strong></div>
+        <div><span>连续首次答对</span><strong>{summary.bestStreak}</strong></div>
+        <div><span>已核对</span><strong>{summary.solved}/{summary.total}</strong></div>
       </div>
       <Progress percent={100} strokeColor="#0d9488" status="success" showInfo={false}/>
-      <section className={s.archive} aria-label="本局线索档案">
-        <h3>本局线索档案</h3>
+      <section className={s.archive} aria-label="本次研判依据">
+        <h3>本次研判依据</h3>
         {game.deck.map((round,index)=><div className={s.archiveRow} key={round.id}>
           <CheckCircleFilled className={s.successIcon}/><div><strong>{round.clue||round.prompt}</strong><span>{round.source}</span></div>
           <span>{game.session.rounds[index].wrong.length||game.session.rounds[index].hintUsed?'已复盘':'一次答对'}</span>
         </div>)}
       </section>
       {record&&<p className={s.personal}><TrophyOutlined/> 个人最佳 {record.best.firstTry}/{record.best.total} · 已完成 {record.plays} 局</p>}
-      <Button type="primary" block size="large" icon={<ReloadOutlined/>} onClick={start}>再挑战一次</Button>
+      <Button type="primary" block size="large" icon={<ReloadOutlined/>} onClick={start}>再次练习</Button>
       <p className={s.note}>{recordNote}重新挑战会重新组合线索和选项顺序。</p>
     </> : question&&attempt ? <>
       <div className={s.status}>
-        <div><strong>线索 {game.session.index+1} / {game.deck.length}</strong><span>已收集 {summary.solved} 条</span></div>
-        <div><FireOutlined/> 连击 {summary.streak}</div>
+        <div><strong>题目 {game.session.index+1} / {game.deck.length}</strong><span>已核对 {summary.solved} 项</span></div>
+        <div><FireOutlined/> 连续答对 {summary.streak}</div>
       </div>
       <Progress percent={Math.round(summary.solved*100/game.deck.length)} showInfo={false} strokeColor="#0d9488"/>
       <div className={s.question}>
-        <div className={s.kind}>{question.kind==='archive'?<FolderOpenOutlined/>:<BulbOutlined/>} {question.kind==='archive'?'线索归档':'证据判读'}</div>
+        <div className={s.kind}>{question.kind==='archive'?<FolderOpenOutlined/>:<BulbOutlined/>} {question.kind==='archive'?'资料归类':'证据判读'}</div>
         <h2 ref={heading} tabIndex={-1}>{question.prompt}</h2>
-        {question.clue&&<div className={s.clue}><span>待归档线索</span><strong>{question.clue}</strong></div>}
+        {question.clue&&<div className={s.clue}><span>待核对资料</span><strong>{question.clue}</strong></div>}
         <div className={question.kind==='archive'?s.options:s.longOptions} role="group" aria-label="选择答案">
           {question.choices.map((choice,index)=>{
             const wrong=attempt.wrong.includes(choice.id),correct=attempt.solved&&choice.id===question.correct;
@@ -113,16 +113,16 @@ export default function CaseChallenge({definition,caseVersion,userId,caseId}:Pro
           })}
         </div>
         <div className={s.feedback} role="status" aria-live="polite">
-          {attempt.solved?<div className={s.positive}><strong><CheckCircleFilled/> 线索已归档！</strong><p>{question.explanation}</p><span>资料位置：{question.source}</span></div>:
+          {attempt.solved?<div className={s.positive}><strong><CheckCircleFilled/> 判断正确</strong><p>{question.explanation}</p><span>资料位置：{question.source}</span></div>:
            attempt.wrong.length?<div className={s.retry}>还没找到匹配项，可以再试其他选项或查看提示。</div>:null}
           {attempt.hintUsed&&!attempt.solved&&<div className={s.hint}><BulbOutlined/> {question.hint}</div>}
         </div>
       </div>
       <div className={s.controls}>
         <Button icon={<BulbOutlined/>} disabled={attempt.hintUsed||attempt.solved} onClick={showHint}>查看提示</Button>
-        <Button type="primary" icon={<ArrowRightOutlined/>} disabled={!attempt.solved} onClick={next}>{game.session.index===game.deck.length-1?'查看挑战结果':'下一条线索'}</Button>
+        <Button type="primary" icon={<ArrowRightOutlined/>} disabled={!attempt.solved} onClick={next}>{game.session.index===game.deck.length-1?'查看练习结果':'下一项'}</Button>
       </div>
-      <p className={s.note}>提示与重试不影响完成挑战，但本题不再计为一次答对。线索归档仅指案例展示目录。</p>
+      <p className={s.note}>提示与重试不影响完成挑战，但本题不再计为一次答对。资料归类仅指案例展示目录。</p>
     </>:null}
   </section>;
 }

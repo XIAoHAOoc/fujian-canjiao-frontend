@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { Button, Card, Select, Space, Tag } from 'antd';
+import { Button, Card, Space, Tag } from 'antd';
 import { Grid, Loaded, stamp, useLoad } from './common';
+import MonitoringExplorer from './monitoring-explorer';
 
 export const monitoringPhaseNames = {initial:'事故初期',middle:'事故中期',late:'事故后期'};
 export type ObservationEvidence = {
@@ -48,23 +48,11 @@ export function MonitoringEvidenceTable({records,phaseName,version,selection}:{
 }
 
 function MonitoringHistory({reference}:{reference:MonitoringReference}) {
-  const [recordId,setRecordId] = useState(reference.records[0]?.id);
-  const [baselineId,setBaselineId] = useState<string>();
-  const record = reference.records.find(item=>item.id===recordId);
-  const matches = matchingBaselines(record,reference.baselines);
-  const baseline = matches.find(item=>item.id===baselineId);
   return <>
-    {reference.baselines.length>0 && <Space direction="vertical" className="w-full">
-      <label>本阶段记录<br/><Select aria-label="本阶段监测记录" value={record?.id} style={{minWidth:'min(360px, 65vw)'}}
-        options={reference.records.map(item=>({value:item.id,label:evidenceLabel(item)}))}
-        onChange={value=>{setRecordId(value);setBaselineId(undefined);}}/></label>
-      <label>同点位较早记录<br/><Select aria-label="较早阶段监测记录" allowClear value={baseline?.id}
-        placeholder={matches.length?'选择一条较早记录':'该点位暂无可配对记录'} style={{minWidth:'min(360px, 65vw)'}}
-        options={matches.map(item=>({value:item.id,label:baselineLabel(item)}))} onChange={setBaselineId}/></label>
-      {record && baseline && <MonitoringDifference record={record} baseline={baseline}/>}
-    </Space>}
-    <h4>{baseline?'所选的两次监测':'本阶段监测记录'}</h4>
-    <MonitoringEvidenceTable records={baseline&&record?[record,baseline]:reference.records} phaseName={reference.phaseName} version={reference.version}/>
+    <MonitoringExplorer records={reference.records} baselines={reference.baselines} phaseName={reference.phaseName} version={reference.version}/>
+    <h4>原始教学监测记录</h4>
+    <MonitoringEvidenceTable records={reference.records} phaseName={reference.phaseName} version={reference.version}/>
+    {reference.baselines.length>0&&<details><summary>查看较早阶段记录及来源</summary><MonitoringEvidenceTable records={reference.baselines} phaseName={reference.phaseName} version={reference.version}/></details>}
   </>;
 }
 
