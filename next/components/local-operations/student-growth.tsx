@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Modal, Progress, Select } from 'antd';
 import { ApartmentOutlined, ArrowRightOutlined, CheckCircleFilled, CompassOutlined, ExperimentOutlined, FolderOpenOutlined, LockOutlined, ReloadOutlined, SearchOutlined, StarFilled, TrophyOutlined } from '@ant-design/icons';
+import StudentRoom,{RoomAvatar,type RoomView,type RoomAction,type RoomResult} from './student-room';
 import StudentExpedition,{type ExpeditionView,type ExpeditionAction,type ExpeditionResult} from './student-expedition';
 import CaseChallenge from './case-challenge';
 import CaseExploration from './case-exploration';
@@ -12,6 +13,7 @@ import s from '../../styles/student-growth.module.css';
 
 const engine=require('../../../local/student-growth.cjs');
 const expedition=require('../../../local/student-expedition.cjs');
+const room=require('../../../local/student-room.cjs');
 type Kind='challenge'|'map'|'story'|'sandbox';
 type Action={kind:Kind;caseId:number|null};
 type Metric={count:number;total:number};
@@ -21,7 +23,7 @@ type CaseRow={id:number;version:number;name:string;challenge:{available:boolean;
   story:{count:number;total:number;endings:{id:string;title:string}[];inProgress:boolean}};
 type Badge={id:string;title:string;description:string;current:number;target:number;available:boolean;unlocked:boolean};
 type Mission={id:string;title:string;description:string;kind:Kind;count:number;target:number;state:'unavailable'|'complete'|'ready'|'locked';action:Action|null};
-type Growth={expedition:ExpeditionView;cases:CaseRow[];discoveries:{id:string;title:string;found:boolean}[];metrics:Record<Kind,Metric>;level:{number:number;title:string;xp:number;min:number;next:number|null;progress:number;remaining:number};
+type Growth={room:RoomView;expedition:ExpeditionView;cases:CaseRow[];discoveries:{id:string;title:string;found:boolean}[];metrics:Record<Kind,Metric>;level:{number:number;title:string;xp:number;min:number;next:number|null;progress:number;remaining:number};
   xp:number;title:string;chosenTitle:string|null;badges:Badge[];missions:Mission[]};
 const modes:{id:Kind;title:string;unit:string}[]=engine.MODES;
 const icons={challenge:SearchOutlined,map:CompassOutlined,story:ApartmentOutlined,sandbox:ExperimentOutlined};
@@ -39,8 +41,8 @@ function caseStarted(row:CaseRow){
   return row.challenge.complete||row.map.count>0||row.story.count>0||row.story.inProgress;
 }
 
-export function GrowthBoard({data,studentName,openGame,onTitle,onRefresh,goCases,onExpedition}:{
-  data:Growth;studentName:string;openGame:(action:Action)=>void;onTitle:(id:string)=>void;onRefresh:()=>void;goCases:()=>void;onExpedition:(action:ExpeditionAction)=>ExpeditionResult;
+export function GrowthBoard({data,studentName,openGame,onTitle,onRefresh,goCases,onExpedition,onRoom}:{
+  data:Growth;studentName:string;openGame:(action:Action)=>void;onTitle:(id:string)=>void;onRefresh:()=>void;goCases:()=>void;onExpedition:(action:ExpeditionAction)=>ExpeditionResult;onRoom:(action:RoomAction)=>RoomResult;
 }){
   const [filter,setFilter]=useState<'all'|'active'|'missing'|'complete'>('all');
   const badges=data.badges.filter(item=>item.unlocked);
@@ -52,7 +54,7 @@ export function GrowthBoard({data,studentName,openGame,onTitle,onRefresh,goCases
   return <div className={s.growth} aria-label="个人探索成长中心">
     <header className={s.hero}>
       <div className={s.profile}>
-        <div className={s.avatar} aria-hidden="true"><CompassOutlined/></div>
+        <RoomAvatar id={data.room.equipped.avatar} large/>
         <div className={s.identity}>
           <span>我的探索空间</span><h1>{studentName||'同学'}，继续探索</h1>
           <div className={s.titleControl}><label>当前称号</label><Select size="small" aria-label="选择个人称号"
@@ -79,6 +81,8 @@ export function GrowthBoard({data,studentName,openGame,onTitle,onRefresh,goCases
         </article>;
       })}
     </section>
+
+    <StudentRoom view={data.room} name={studentName} dispatch={onRoom}/>
 
     <StudentExpedition view={data.expedition} dispatch={onExpedition} openGame={openGame}/>
 
@@ -190,6 +194,20 @@ export default function StudentGrowth({api,user,onChange}:{api:any;user:any;onCh
       return {ok:result.ok,message:result.message};
     }catch{return {ok:false,message:'本机存储不可写，阶段未保存。'};}
   };
+  const applyRoom=(action:RoomAction):RoomResult=>{
+    if(!allowed||!data)return {ok:false,message:'当前没有可操作的探索小屋。'};
+    const key=room.recordKey(user.id);
+    if(!key)return {ok:false,message:'当前账号无法保存布置。'};
+    try{
+      const fresh=engine.readProgress(catalog,user.id,(key:string)=>window.localStorage.getItem(key));
+      if(!fresh)return {ok:false,message:'无法重新读取本机收藏。'};
+      const current=engine.summarize(fresh);
+      const result=room.transition(fresh.roomRecord,current,action);
+      if(result.ok)window.localStorage.setItem(key,JSON.stringify(result.record));
+      refresh();
+      return {ok:result.ok,message:result.message};
+    }catch{return {ok:false,message:'本机存储不可写，布置未保存。'};}
+  };
   const setTitle=(id:string)=>{
     if(!data||!allowed||id!=='auto'&&!data.badges.some(item=>item.id===id&&item.unlocked))return;
     const key=engine.titleKey(user.id);
@@ -208,7 +226,7 @@ export default function StudentGrowth({api,user,onChange}:{api:any;user:any;onCh
   if(!data)return <Alert type="warning" message="本机探索记录无法读取" description="不显示可能不准确的等级和收藏，请允许浏览器本地存储或返回案例继续探索。" action={<Button onClick={refresh}>重试</Button>}/>;
   return <>
     {saveError&&<Alert type="warning" message={saveError} showIcon closable onClose={()=>setSaveError('')}/>}
-    <GrowthBoard data={data} studentName={user.displayName} openGame={openGame} onTitle={setTitle} onRefresh={refresh} onExpedition={applyExpedition} goCases={()=>onChange('cases')}/>
+    <GrowthBoard data={data} studentName={user.displayName} openGame={openGame} onTitle={setTitle} onRefresh={refresh} onExpedition={applyExpedition} onRoom={applyRoom} goCases={()=>onChange('cases')}/>
     <Modal open={!!game} title={game?labels[game.kind]:''} width={game?.kind==='sandbox'?1080:game?.kind==='map'?980:game?.kind==='story'?920:720}
       footer={null} maskClosable={false} destroyOnClose onCancel={()=>{setGame(null);refresh();}}>
       {game?.kind==='sandbox'&&<StudentSandbox key={user.id} userId={user.id} onCount={noop}/>}
