@@ -22,7 +22,7 @@ const color=(v:string|undefined,fallback:string)=>v&&/^#(?:[0-9a-f]{3}|[0-9a-f]{
 const strokeWidth=(v:number|undefined)=>typeof v==='number'&&Number.isFinite(v)?Math.max(1,Math.min(v,12)):2;
 const percent=(n:number)=>`${Math.max(0,Math.min(1,n))*100}%`;
 
-function ReplayMap({projection,frame}:{projection:Projection|null;frame:ReplayFrame}){
+export function ReplayMap({projection,frame}:{projection:Projection|null;frame:ReplayFrame}){
   const grid=useId();
   const layer=projection?.frames.find(item=>item.id===frame.id);
   if(!projection||!layer)return <p className={s.empty}>此快照无法投影到有效坐标图，请查看原计算结果。</p>;

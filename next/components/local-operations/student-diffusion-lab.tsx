@@ -14,6 +14,7 @@ import { MonitoringDifference, MonitoringEvidenceTable, baselineLabel, evidenceL
 import styles from '../../styles/student-diffusion-lab.module.css';
 import MonitoringExplorer from './monitoring-explorer';
 import DiffusionReplay, { type ReplayContext, type ReplayHistory } from './diffusion-replay';
+import DiffusionControlledStudy from './diffusion-controlled-study';
 const monitoringAnalysis=require('../../../local/monitoring-explorer.cjs');
 const monitoringLocation=require('../../../local/monitoring-location.cjs');
 const replayEngine=require('../../../local/diffusion-replay.cjs');
@@ -731,6 +732,8 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
         {changed && <p className={styles.caption}>重新运行会保存已填写的笔记和引用。请依据新地图重做判读，再核对结论。</p>}
       </>}
     </Card>
+    {replayFrames.length>0 && <DiffusionControlledStudy key={replayScope??'empty'} frames={replayFrames} scenario={scenario} landmarks={landmarks} fields={fields}
+      draft={values} readOnly={locked} busy={writingDisabled} onLocate={key=>focusField(`parameter-${key}`)}/>}
     {replayFrames.length>0 && <DiffusionReplay frames={replayFrames} scenario={scenario} landmarks={landmarks} fields={fields}
       pending={changed} canTime={!locked&&fields.some(field=>field.key===replayEngine.timeKey(config.config.model)&&field.editable)}/>}
     {mapReady && <Card title={river?'在河道示意图上判读断面':'在地图上判读假设地标'}
