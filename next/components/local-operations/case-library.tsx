@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Empty, Input } from 'antd';
-import { CheckCircleFilled, PlayCircleOutlined, RightOutlined, SearchOutlined, TrophyOutlined } from '@ant-design/icons';
+import { CheckCircleFilled, PlayCircleOutlined, RightOutlined, SearchOutlined, TrophyOutlined, EnvironmentOutlined } from '@ant-design/icons';
 import s from '../../styles/case-library.module.css';
 
 const challenge=require('../../../local/case-challenge.cjs');
+const exploration=require('../../../local/case-exploration.cjs');
 const filters = {all:'全部', learning:'学习中', complete:'已完成', unstarted:'未开始'};
 type Filter = keyof typeof filters;
 type Item = {
@@ -12,7 +13,7 @@ type Item = {
   learning?:{read:number;total:number;status:Exclude<Filter,'all'>;stage:number|null;position:string};
 };
 
-type Collection={studentId:string;records:Record<number,{best:{total:number;firstTry:number}}> ;available:boolean;};
+type Collection={studentId:string;records:Record<number,{best:{total:number;firstTry:number}}> ;mapRecords:Record<number,number>;available:boolean;};
 export default function CaseLibrary({cases,selectedId,choose,show,filmSource,studentId}:{
   cases:Item[];selectedId:number;choose:(item:Item)=>void;show:boolean;filmSource:string;studentId?:string;
 }) {
@@ -22,27 +23,40 @@ export default function CaseLibrary({cases,selectedId,choose,show,filmSource,stu
   const [collection,setCollection]=useState<Collection|null>(null);
   const challengeCases=useMemo(()=>studentId?cases.filter(item=>Number.isSafeInteger(item.definitionVersion)&&
     challenge.buildDeck(item,0).length>0):[],[cases,studentId]);
+  const mapCases=useMemo(()=>studentId?cases.filter(item=>Number.isSafeInteger(item.definitionVersion)).map(item=>({
+    item,deck:exploration.missionDeck(exploration.explorationSites(item))
+  })).filter(entry=>entry.deck.length>0):[],[cases,studentId]);
+  const mapTotals=useMemo(()=>new Map<number,number>(mapCases.map(({item,deck})=>[item.eventId,deck.length])),[mapCases]);
   const availableIds=useMemo(()=>new Set(challengeCases.map(item=>item.eventId)),[challengeCases]);
   useEffect(()=>{
     if(!show||!studentId)return;
     const refresh=()=>{
       const records:Collection['records']={};
+      const mapRecords:Collection['mapRecords']={};
       try{
         for(const item of challengeCases){
           const key=challenge.recordKey(studentId,item.eventId,item.definitionVersion);
           const record=key&&challenge.readRecord(window.localStorage.getItem(key));
           if(record)records[item.eventId]=record;
         }
-        setCollection({studentId,records,available:true});
-      }catch{setCollection({studentId,records:{},available:false});}
+        for(const {item,deck} of mapCases){
+          const key=exploration.recordKey(studentId,item.eventId,item.definitionVersion);
+          const record=key&&exploration.readRecord(window.localStorage.getItem(key),deck);
+          if(record)mapRecords[item.eventId]=record.completed;
+        }
+        setCollection({studentId,records,mapRecords,available:true});
+      }catch{setCollection({studentId,records:{},mapRecords:{},available:false});}
     };
     refresh();
     window.addEventListener('storage',refresh);
     return ()=>window.removeEventListener('storage',refresh);
-  },[show,studentId,challengeCases]);
+  },[show,studentId,challengeCases,mapCases]);
   useEffect(()=>{setOnlyUnplayed(false);},[studentId]);
   const currentCollection=studentId&&collection?.studentId===studentId?collection:null;
   const collected=currentCollection?.records??{};
+  const mapCollected=currentCollection?.mapRecords??{};
+  const totalMaps=mapCases.reduce((sum,entry)=>sum+entry.deck.length,0);
+  const completedMaps=mapCases.reduce((sum,entry)=>sum+(mapCollected[entry.item.eventId]??0),0);
   const canFilter=!!currentCollection?.available&&challengeCases.length>0;
   const completedChallenges=challengeCases.filter(item=>!!collected[item.eventId]).length;
   const list = useRef<HTMLDivElement>(null);
@@ -60,12 +74,13 @@ export default function CaseLibrary({cases,selectedId,choose,show,filmSource,stu
       <Input aria-label="事件关键词" placeholder="搜索案例、污染物或年份" prefix={<SearchOutlined/>}
         value={search} onChange={e=>setSearch(e.target.value)} allowClear className={s.search} />
     </header>
-    {challengeCases.length>0&&<section className={s.collection} aria-label="我的案例侦探档案">
+    {(challengeCases.length>0||mapCases.length>0)&&<section className={s.collection} aria-label="我的案例侦探档案">
       <TrophyOutlined className={s.collectionIcon}/>
       <div>
         <strong>案例侦探档案</strong>
-        <span>{currentCollection?.available?`已完成 ${completedChallenges}/${challengeCases.length} 个案例挑战 · 本机当前案例版本`:
-          `${challengeCases.length} 个案例可挑战 · 点开案例后开始收集线索`}</span>
+        {challengeCases.length>0&&<span>{currentCollection?.available?`已完成 ${completedChallenges}/${challengeCases.length} 个案例挑战 · 本机当前案例版本`:
+          `${challengeCases.length} 个案例可挑战 · 点开案例后开始收集线索`}</span>}
+        {totalMaps>0&&<span><EnvironmentOutlined/> {currentCollection?.available?`地图档案已收集 ${completedMaps}/${totalMaps} 个地标`:`地图探索 · ${totalMaps} 个地标待调查`}</span>}
       </div>
       {canFilter&&<button type="button" aria-pressed={onlyUnplayed} onClick={()=>setOnlyUnplayed(value=>!value)}>只看未挑战</button>}
     </section>}
@@ -89,6 +104,9 @@ export default function CaseLibrary({cases,selectedId,choose,show,filmSource,stu
             {item.sourceUrl===filmSource&&<span className={s.film}><PlayCircleOutlined/> 3D 视频</span>}
             {availableIds.has(item.eventId)&&<span className={s.challengeBadge} data-complete={!!collected[item.eventId]}>
               <TrophyOutlined/> {collected[item.eventId]?`档案已收集 · ${collected[item.eventId].best.firstTry}/${collected[item.eventId].best.total}`:'线索挑战'}
+            </span>}
+            {mapTotals.has(item.eventId)&&<span className={s.challengeBadge} data-complete={mapCollected[item.eventId]===mapTotals.get(item.eventId)}>
+              <EnvironmentOutlined/> 地图档案 {mapCollected[item.eventId]??0}/{mapTotals.get(item.eventId)}
             </span>}
             <span className={s.state} data-state={status}>
               {status==='complete'?<><CheckCircleFilled aria-label="已完成学习"/> 已完成</>:status==='learning'&&progress?
