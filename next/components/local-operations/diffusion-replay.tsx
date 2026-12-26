@@ -14,7 +14,7 @@ export type ReplayContext={studentId:string;eventId:string;configId:string;confi
 type Field={key:string;label:string;unit:string;editable:boolean};
 type SpatialProps={records?:ObservationEvidence[];baselines?:MonitoringBaseline[];phaseName?:string;version?:number;onLocateLandmark?:(id:string)=>void};
 type XY=[number,number];
-type MapLayer={kind:'point'|'line'|'area';path?:string;point?:XY;style:{fillColor?:string;lineColor?:string;lineWidth?:number}};
+type MapLayer={kind:'point'|'line'|'area';path?:string;point?:XY;style:{fillColor?:string;lineColor?:string;lineWidth?:number;outline?:boolean;lineOpacity?:number}};
 type FrameMap={id:string;skipped:number;direction:XY[]|null;features:MapLayer[]};
 type Projection={w:number;h:number;source:XY;landmarks:{id:string;name:string;point:XY}[];frames:FrameMap[];samples?:{id:string;count:number;point:XY}[]};
 type Peak={unit:string;upper:number;first:number;last:number;points:{id:string;x:number;y:number}[]};
@@ -26,26 +26,40 @@ const color=(v:string|undefined,fallback:string)=>v&&/^#(?:[0-9a-f]{3}|[0-9a-f]{
 const strokeWidth=(v:number|undefined)=>typeof v==='number'&&Number.isFinite(v)?Math.max(1,Math.min(v,12)):2;
 const percent=(n:number)=>`${Math.max(0,Math.min(1,n))*100}%`;
 
-export function ReplayMap({projection,frame,selectedSample,showSamples=false}:{projection:Projection|null;frame:ReplayFrame;selectedSample?:string|null;showSamples?:boolean}){
+type PlacementMarks={marked:{id:string;number:number}[];selectedId:string;onSelect:(id:string)=>void};
+export function ReplayMap({projection,frame,selectedSample,showSamples=false,placement}:{projection:Projection|null;frame:ReplayFrame;selectedSample?:string|null;showSamples?:boolean;placement?:PlacementMarks}){
   const grid=useId();
   const layer=projection?.frames.find(item=>item.id===frame.id);
   if(!projection||!layer)return <p className={s.empty}>此快照无法投影到有效坐标图，请查看原计算结果。</p>;
   const {w,h,source,landmarks}=projection;
   return <div className={s.mapCard}>
     <div className={s.chartTitle}><strong>计算图层 · 固定观察视野</strong><span>{frame.result.river?'河道模型':'气体模型'}</span></div>
-    <svg viewBox={`0 0 ${w} ${h}`} className={s.map} role="img" aria-label={showSamples?'原计算图层与原始历史采样坐标并列示意，不代表时空对应':'当前回放快照的原计算图层，所有保留快照共用同一观察范围'}>
+    <svg viewBox={`0 0 ${w} ${h}`} className={s.map} role={placement?'group':'img'} aria-label={placement?'当前计算图层与备选课堂参照点':showSamples?'原计算图层与原始采样坐标并列示意，不代表时空对应':'当前回放快照的原计算图层，所有保留快照共用同一观察范围'}>
       <defs><pattern id={grid} width="38" height="38" patternUnits="userSpaceOnUse"><path d="M0 38 V0 H38" fill="none" stroke="#314a58" strokeWidth=".7"/></pattern></defs>
       <rect width={w} height={h} fill={`url(#${grid})`}/>
-      {layer.features.filter(f=>f.kind==='area').map((f,i)=><path key={i} d={f.path} fill={color(f.style.fillColor,'#f7ac59')} opacity=".5" fillRule="evenodd" stroke={color(f.style.fillColor,'#f7ac59')} strokeWidth="1"/>)}
+      {layer.features.filter(f=>f.kind==='area').map((f,i)=><path key={i} d={f.path} fill={color(f.style.fillColor,'#f7ac59')} opacity=".5" fillRule="evenodd" stroke={f.style.outline===false||f.style.lineOpacity===0?'none':color(f.style.fillColor,'#f7ac59')} strokeWidth="1"/>)}
       {layer.features.filter(f=>f.kind==='line').map((f,i)=><path key={i} d={f.path} fill="none" stroke={color(f.style.lineColor,'#77dbe6')} strokeWidth={strokeWidth(f.style.lineWidth)} strokeLinejoin="round" strokeLinecap="round"/>)}
       {layer.features.filter(f=>f.kind==='point'&&f.point).map((f,i)=><circle key={i} cx={f.point![0]} cy={f.point![1]} r="4" fill={color(f.style.lineColor,'#ffe49b')}/>)}
       {layer.direction&&<polyline points={layer.direction.map(v=>v.join(',')).join(' ')} stroke="#86e3f0" strokeWidth="2" strokeDasharray="6 5" fill="none"/>}
       <circle cx={source[0]} cy={source[1]} r="5" fill="#ff806e" stroke="#fff" strokeWidth="1.4"/>
       <text x={source[0]+8} y={source[1]-8} className={s.mapText}>模型起点</text>
-      {landmarks.map(p=><g key={p.id}><circle cx={p.point[0]} cy={p.point[1]} r="4" fill="#cee8f0" stroke="#29434f" strokeWidth="1"/>
-        <text x={p.point[0]+7} y={p.point[1]-7} className={s.mapText}>{p.name}</text></g>)}
-      {showSamples&&[...(projection.samples??[])].sort((a,b)=>Number(a.id===selectedSample)-Number(b.id===selectedSample)).map(p=><g key={p.id}>
-        <title>{(p.id===selectedSample?'所选采样坐标':'历史采样坐标')+' · '+p.count+' 条记录'}</title>
+      {landmarks.map(p=>!placement?<g key={p.id}><circle cx={p.point[0]} cy={p.point[1]} r="4" fill="#cee8f0" stroke="#29434f" strokeWidth="1"/>
+        <text x={p.point[0]+7} y={p.point[1]-7} className={s.mapText}>{p.name}</text></g>:(()=>{
+          const marked=placement.marked.find(item=>item.id===p.id),selected=placement.selectedId===p.id,[x,y]=p.point;
+          return <g key={p.id} role="button" tabIndex={0} className={s.placementMark} aria-pressed={selected}
+            aria-label={p.name+(marked?'，备选 '+marked.number:'')}
+            onClick={()=>placement.onSelect(p.id)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();placement.onSelect(p.id);}}}>
+            <title>{p.name}</title>
+            <circle cx={x} cy={y} r="16" fill="transparent"/>
+            <circle cx={x} cy={y} r="15" className={selected?s.placementSelected:s.placementFocus}/>
+            {marked?<><circle cx={x} cy={y} r="11" fill="#183341" stroke="#fff" strokeWidth="2"/>
+              <text x={x} y={y+4} textAnchor="middle" className={s.placementNumber}>{marked.number}</text></>:
+              <circle cx={x} cy={y} r="5" fill="#cee8f0" stroke="#29434f" strokeWidth="1"/>}
+            {(selected||marked)&&<text x={x>w-120?x-13:x+13} y={Math.max(13,y-12)} textAnchor={x>w-120?'end':'start'} className={s.mapText}>{p.name}</text>}
+          </g>;
+        })())}
+      {showSamples&&[...(projection.samples??[])].sort((a,b)=>Number(a.id===selectedSample)-Number(b.id===selectedSample)).map(p=><g key={p.id} pointerEvents={placement?'none':undefined}>
+        <title>{(p.id===selectedSample?'所选采样坐标':'原始采样坐标')+' · '+p.count+' 条记录'}</title>
         {p.id===selectedSample&&<circle cx={p.point[0]} cy={p.point[1]} r="11" fill="none" stroke="#fff" strokeWidth="2"/>}
         <rect x={p.point[0]-7} y={p.point[1]-7} width="14" height="14" rx="1" fill="none"
           stroke={p.id===selectedSample?'#f7dc65':'#51ded0'} strokeWidth="2.5"/>
@@ -53,9 +67,9 @@ export function ReplayMap({projection,frame,selectedSample,showSamples=false}:{p
       <path d={`M${w-27} 45 V19 m-5 7 l5 -7 l5 7`} stroke="#d8ecf3" strokeWidth="1.5" fill="none"/>
       <text x={w-27} y="15" textAnchor="middle" className={s.mapText}>北</text>
     </svg>
-    {showSamples&&<p className={s.note}>青色方形：原始采样坐标；黄色方形与白环：所选记录坐标。同坐标合并显示；经纬度离线示意不是测距图。采样时刻与模型计算秒数独立，不据图层重合判定采样点的模拟浓度或污染风险。</p>}
+    {showSamples&&<p className={s.note}>青色方形：原始采样坐标。{!placement&&'黄色方形与白环：所选记录坐标。'}同坐标合并显示；经纬度离线示意不是测距图。采样时刻与模型计算秒数独立，不据图层重合判定采样点的模拟浓度或污染风险。</p>}
     {layer.skipped>0&&<p className={s.note}>{layer.skipped} 个不完整图形未能投影；请核对原计算结果。</p>}
-    <p className={s.note}>显示原计算快照的图层与假设地标；所有帧共用视野，不延展轮廓、不推断两帧之间的范围。{frame.result.clipped?'本帧绘制范围有限（结果已裁剪）。':''}</p>
+    <p className={s.note}>{placement?'显示本次已保存计算的图层与课堂参照点，不延展轮廓。':'显示原计算快照的图层与假设地标；所有帧共用视野，不延展轮廓、不推断两帧之间的范围。'}{frame.result.clipped?'本帧绘制范围有限（结果已裁剪）。':''}</p>
   </div>;
 }
 

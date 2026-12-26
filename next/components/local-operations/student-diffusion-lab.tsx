@@ -20,6 +20,8 @@ import DiffusionReplay, { type ReplayContext, type ReplayHistory } from './diffu
 import { ControlledWorkspace } from './diffusion-controlled-study';
 import type {ConfirmedRun} from './diffusion-investigation';
 import StudentToolWorkbench, { type ToolId, type WorkbenchState, type ToolAvailability } from './student-tool-workbench';
+import MonitoringPlacement,{type PlacementCatalog,type PlacementState} from './monitoring-placement';
+const placementEngine=require('../../../local/student-monitoring-placement.cjs');
 const workbenchEngine=require('../../../local/student-tool-workbench.cjs');
 const monitoringAnalysis=require('../../../local/monitoring-explorer.cjs');
 const monitoringLocation=require('../../../local/monitoring-location.cjs');
@@ -312,6 +314,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   const [toolState,setToolState]=useState<WorkbenchState>(()=>workbenchEngine.fresh(workbenchScope));
   const activeTool:ToolId|null=workbenchEngine.current(toolState,workbenchScope).active;
   const [monitoringAnalysisNeedsReview,setMonitoringAnalysisNeedsReview]=useState(false);
+  const [monitoringReasonNeedsReview,setMonitoringReasonNeedsReview]=useState(false);
   const [boardRequest,setBoardRequest]=useState<EvidenceBoardRequest|null>(null);
   const boardSequence=useRef(0);
   const runSequence=useRef(0);
@@ -322,6 +325,8 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   }),[user.id,config.eventId,config.id,config.version,scenario.id,config.phase,config.config.model,fields]);
   const [replayHistory,setReplayHistory] = useState<ReplayHistory>(()=>replayEngine.capture(null,detail.lab,replayContext));
   const replayScope = replayEngine.identity(replayContext,lab);
+  const placementScope=replayScope??boardScope;
+  const [placementState,setPlacementState]=useState<PlacementState>(()=>placementEngine.fresh(placementScope));
   // The owner/config/version gate also applies at render time, before effects.
   const replayFrames = replayScope && replayHistory.scope===replayScope && replayHistory.frames.at(-1)?.id===lab?.result?.id ? replayHistory.frames : [];
   useEffect(()=>setReplayHistory(previous=>replayEngine.capture(previous,lab,replayContext)),[lab,replayContext]);
@@ -526,7 +531,19 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
     return false;
   };
   const mapReady = !!lab?.result && !changed;
+  const placementFrame=mapReady?replayFrames.at(-1):undefined;
+  const placementCatalog:PlacementCatalog|null=useMemo(()=>placementFrame?placementEngine.catalog({
+    scenario,frame:placementFrame,landmarks,records:monitoring,baselines:monitoringBaselines,referencePoints
+  }):null,[placementFrame,scenario,landmarks,monitoring,monitoringBaselines,referencePoints]);
+  const placementAvailable=!!placementCatalog&&(placementCatalog.items.length>0||placementEngine.current(placementState,placementScope).items.length>0);
+  const openPlacement=()=>{
+    if(!placementAvailable)return;
+    setPlacementState(previous=>placementEngine.setOpen(previous,placementScope,true));
+    focusField('placement','start');
+  };
   const changeMonitoringAnswer=(next:MonitoringAnswer)=>{
+    if(next.reason!==monitoringAnswer.reason)setMonitoringReasonNeedsReview(false);
+    else if(next.landmarkId!==monitoringAnswer.landmarkId)setMonitoringReasonNeedsReview(Boolean(monitoringAnswer.reason.trim()));
     if(next.analysis!==monitoringAnswer.analysis)setMonitoringAnalysisNeedsReview(false);
     else if(next.measurementId!==monitoringAnswer.measurementId||next.baselineId!==monitoringAnswer.baselineId)
       setMonitoringAnalysisNeedsReview(Boolean(monitoringAnswer.analysis.trim()));
@@ -596,8 +613,19 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
     openTool('monitoring');
   };
   const showMonitoringForm = (id:string) => {
-    if (monitoringAnswer.landmarkId!==id) update({monitoring:{...monitoringAnswer,landmarkId:id}});
+    if(!mapReady||writingDisabled||!monitoring.length||!landmarks.some(item=>item.id===id))return;
+    if (monitoringAnswer.landmarkId!==id) changeMonitoringAnswer({...monitoringAnswer,landmarkId:id});
     focusField('monitoring');
+  };
+  const addPlacementPoint=(id:string)=>{
+    if(!placementCatalog?.items.some(item=>item.id===id))return;
+    setPlacementState(previous=>placementEngine.add(previous,placementScope,placementCatalog,id));
+    focusField('placement','start');
+  };
+  const adoptPlacementPoint=(id:string)=>{
+    const selected:Landmark|null=placementEngine.resolve(placementState,placementScope,placementCatalog,id,
+      mapReady&&!writingDisabled&&monitoring.length>0);
+    if(selected)showMonitoringForm(selected.id);
   };
   const mapControls = <div className={styles.readMap} ref={mapAnswers} tabIndex={-1} role="group" aria-label={river?'断面判读':'地标判读'}>
     <div className={styles.mapAnswerFields}>
@@ -627,6 +655,9 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
     </div>}
     {point && canJudge && monitoring.length>0 && <Button size="small" onClick={()=>showMonitoringForm(point.id)}>
       {proposedPoint?.id===point.id?'查看此点的布点建议':proposedPoint?'改用此点作为拟布点':'用此点填写布点建议'}
+    </Button>}
+    {point&&layer==='gas'&&placementCatalog?.items.some(item=>item.id===point.id)&&<Button size="small" onClick={()=>addPlacementPoint(point.id)}>
+      加入自主布点备选
     </Button>}
     {observations.landmarks.length>0 && <ul className={styles.answers}>{observations.landmarks.map(answer=>{
       const item = landmarks.find(point=>point.id===answer.id);
@@ -787,6 +818,13 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
       role="region" aria-label="地图判读" id={fieldId('map-section')} tabIndex={-1} className={`${styles.card} ${styles.stepTarget}`}>
       <ResultMaps key={lab!.result!.id} api={api} user={user} detail={{...detail,lab}} onLandmark={pickFromMap}
         onLayer={setLayer} activeLayer={layer} selectedId={pointId} afterMap={mapControls} onProfileLandmark={pick} camera={mapCamera}/>
+      {placementFrame&&placementCatalog&&placementAvailable&&<MonitoringPlacement
+        id={fieldId('placement')} key={placementScope} scope={placementScope} state={placementState} catalog={placementCatalog}
+        scenario={scenario} frame={placementFrame} records={monitoring} baselines={monitoringBaselines}
+        phaseName={phaseNames[config.phase]} version={config.version} selectedId={pointId} formalId={monitoringAnswer.landmarkId}
+        onSelect={pick} onState={setPlacementState} onLocate={id=>{pick(id);goToCurrentMap();}}
+        onEvidence={monitoring.length?openPointEvidence:undefined}
+        onAdopt={mapReady&&!writingDisabled&&monitoring.length>0?adoptPlacementPoint:undefined}/>}
       {resources.length>0 && canReadResources && <Button className={styles.notice} target="_blank" rel="opener"
         href={classroomBasePath+roleHref('student',{...labContext,module:'resources'})}>查看本阶段应急资源（新标签页）</Button>}
     </Card>}
@@ -880,7 +918,9 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
           phase={config.phase} version={config.version} answer={monitoringAnswer} disabled={writingDisabled}
           recordsId={fieldId('monitoring-records')} recordsToggleId={fieldId('monitoring-records-toggle')}
           analysisId={fieldId('monitoring-analysis')} baselineId={fieldId('monitoring-baseline')}
-          analysisNeedsReview={monitoringAnalysisNeedsReview} onSelectFromTable={chooseTableRecord}
+          analysisNeedsReview={monitoringAnalysisNeedsReview} reasonNeedsReview={monitoringReasonNeedsReview}
+          reasonId={fieldId('monitoring-reason')} onSelectFromTable={chooseTableRecord}
+          onOpenPlacement={placementAvailable?openPlacement:undefined}
           onOpenTool={id=>openTool(id)}
           filter={evidencePoint && {name:evidencePoint.properties.name,records:recordsAtPoint(evidencePoint),
             clear:()=>setEvidencePointId(''),locate:()=>{pick(evidencePoint.id);goToCurrentMap();}}}
@@ -956,10 +996,10 @@ function ReferencePoints({points}:{points:ReferencePoint[]}) {
 }
 
 function MonitoringAnswerForm({points,examples,baselines,phase,version,answer,disabled,onChange,onLocate,
-  recordsId,recordsToggleId,analysisId,baselineId,analysisNeedsReview,onSelectFromTable,onOpenTool,filter}:{
+  recordsId,recordsToggleId,analysisId,baselineId,analysisNeedsReview,reasonId,reasonNeedsReview,onOpenPlacement,onSelectFromTable,onOpenTool,filter}:{
   points:Landmark[],examples:ObservationEvidence[],baselines:MonitoringBaseline[],phase:Phase,version:number,
   answer:MonitoringAnswer,disabled:boolean,onChange:(answer:MonitoringAnswer)=>void,onLocate?:()=>void,
-  recordsId:string,recordsToggleId:string,analysisId:string,baselineId:string,analysisNeedsReview:boolean,
+  recordsId:string,recordsToggleId:string,analysisId:string,baselineId:string,analysisNeedsReview:boolean,reasonId:string,reasonNeedsReview:boolean,onOpenPlacement?:()=>void,
   onSelectFromTable:(item:ObservationEvidence)=>void,onOpenTool:(id:'monitoring'|'reader')=>void,
   filter?:{name:string,records:ObservationEvidence[],clear:()=>void,locate:()=>void}
 }) {
@@ -972,7 +1012,8 @@ function MonitoringAnswerForm({points,examples,baselines,phase,version,answer,di
       <Select aria-label="拟布点地标" value={answer.landmarkId||undefined} disabled={disabled} options={points.map(item=>({value:item.id,label:item.properties.name}))}
         onChange={landmarkId=>onChange({...answer,landmarkId})}/>
     </label>
-    {onLocate && <div><Button size="small" onClick={onLocate}>在本次地图查看拟布点</Button></div>}
+    <Space wrap>{onLocate&&<Button size="small" onClick={onLocate}>在本次地图查看拟布点</Button>}
+      {onOpenPlacement&&<Button size="small" onClick={onOpenPlacement}>返回自主布点比较</Button>}</Space>
     <details id={recordsId}>
       <summary id={recordsToggleId} className={styles.stepTarget}>{filter ? `${filter.name} · 本阶段监测记录`
         : disabled ? '查看本阶段监测记录' : '查看并选用本阶段监测记录'}</summary>
@@ -1001,8 +1042,12 @@ function MonitoringAnswerForm({points,examples,baselines,phase,version,answer,di
         {record && !matches.length && <span className={styles.caption}>此记录无可配对的历史样例，可改选另一条本阶段记录。</span>}
       </label>
     </div>}
+    {!disabled&&reasonNeedsReview&&<p className={styles.caption} role="status" id={reasonId+'-review'}>
+      拟布点地标已变更，请核对原布点理由是否仍适用。已有理由与监测引用不会自动替换。
+    </p>}
     <label className={styles.field}><span>布点理由（至少10字）</span>
-      <Input.TextArea aria-label="布点理由" rows={3} maxLength={5000} readOnly={disabled} value={answer.reason} onChange={e=>onChange({...answer,reason:e.target.value})}/>
+      <Input.TextArea id={reasonId} aria-label="布点理由" aria-describedby={!disabled&&reasonNeedsReview?reasonId+'-review':undefined}
+        rows={3} maxLength={5000} readOnly={disabled} value={answer.reason} onChange={e=>onChange({...answer,reason:e.target.value})}/>
     </label>
     {!disabled && analysisNeedsReview && <p className={styles.caption} role="status" id={`${analysisId}-review`}>
       选用的记录已变更，请核对原数据解读是否仍适用。
