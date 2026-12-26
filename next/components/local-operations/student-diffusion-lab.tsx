@@ -21,7 +21,9 @@ import { ControlledWorkspace } from './diffusion-controlled-study';
 import type {ConfirmedRun} from './diffusion-investigation';
 import StudentToolWorkbench, { type ToolId, type WorkbenchState, type ToolAvailability } from './student-tool-workbench';
 import MonitoringPlacement,{type PlacementCatalog,type PlacementState} from './monitoring-placement';
+import type {StrategyState,StrategyData} from './monitoring-strategy';
 const placementEngine=require('../../../local/student-monitoring-placement.cjs');
+const strategyEngine=require('../../../local/student-monitoring-strategy.cjs');
 const workbenchEngine=require('../../../local/student-tool-workbench.cjs');
 const monitoringAnalysis=require('../../../local/monitoring-explorer.cjs');
 const monitoringLocation=require('../../../local/monitoring-location.cjs');
@@ -327,6 +329,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   const replayScope = replayEngine.identity(replayContext,lab);
   const placementScope=replayScope??boardScope;
   const [placementState,setPlacementState]=useState<PlacementState>(()=>placementEngine.fresh(placementScope));
+  const [strategyState,setStrategyState]=useState<StrategyState>(()=>strategyEngine.fresh(placementScope));
   // The owner/config/version gate also applies at render time, before effects.
   const replayFrames = replayScope && replayHistory.scope===replayScope && replayHistory.frames.at(-1)?.id===lab?.result?.id ? replayHistory.frames : [];
   useEffect(()=>setReplayHistory(previous=>replayEngine.capture(previous,lab,replayContext)),[lab,replayContext]);
@@ -535,7 +538,10 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   const placementCatalog:PlacementCatalog|null=useMemo(()=>placementFrame?placementEngine.catalog({
     scenario,frame:placementFrame,landmarks,records:monitoring,baselines:monitoringBaselines,referencePoints
   }):null,[placementFrame,scenario,landmarks,monitoring,monitoringBaselines,referencePoints]);
-  const placementAvailable=!!placementCatalog&&(placementCatalog.items.length>0||placementEngine.current(placementState,placementScope).items.length>0);
+  const strategyData:StrategyData|null=useMemo(()=>placementCatalog?strategyEngine.series(replayFrames,placementCatalog,
+    placementEngine.view(placementState,placementScope,placementCatalog)):null,[replayFrames,placementCatalog,placementState,placementScope]);
+  useEffect(()=>setStrategyState(previous=>strategyEngine.reconcile(previous,placementScope,strategyData)),[placementScope,strategyData]);
+  const placementAvailable=!!placementCatalog&&(placementCatalog.items.length>0||placementEngine.current(placementState,placementScope).items.length>0||strategyEngine.current(strategyState,placementScope).entries.length>0);
   const openPlacement=()=>{
     if(!placementAvailable)return;
     setPlacementState(previous=>placementEngine.setOpen(previous,placementScope,true));
@@ -824,6 +830,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
         phaseName={phaseNames[config.phase]} version={config.version} selectedId={pointId} formalId={monitoringAnswer.landmarkId}
         onSelect={pick} onState={setPlacementState} onLocate={id=>{pick(id);goToCurrentMap();}}
         onEvidence={monitoring.length?openPointEvidence:undefined}
+        strategyData={strategyData} strategyState={strategyState} onStrategyState={setStrategyState} canRunStrategy={!writingDisabled}
         onAdopt={mapReady&&!writingDisabled&&monitoring.length>0?adoptPlacementPoint:undefined}/>}
       {resources.length>0 && canReadResources && <Button className={styles.notice} target="_blank" rel="opener"
         href={classroomBasePath+roleHref('student',{...labContext,module:'resources'})}>查看本阶段应急资源（新标签页）</Button>}

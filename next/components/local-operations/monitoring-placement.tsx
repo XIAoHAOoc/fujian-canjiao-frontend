@@ -5,6 +5,7 @@ import type {Landmark,Scenario} from './diffusion-lab-map';
 import type {ObservationEvidence,MonitoringBaseline,ReferencePoint} from './lab-monitoring-reference';
 import type {Entry} from './monitoring-explorer';
 import s from '../../styles/monitoring-placement.module.css';
+import MonitoringStrategy,{type StrategyData,type StrategyState} from './monitoring-strategy';
 
 const engine=require('../../../local/student-monitoring-placement.cjs');
 const replay=require('../../../local/diffusion-replay.cjs');
@@ -55,11 +56,12 @@ function PlacementFacts({point,phaseName,version,river}:{point:Point;phaseName:s
 }
 
 export default function MonitoringPlacement({id,scope,state,catalog,scenario,frame,records,baselines,phaseName,version,
-  selectedId,formalId,onSelect,onState,onLocate,onEvidence,onAdopt}:{
+  selectedId,formalId,onSelect,onState,onLocate,onEvidence,onAdopt,strategyData,strategyState,onStrategyState,canRunStrategy=false}:{
   id:string;scope:string;state:PlacementState;catalog:PlacementCatalog;scenario:Scenario;frame:ReplayFrame;
   records:ObservationEvidence[];baselines:MonitoringBaseline[];phaseName:string;version:number;
   selectedId:string;formalId:string;onSelect:(id:string)=>void;onState:(update:(previous:PlacementState)=>PlacementState)=>void;
   onLocate:(id:string)=>void;onEvidence?:(id:string)=>void;onAdopt?:(id:string)=>void;
+  strategyData?:StrategyData|null;strategyState?:StrategyState;canRunStrategy?:boolean;onStrategyState?:(update:(previous:StrategyState)=>StrategyState)=>void;
 }){
   const page:PlacementState=engine.current(state,scope),rows:Row[]=engine.view(page,scope,catalog);
   const selected=catalog.items.find(item=>item.id===selectedId);
@@ -126,6 +128,8 @@ export default function MonitoringPlacement({id,scope,state,catalog,scenario,fra
         <ul className={s.spacing}>{spacing.map(pair=><li key={JSON.stringify([pair.first,pair.second])}><span>{name(pair.first)} ↔ {name(pair.second)}</span><strong>{number(pair.distance,'m')}</strong></li>)}</ul>
         <p className={s.note}>不等于沿河距离、通行路线、监测覆盖或安全距离。</p>
       </details>}
+      {strategyData&&strategyState&&onStrategyState&&<MonitoringStrategy scope={scope} state={strategyState} data={strategyData}
+        scenario={scenario} samples={timeline?.locations??[]} onState={onStrategyState} canRun={canRunStrategy}/>}
       {!onAdopt&&<p className={s.note}>当前没有可写的正式监测作答。可在本页观察和整理个人笔记，不修改已提交结果。</p>}
       <p className={s.note}>位置距离、夹角、样例数据数量及图层重叠只用于课堂观察，不代表点位优劣、实际浓度、污染风险或现场布点方案。参考布点与实测记录分别显示。</p>
     </>}
