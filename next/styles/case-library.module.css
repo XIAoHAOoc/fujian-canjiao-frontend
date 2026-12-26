@@ -42,3 +42,17 @@
  .library { overflow:auto; }
  .list { overflow:visible; }
 }
+.collection { display:flex; align-items:center; gap:12px; padding:10px 14px; border:1px solid #527e77; background:#17464a; border-radius:10px; }
+.collectionIcon { flex:none; font-size:25px; color:#f3d888; }
+.collection>div { display:grid; flex:1; min-width:0; gap:3px; }
+.collection strong { font-size:15px; color:#edfffb; }
+.collection>div>span { font-size:12px; color:#b9d8d5; }
+.collection button { background:#173638; color:#ddf7ed; border:1px solid #679792; padding:6px 9px; border-radius:7px; cursor:pointer; font:inherit; font-size:12px; white-space:nowrap; }
+.collection button[aria-pressed=true],.collection button:hover { background:#0b5b55; border-color:#8ed8c9; }
+.challengeBadge { color:#f2d28a; white-space:nowrap; }
+.challengeBadge[data-complete=true] { color:#97e4ba; }
+@container(max-width:620px) {
+ .collection { padding:9px; gap:8px; flex-wrap:wrap; }
+ .collectionIcon { font-size:21px; }
+ .collection button { margin-left:auto; }
+}
