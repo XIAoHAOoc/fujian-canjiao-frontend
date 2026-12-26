@@ -12,7 +12,7 @@ import s from '../../styles/local-operations.module.css';
 export default function SlabLab({api,eventId,e,user,revision,onComputed,teachingScenario,teachingPhase}:any){
   const formName=useId();
  const [form]=Form.useForm(),[selected,setSelected]=useState<any>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[editing,setEditing]=useState(true);
-  const preset=useMemo(()=>slabTeachingDefaults(teachingScenario),[teachingScenario?.id,teachingScenario?.name,teachingScenario?.lon,teachingScenario?.lat]);
+  const preset=useMemo(()=>slabTeachingDefaults(teachingScenario,teachingPhase),[teachingScenario,teachingPhase]);
   const resultAnchor=useRef<HTMLDivElement>(null),formAnchor=useRef<HTMLDivElement>(null);
   const lock=useRef(false),context=useRef(eventId);context.current=eventId;
   const canReadCatalog=apiAllowed(user,'models.read','GET','/ops/models/slab/catalog');
@@ -24,8 +24,8 @@ export default function SlabLab({api,eventId,e,user,revision,onComputed,teaching
   const native=useLoad(api,legacy&&canReadNative?nativePath:null,revision);
   const stability=Form.useWatch(['meteorology',0,'stab'],form);
   const canCalculate=apiAllowed(user,'models.write','POST','/ops/models')&&(!eventId||!!e&&e.stage!=='closed'&&(e.canManage||e.members.some(m=>m.user_id===user.id&&m.role==='operator')));
-  const defaultValues={...preset.input,...(teachingPhase?.solverDefaults||{}),name:preset.name};
-  useEffect(()=>{setSelected(null);setError('');setEditing(true);form.resetFields();form.setFieldsValue(defaultValues);},[eventId,form,preset,teachingPhase]);
+  const defaultValues={...preset.input,name:preset.name};
+  useEffect(()=>{setSelected(null);setError('');setEditing(true);form.resetFields();form.setFieldsValue({...preset.input,name:preset.name});},[eventId,form,preset]);
   useEffect(()=>{if(selected&&!editing)resultAnchor.current?.scrollIntoView({block:'start'});},[selected,editing]);
   const fill=(input:any,name:string)=>{form.resetFields();form.setFieldsValue({...input,name});setEditing(true);setError('');formAnchor.current?.scrollIntoView({block:'start'});};
   const calculate=async(values:any)=>{
@@ -40,12 +40,12 @@ export default function SlabLab({api,eventId,e,user,revision,onComputed,teaching
   };
   return <div className={s.stack}>
     <Typography.Title level={3}>SLAB 重气扩散实验</Typography.Title>
-    <Alert type="info" showIcon message="课堂顺序：核定释放情景和物性 → 选择气象 → 运行官方程序 → 核对原生输出 → 说明结论边界。" description={preset.description}/>
+    <Alert type="info" showIcon message="课堂顺序：核定释放情景和物性 → 选择气象 → 运行官方程序 → 核对原生输出 → 说明结论边界。" description={teachingPhase?.basis||preset.description}/>
     {!canReadCatalog?<Alert type="warning" message="当前账号未获 SLAB 参数目录读取权限。请由管理员分配模型读取权限。"/>:<Loaded state={state}>{data=><>
       {!data.ready&&<Alert type="warning" showIcon message="本机尚未安装已验证的 SLAB 官方程序" description="在项目目录运行 node local/install-slab.cjs，安装后刷新本页。运行时下载后保留原版权及官方算例。"/>}
       <div ref={formAnchor} style={{scrollMarginTop:96}}><Card title="1. 选择算例或填写课堂情景" extra={<Button onClick={()=>setEditing(v=>!v)} disabled={busy}>{editing?'收起参数':'展开参数'}</Button>}>
         <div style={{display:editing?'block':'none'}}>
-        <Space wrap style={{marginBottom:16}}><Button disabled={busy||!canCalculate} onClick={()=>fill(preset.input,preset.name)}>恢复教学默认值</Button><Select aria-label="EPA SLAB 参考算例" placeholder="载入 EPA 官方参考算例" style={{width:360,maxWidth:'100%'}} options={data.examples.map(x=>({value:x.id,label:x.label}))}
+        <Space wrap style={{marginBottom:16}}><Button disabled={busy||!canCalculate} onClick={()=>fill(defaultValues,defaultValues.name)}>恢复教学默认值</Button><Select aria-label="EPA SLAB 参考算例" placeholder="载入 EPA 官方参考算例" style={{width:360,maxWidth:'100%'}} options={data.examples.map(x=>({value:x.id,label:x.label}))}
           onChange={id=>{const example=data.examples.find(x=>x.id===id);if(example)fill(example.input,example.label+' · 课堂复核');}} disabled={busy||!canCalculate}/></Space>
         <Form name={formName} form={form} layout="vertical" onFinish={calculate} disabled={busy||!canCalculate} initialValues={defaultValues}>
           <Form.Item name="name" label="本次实验名称" rules={[{required:true,whitespace:true,message:'请填写实验名称'},{max:200}]}><Input maxLength={200}/></Form.Item>

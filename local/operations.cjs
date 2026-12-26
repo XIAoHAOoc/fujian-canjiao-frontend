@@ -1,5 +1,3 @@
-const fs = require('fs');
-const path = require('path');
 const { randomUUID } = require('crypto');
 const ExcelJS = require('exceljs');
 const catalog = require('./catalog.json');
@@ -80,19 +78,16 @@ function registerOperations(app, ctx) {
   const full = { ...ctx, base, body, number, date, coords, isManager, manage, event, scope, record, optimistic, recordView, excel, stages, stageNames };
   require('./record-attachments.cjs').register(app, full);
   require('./cases.cjs').registerCases(app, full);
+  require('./case-practice.cjs').register(app, full);
   require('./event-flows.cjs').register(app,full);
   app.get(`${base}/presentation`, route(async (_req, res) => {
     if (config.mapTileUrl) {
       return res.json({ mapTileUrl: config.mapTileUrl, mapAttribution: config.mapAttribution || '已配置影像服务', source: 'configured' });
     }
-    const originalPath = path.resolve(__dirname, '../next/components/common/map/index.tsx');
-    const originalTemplate = fs.existsSync(originalPath)
-      ? fs.readFileSync(originalPath, 'utf8').match(/https:\/\/t1\.tianditu[^']+/)?.[0]
-      : undefined;
     res.json({
-      mapTileUrl: originalTemplate || null,
-      mapAttribution: config.mapAttribution || (originalTemplate ? '天地图影像服务' : '本地坐标示意图'),
-      source: originalTemplate ? 'original-project' : 'offline'
+      mapTileUrl: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      mapAttribution: 'Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+      source: 'world-imagery'
     });
   }));
   app.get(`${base}/catalog`, route(async (_req, res) => res.json(catalog)));
@@ -101,7 +96,21 @@ function registerOperations(app, ctx) {
     const def = catalog.find(c => c.key === req.query.kind); check(def, '资料类型不存在');
     const u = req.localUser, query = text(req.query.q, '关键词', 100, true), archived = req.query.archived === 'true';
     const condition = u.role === 'admin' ? '1=1' : u.role === 'student' ? 'published=1 AND archived=0' : '(owner_id=? OR (published=1 AND archived=0))';
-    const data = await rows(pool, `SELECT * FROM operation_record WHERE kind=? AND archived=? AND ${condition} AND (title LIKE ? OR data_json LIKE ?) ORDER BY updated_at DESC LIMIT 1000`, [def.key, archived, ...(u.role === 'teacher' ? [u.id] : []), `%${query}%`, `%${query}%`]);
+    const filter = `WHERE kind=? AND archived=? AND ${condition} AND (title LIKE ? OR data_json LIKE ?)`;
+    const params = [def.key, archived, ...(u.role === 'teacher' ? [u.id] : []), `%${query}%`, `%${query}%`];
+    if (def.key === 'chemical' && req.query.page !== undefined) {
+      const page = Number(req.query.page), pageSize = Number(req.query.pageSize ?? 20);
+      check(typeof req.query.page === 'string' && Number.isInteger(page) && page >= 1 && page <= 100000, '页码无效');
+      check([10, 20, 50, 100].includes(pageSize), '每页条数无效');
+      const { total } = await one(pool, `SELECT COUNT(*) AS total FROM operation_record ${filter}`, params);
+      const current = Math.min(page, Math.max(1, Math.ceil(total / pageSize)));
+      const data = await rows(pool, `SELECT * FROM operation_record ${filter}
+        ORDER BY NULLIF(JSON_UNQUOTE(JSON_EXTRACT(data_json, '$.casNo')), 'null') IS NULL,
+          JSON_UNQUOTE(JSON_EXTRACT(data_json, '$.casNo')), title, id
+        LIMIT ? OFFSET ?`, [...params, pageSize, (current - 1) * pageSize]);
+      return res.json({ items: data.map(recordView), total: Number(total), page: current, pageSize });
+    }
+    const data = await rows(pool, `SELECT * FROM operation_record ${filter} ORDER BY updated_at DESC LIMIT 1000`, params);
     res.json(data.map(recordView));
   }));
   app.get(`${base}/records/:id`, route(async (req,res) => res.json(recordView(await record(pool,req.params.id,req.localUser)))));
@@ -114,7 +123,15 @@ function registerOperations(app, ctx) {
       const r = await record(db, req.params.id, req.localUser, true, true); check(!r.archived, '请先恢复已归档资料', 409); optimistic(r, input);
       const value = await validateRecord(db, catalog.find(c => c.key === r.kind), input, req.localUser);
       const previousData = parse(r.data_json);
-      if (previousData._provenance) value.data._provenance = previousData._provenance;
+      if (previousData._provenance) {
+        const { supplements, ...provenance } = previousData._provenance;
+        if (Array.isArray(supplements) && previousData.casNo === value.data.casNo) {
+          provenance.supplements = supplements.map(source => ({
+            ...source, fields: source.fields.filter(key => value.data[key] === previousData[key]),
+          })).filter(source => source.fields.length);
+        }
+        value.data._provenance = provenance;
+      }
       await rows(db, 'UPDATE operation_record SET title=?,data_json=?,published=?,version=version+1 WHERE id=?', [value.title, JSON.stringify(value.data), value.published, r.id]);
       await rows(db, 'DELETE FROM operation_reference WHERE record_id=?', [r.id]);
       for (const target of new Set(value.refs)) { check(target !== r.id, '资料不能关联自身'); await rows(db, 'INSERT INTO operation_reference(record_id,target_id) VALUES(?,?)', [r.id, target]); }
@@ -264,6 +281,7 @@ function registerOperations(app, ctx) {
       const e = await event(db, req.params.id, req.localUser, true, true); manage(req.localUser, e);
       const assignee = text(input.assigneeId, '执行人员', 36);
       check(assignee === e.owner_id || await one(db, "SELECT user_id FROM operation_member WHERE event_id=? AND user_id=? AND role='operator'", [e.id, assignee]), '只能向事件执行成员分配任务');
+      check(await one(db, 'SELECT id FROM teaching_user WHERE id=? AND deleted_at IS NULL FOR UPDATE', [assignee]), '执行账号已删除，请重新选择', 409);
       await rows(db, 'INSERT INTO operation_task(id,event_id,creator_id,assignee_id,title,description,due_at) VALUES(?,?,?,?,?,?,?)', [id, e.id, req.localUser.id, assignee, text(input.title, '任务名称'), text(input.description, '任务说明', 10000), date(input.dueAt, '截止时间', true)]); await audit(db, req.localUser, 'task.create', e.id, { taskId: id, assignee });
     }); res.status(201).json({ id });
   }));
@@ -299,11 +317,16 @@ function registerOperations(app, ctx) {
     const result = await tx(async db => {
       if (input.eventId) await event(db, input.eventId, req.localUser, true, true);
       let postprocessed;
-      if(input.model==='event-diffusion')postprocessed=await require('./event-diffusion.cjs').run(input.input,async sourceId=>{
-        const r=await one(db,'SELECT * FROM operation_model WHERE id=?',[sourceId]);
-        check(r&&(input.eventId?r.event_id===input.eventId:!r.event_id&&r.author_id===req.localUser.id),'计算来源不属于当前个人空间或事件',403);
-        return {id:r.id,name:r.name,model:r.model,version:r.model_version,output:parse(r.output_json)};
-      });
+      if(input.model==='event-diffusion'){
+        const diffusion=require('./event-diffusion.cjs');
+        const scenario=diffusion.preset(input.input?.scenario?.id);
+        check(Object.entries(scenario).every(([key,value])=>input.input.scenario[key]===value),'请选择系统内置事故案例，模型参数可单独调整');
+        postprocessed=await diffusion.run(input.input,async sourceId=>{
+          const r=await one(db,'SELECT * FROM operation_model WHERE id=?',[sourceId]);
+          check(r&&(input.eventId?r.event_id===input.eventId:!r.event_id&&r.author_id===req.localUser.id),'计算来源不属于当前个人空间或事件',403);
+          return {id:r.id,name:r.name,model:r.model,version:r.model_version,output:parse(r.output_json)};
+        });
+      }
       if(input.model==='risk-comparison'){
         postprocessed=await require('./risk-comparison.cjs').run(input.input,async sourceId=>{
           const r=await one(db,'SELECT * FROM operation_model WHERE id=?',[sourceId]);

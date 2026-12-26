@@ -1,8 +1,22 @@
 const assert=require('assert/strict'),fs=require('fs');
 const defaults=require('./dispersion-teaching-defaults.cjs'),work=require('./event-diffusion.cjs');
 const aftox=require('./aftox-native.cjs'),slab=require('./slab.cjs'),{runModel}=require('./models.cjs');
+const {phasePlanFor}=require('./diffusion-phase-defaults.cjs');
 async function main(){
  const hcn=work.preset('ach-hcn'),tce=work.preset('trichloroethylene');
+ const staged=Object.values(phasePlanFor(hcn.id));
+ assert.deepEqual(staged.map(({solverDefaults})=>solverDefaults.poolArea),[8.83,4.415,.883]);
+ const hcnStageResults=[];
+ for(const {solverDefaults,fields,parameters} of staged){
+  assert.ok(fields.some(field=>field.key==='poolArea'&&field.value.includes(String(solverDefaults.poolArea))));
+  assert.ok(parameters.release.includes(`${solverDefaults.elapsedMinutes} min`));
+  const r=await aftox.runModel({...defaults.aftoxTeachingDefaults(hcn).input,...solverDefaults});
+  const summary=aftox.verify(r);
+  hcnStageResults.push({rate:summary.evaporationRateKgMinute,distances:summary.thresholds.map(t=>t.maximumDistance)});
+ }
+ assert.deepEqual(hcnStageResults.map(result=>result.rate),[.78,.46,.13]);
+ assert.deepEqual(hcnStageResults.map(result=>result.distances),[[838,503,321],[786,377,245],[388,191,128]]);
+ console.log('PASS 氰化氢三工况的参数说明、蒸发率与原生范围');
  for(const scenario of [undefined,hcn,tce]){
   const a=defaults.aftoxTeachingDefaults(scenario),s=defaults.slabTeachingDefaults(scenario),g=defaults.gasTeachingDefaults(scenario);
   const n=await aftox.normalize(a.input);assert.equal(n.output,'contours');assert.ok(n.levels.length>0);assert.ok(n.basis.length>10);

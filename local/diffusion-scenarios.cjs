@@ -7,6 +7,7 @@ function scenarioDraft(id) {
   const [lon,lat] = item.location.split(',').map(Number);
   const source = '原前端演示资料，参数与结果文本需教师复核。来源 ' + reference.source + '；情景 ' + item.name;
   const map = maps.items.find(map=>map.id===id);
+  if (!map) throw Object.assign(new Error('该教学案例无原版示意图层，请在模拟扩散运行模型'), {status:400});
   return {
     source: {name:'原前端内置扩散演示情景',detail:source+'。图层出处 '+maps.source+'?kind='+map.kind+'。'+maps.matching},
     map: {

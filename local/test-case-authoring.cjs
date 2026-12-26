@@ -16,7 +16,7 @@ async function main(){
  await pool.execute('INSERT INTO operation_case(id,owner_id,definition_json,published) VALUES(5,?,?,1)',[t.id,legacy]);
  await pool.execute('INSERT INTO operation_case_revision(case_id,version,definition_json,published) VALUES(5,1,?,1)',[legacy]);
  await initializeSchema(pool,{...config,adminPassword:password});await initializeSchema(pool,{...config,adminPassword:password});
- const after=await req('/ops/cases',s.token),restored=after.filter(c=>c.eventName.includes('违法偷排石化废液'));
+ const after=await req('/ops/cases',s.token),restored=after.filter(c=>c.sourceUrl===library[4].sourceUrl);
  assert.equal(restored.length,1);assert.notEqual(restored[0].eventId,5);
  assert.equal((await req('/ops/cases/5/progress',s.token)).definition.eventName,'已有教师案例，占用原站编号');
  const relocated=(await req(`/ops/cases/${restored[0].eventId}/progress`,s.token)).definition;

@@ -5,6 +5,8 @@ const config = require('../.local/config.json');
 const catalog = require('./catalog.json');
 const investigation = require('./investigation-reference.json');
 const monitoring = require('./monitoring-reference.json');
+const standards = require('./monitoring-standards.json');
+const { fillChemicalProperties } = require('./enrich-chemical-properties.cjs');
 const cases = require('./cases.cjs').library;
 
 const provenance = (source, origin, retrievedAt, note) => ({ source, origin, retrievedAt, note });
@@ -27,6 +29,7 @@ function add(kind, sourceId, title, values, source) {
       : typeof value === 'object' ? value : String(value);
   }
   data._provenance = source;
+  if (kind === 'chemical') fillChemicalProperties(data);
   const digest = createHash('sha256').update(`fjcj-reference-v1:${kind}:${sourceId}`).digest('hex');
   const id = `${digest.slice(0,8)}-${digest.slice(8,12)}-5${digest.slice(13,16)}-a${digest.slice(17,20)}-${digest.slice(20,32)}`;
   entries.push({ id, kind, title: String(title).trim().slice(0,300), data });
@@ -42,13 +45,11 @@ for (const row of monitoring.methods) add('scjx-monitoring-substances-way', row.
 for (const row of monitoring.containers) add('scjx-monitoring-substances-sampling', row.id, `${row.project} · ${row.container}`,
   { monitoringWay: row.project, samplingContainer: row.container }, monitoringSource);
 for (const item of cases) add('event', item.builtinSourceKey || item.eventId, item.eventName, item, caseSource);
-for (const item of [
-  {id:'HJ589-2021',name:'突发环境事件应急监测技术规范',standardNum:'HJ 589—2021',environment:'突发环境事件',url:'https://www.mee.gov.cn/ywgz/fgbz/bz/bzwb/other/qt/202202/t20220228_970076.shtml'},
-  {id:'HJ1223-2021',name:'环境空气 挥发性有机物的应急测定 便携式气相色谱-质谱法',standardNum:'HJ 1223—2021',environment:'环境空气',url:'https://www.mee.gov.cn/ywgz/fgbz/bz/bzwb/jcffbz/202202/t20220228_970090.shtml'},
-  {id:'HJ1227-2021',name:'水质 挥发性有机物的应急测定 便携式顶空/气相色谱-质谱法',standardNum:'HJ 1227—2021',environment:'水质',url:'https://www.mee.gov.cn/ywgz/fgbz/bz/bzwb/jcffbz/202202/t20220228_970082.shtml'}
-]) add('environmental-law', item.id, item.name,
-  {name:item.name,standardNum:item.standardNum,standardCategory:'国家生态环境标准',environment:item.environment,publishingUnit:'中华人民共和国生态环境部',publishingTime:'2021-12-16T00:00:00.000Z',uploadFileUrl:item.url},
-  provenance('中华人民共和国生态环境部',item.url,'2026-11-11','来源为生态环境部标准页面；版本状态和适用范围请以主管部门最新公布的信息为准。'));
+for (const item of standards) add('environmental-law', item.id, item.name,
+  {name:item.name,standardNum:item.number,standardCategory:'国家生态环境标准',environment:item.environment,
+    publishingUnit:item.published?.startsWith('2009')?'中华人民共和国环境保护部':'中华人民共和国生态环境部',
+    publishingTime:item.published?new Date(item.published).toISOString():null,uploadFileUrl:item.url},
+  provenance('中华人民共和国生态环境部',item.url,'2026-12-05',item.note));
 
 async function main() {
   const db = await mysql.createConnection({host:'127.0.0.1',port:config.dbPort,user:'root',password:config.dbPassword,database:config.database,charset:'utf8mb4'});

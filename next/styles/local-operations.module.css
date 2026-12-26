@@ -4,8 +4,10 @@
 .diffusionWork{position:relative;height:100%;width:100%;gap:0;min-height:0}
 .diffusionWork>.bar{position:absolute;top:.7rem;left:1rem;right:1rem;z-index:8;min-height:2.7rem;padding:.4rem .6rem;background:#14323de6;border:1px solid #507782;color:#e6fbff}
 .diffusionWork>.bar :global(.ant-typography){color:#e6fbff}
-.mapWork>.bar { position:absolute; left:24px; top:16px; z-index:3; padding:8px 12px; background:#142433bf; border:1px solid #6f838a; max-width:calc(100% - 310px); }
-.mapWork>[class*=viewport] { flex:1; min-height:100%; }
+.mapWork>.bar { position:absolute; left:24px; top:16px; z-index:5; padding:8px 12px; background:#142433eb; border:1px solid #6f838a; max-width:calc(100% - 280px); gap:8px 16px; }
+.mapActions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.mapWork .mapDiffusionButton { min-width:116px; font-weight:700; }
+.mapWork>[class*=viewport] { flex:1; min-height:0; overflow:hidden; }
 .bar { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
 .bar h2,.bar h3 { margin:0; }
 .muted { color:#adc7d0; }
@@ -36,4 +38,14 @@
 .videoTile { background:#102e4b; padding:10px; border-radius:8px; color:white; }
 .videoTile video { width:100%; height:220px; object-fit:contain; background:#091d30; }
 @media(max-width:900px) { .nav{padding:10px;} .stats,.two{grid-template-columns:repeat(2,minmax(0,1fr));} .catalog{grid-template-columns:1fr;} .catalogMenu{max-height:240px;} }
+@media(max-width:900px) {
+  .mapWork>.bar { position:relative; inset:auto; max-width:none; flex:0 0 auto; padding:8px 10px; border:0; }
+  .mapWork>.bar>:global(.ant-space) { flex:1 1 270px; min-width:0; gap:4px!important; }
+  .mapWork>.bar :global(.ant-space-item:first-child) { display:none; }
+  .mapWork>.bar :global(.ant-space-item:nth-child(2)) { flex:1 1 200px; min-width:0; }
+  .mapWork>.bar :global(.ant-select) { max-width:100%!important; width:100%!important; }
+  .mapWork>.bar :global(.ant-tag) { display:none; }
+  .mapWork .mapActions { flex:1 1 auto; }
+  .mapWork .mapActions button { flex:1; }
+}
 @media(max-width:600px) { .stats,.two{grid-template-columns:1fr;} }

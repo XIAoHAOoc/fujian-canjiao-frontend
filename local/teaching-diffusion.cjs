@@ -259,7 +259,7 @@ function registerTeachingDiffusion(app, ctx) {
   const caseChoices = async db => rows(db,`
     SELECT CAST(c.id AS CHAR) AS id,c.version,JSON_UNQUOTE(JSON_EXTRACT(r.definition_json,'$.eventName')) AS name
     FROM operation_case c JOIN operation_case_revision r ON r.case_id=c.id AND r.version=c.version
-    WHERE c.published=1 AND c.archived=0 AND r.published=1 ORDER BY c.builtin DESC,c.id LIMIT 1000`);
+    WHERE c.builtin=1 AND c.published=1 AND c.archived=0 AND r.published=1 ORDER BY c.id LIMIT 1000`);
   const referencePointRows = async (db,eventId,ids) => {
     const selection = ids ? `AND id IN (${ids.map(()=>'?').join(',')})` : '';
     return rows(db,`

@@ -1,0 +1,167 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { test } = require('node:test');
+const mysql = require('mysql2/promise');
+const { Workbook } = require('exceljs');
+const { createApp, initializeSchema } = require('./server.cjs');
+const { learningSummary, filterStudents, progressSheet } = require('./case-learning.cjs');
+const { quangangMonitoringQuestion } = require('./case-textbook-questions.cjs');
+const { correct: incident, blank, assess, normalizeReconstruction } = require('./harbor-reconstruction.cjs');
+
+test('第一案三维还原区分破口、受力、三个时刻和调查核定量', () => {
+  const check=(ok,message)=>assert.ok(ok,message);
+  assert.deepEqual(normalizeReconstruction(undefined,check), blank());
+  assert.equal(assess(incident).complete,true);
+  assert.equal(assess({...incident,source:'shore'}).survey,false);
+  assert.equal(assess({...incident,cause:'joint'}).survey,false);
+  assert.equal(assess({...incident,amount:'waste'}).timeline,false);
+  assert.equal(assess({...incident,amount:'initial'}).timeline,false);
+  assert.deepEqual(assess({...incident,events:['break','stop','respond']}).order,[true,false,false]);
+  assert.throws(()=>normalizeReconstruction({...incident,events:['break']},check),/三个事故节点/);
+  assert.throws(()=>normalizeReconstruction({...incident,amount:69.1},check),/核定泄漏量/);
+  assert.throws(()=>normalizeReconstruction({...incident,source:'bad'},check),/泄漏部位/);
+});
+
+test('进度按该版本的有效动作去重，最后一幕不能代替全部幕次', () => {
+  const def = {stages: [
+    {name:'第一节', actions:[{id:'a'},{id:'b'}]},
+    {name:'第二节', actions:[{id:'c'}]},
+  ]};
+  const saved = {updatedAt:'2026-10-14T22:00:00Z', stage:1, completedActions:['c','c','invalid'], resumeActionId:'c'};
+  const row = learningSummary(def,saved);
+  assert.equal(row.status, 'learning');
+  assert.deepEqual([row.total,row.read,row.stage,row.step], [3,1,1,0]);
+  assert.equal(row.position,'第2幕 · 第二节 · 第1步');
+  assert.equal(learningSummary(def,null).status,'unstarted');
+  assert.equal(learningSummary(def,{...saved,completedActions:['a','b','c']}).status,'complete');
+  assert.equal(learningSummary(def,{...saved,completedActions:[]}).status,'learning');
+  assert.equal(learningSummary(def,{...saved,resumeActionId:'b'}).step,null);
+  const students=[{...row,username:'User1',displayName:'张同学'}];
+  assert.equal(filterStudents(students,' USER1 ','learning').length,1);
+  assert.equal(filterStudents(students,'张','complete').length,0);
+  const sheet=progressSheet('试题', students, def.stages);
+  assert.equal(sheet.data[0].stage1,'1 / 1');
+  assert.equal(sheet.data[0].updated,'2026-10-15 06:00:00');
+});
+
+test('学生自学、教师导出与实训查阅互相独立，兼容旧版案例',async () => {
+  const config=JSON.parse(fs.readFileSync('.local/config.json','utf8'));
+  const database='fjcj_learning_test_'+Date.now()+'_'+process.pid;
+  const options={host:'127.0.0.1',port:config.dbPort,user:'root',password:config.dbPassword,timezone:'Z',charset:'utf8mb4'};
+  const password='Local-Learning-Fixture-Only-2601!';
+  const root=await mysql.createConnection(options);
+  let created=false, pool, server;
+  try {
+    assert.match(database,/^fjcj_learning_test_\d+_\d+$/);
+    await root.query('CREATE DATABASE '+database);
+    created=true;
+    pool=mysql.createPool({...options,database});
+    const fixture={...config,database,adminPassword:password};
+    await initializeSchema(pool,fixture);
+    server=await new Promise(resolve=>{
+      const http=createApp(pool,fixture).listen(0,'127.0.0.1',()=>resolve(http));
+    });
+    const host='http://127.0.0.1:'+server.address().port+'/local-api';
+    async function request(url,token,method='GET',body,expected=200) {
+      const res=await fetch(host+url,{method,headers:{
+        ...(token?{authorization:'Bearer '+token}:{}),...(body?{'content-type':'application/json'}:{})
+      },body:body?JSON.stringify(body):undefined});
+      assert.equal(res.status,expected,method+' '+url+' returned '+res.status);
+      return res.headers.get('content-type')?.includes('spreadsheetml') ? Buffer.from(await res.arrayBuffer()) : res.json();
+    }
+    const login=async username=>(await request('/login',null,'POST',{username,password})).token;
+    const admin=await login('admin');
+    for(const [username,role,displayName] of [['mentor','teacher','授课教师'],['student1','student','学习中同学'],['student2','student','新同学']]) {
+      await request('/users',admin,'POST',{username,displayName,role,password},201);
+    }
+    const teacher=await login('mentor'), student=await login('student1'), other=await login('student2');
+    const cases='/ops/cases', progress=cases+'/1/progress', practice=cases+'/1/practice';
+    const report=cases+'/learning-progress?caseId=1';
+    const before=await request(progress,student);
+    const ids=before.definition.stages.flatMap(stage=>stage.actions.map(action=>action.id));
+    const input={caseVersion:before.caseVersion,version:0,stage:0,resumeActionId:ids[1],completedActions:[ids[0]]};
+    const saved=await request(progress,student,'PUT',input);
+    await request(progress,student,'PUT',input,409);
+    assert.equal(saved.resumeActionId,ids[1]);
+    const summary=await request(cases+'?view=summary',student);
+    assert.equal(summary.length,10);
+    assert.equal(summary[0].stages,undefined);
+    assert.doesNotMatch(summary[0].eventName,/泉港|肖厝/);
+    assert.equal(summary[0].learning.read,1);
+    assert.equal(summary[0].learning.step,1);
+    const current=await request(cases,student);
+    assert.equal(current[0].learningComplete,false);
+    assert.equal(current[0].hasPractice,true);
+    assert.equal(current.filter(c=>c.hasPractice).length,1);
+    assert.deepEqual(current[0].learning,summary[0].learning);
+    assert.equal((await request(cases+'?view=summary',other))[0].learning.status,'unstarted');
+    for(const suffix of ['','&format=xlsx'])await request(report+suffix,student,'GET',null,403);
+    await request(report+'&format=xlsx&status=other',teacher,'GET',null,400);
+    await request(cases+'/learning-progress?caseId=999999',teacher,'GET',null,404);
+    const data=await request(report,teacher);
+    assert.equal(data.hasPractice,true);
+    assert.equal(data.students.length,2);
+    assert.equal(data.students.find(s=>s.username==='student1').stages[0].read,1);
+    const workbook=new Workbook();
+    await workbook.xlsx.load(await request(report+'&format=xlsx&q=STUDENT&status=learning',teacher));
+    const sheet=workbook.worksheets[0];
+    assert.equal(sheet.rowCount,2);
+    assert.equal(sheet.views[0].ySplit,1);
+    const cells=sheet.getRow(2).values;
+    assert.doesNotMatch(cells[1],/泉港|肖厝/);
+    assert.equal(cells[2],'student1');
+    assert.equal(cells[5],'学习中');
+    assert.equal(cells[6],1);
+    assert.equal(cells[7],ids.length);
+    assert.equal(cells[10],'1 / '+before.definition.stages[0].actions.length);
+    const draft=await request(practice,student);
+    draft.response.uncertainty='仅自己可见的草稿';
+    delete draft.response.reconstruction;
+    const oldDraft=await request(practice,student,'PUT',{...draft,submit:false});
+    assert.deepEqual(oldDraft.response.reconstruction,blank());
+    assert.equal(oldDraft.response.uncertainty,draft.response.uncertainty);
+    oldDraft.response.reconstruction.source='hose';
+    await request(practice,student,'PUT',{...oldDraft,submit:false});
+    assert.equal((await request(practice,student)).response.reconstruction.source,'hose');
+    await request(practice+'/submissions',other,'GET',null,403);
+    assert.deepEqual(await request(practice+'/submissions',teacher),[]);
+    const delivery=await request(practice,other);
+    delivery.response.answer=quangangMonitoringQuestion.correct;
+    delivery.response.uncertainty='课堂提交';
+    delivery.response.air={time:'上午',method:'记录一',reason:'理由一',point:[118.97,25.18]};
+    delivery.response.water={time:'下午',method:'记录二',reason:'理由二',point:[118.98,25.17]};
+    await request(practice,other,'PUT',{...delivery,submit:true},400);
+    delivery.response.reconstruction={...incident,events:['break','stop','respond']};
+    await request(practice,other,'PUT',{...delivery,submit:true},400);
+    delivery.response.reconstruction={...incident,amount:'initial'};
+    await request(practice,other,'PUT',{...delivery,submit:true},400);
+    delivery.response.reconstruction=incident;
+    const submitted=await request(practice,other,'PUT',{...delivery,submit:true});
+    await request(practice,other,'PUT',{...submitted,submit:false},409);
+    const submissions=await request(practice+'/submissions',teacher);
+    assert.equal(submissions.length,1);
+    assert.equal(submissions[0].username,'student2');
+    assert.deepEqual(submissions[0].response,delivery.response);
+    assert.equal((await request(progress,other)).completedActions.length,0);
+    // Simulate publication of a longer revision while the first student is studying the old one.
+    const revised=structuredClone(before.definition);
+    revised.stages[0].actions.push({...revised.stages[0].actions[0],id:'new-step'});
+    const next=before.caseVersion+1, json=JSON.stringify(revised);
+    await pool.query('INSERT INTO operation_case_revision(case_id,version,definition_json,published) VALUES(1,?,?,1)',[next,json]);
+    await pool.query('UPDATE operation_case SET version=?,definition_json=? WHERE id=1',[next,json]);
+    await request(progress,student,'PUT',{...input,version:saved.version,completedActions:ids,resumeActionId:null,stage:5});
+    const historical=(await request(cases,student))[0];
+    assert.equal(historical.learningComplete,true);
+    assert.equal(historical.learning.total,ids.length);
+    assert.equal((await request(cases,other))[0].learning.total,ids.length+1);
+    const latest=await request(report,admin);
+    assert.equal(latest.students.find(s=>s.username==='student1').total,ids.length);
+    assert.equal(latest.students.find(s=>s.username==='student2').total,ids.length+1);
+  } finally {
+    if(server)await new Promise(resolve=>server.close(resolve));
+    if(pool)await pool.end();
+    if(created)await root.query('DROP DATABASE '+database);
+    await root.end();
+  }
+});
+

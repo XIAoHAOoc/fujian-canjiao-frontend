@@ -5,6 +5,8 @@ const root=path.join(__dirname,'../.local/reference/original-catalog');
 const excluded=new Set(['chemical','event','emulation','scjx-monitoring-substances-colour','scjx-monitoring-substances','scjx-monitoring-substances-sampling','scjx-monitoring-substances-smell','scjx-monitoring-substances-way','professional-model-result']);
 const idFor=(kind,id)=>{const h=createHash('sha256').update(`fjcj-original-catalog-v1:${kind}:${id}`).digest('hex');return `${h.slice(0,8)}-${h.slice(8,12)}-5${h.slice(13,16)}-a${h.slice(17,20)}-${h.slice(20,32)}`;};
 const relationKeys={companyId:'company',expertResourcesId:'resources',emergencyWarehouseId:'warehouse'};
+const standardKey=value=>String(value||'').toUpperCase().replace(/[\s—–－]/g,match=>match.trim()?'-':'');
+const standards=new Set(require('./monitoring-standards.json').map(item=>standardKey(item.number)));
 const records=[],links=[],skipped=[];
 for(const def of catalog){
  if(excluded.has(def.key))continue;
@@ -14,6 +16,14 @@ for(const def of catalog){
  for(const row of list){
   const originalId=row.id??row.cardId;if(originalId==null){skipped.push(`${def.key}: 缺少原站编号`);continue;}
   const rawTitle=row.name||row.eventName||row.cardTitle;
+  if(def.key==='environmental-law'){
+   if(!rawTitle)continue;
+   const key=standardKey(row.standardNum);
+   if(key&&key!=='/'){
+    if(standards.has(key))continue;
+    standards.add(key);
+   }
+  }
   const title=String(rawTitle||`原站条目 ${originalId}（未提供名称）`).trim().slice(0,300);
   const data={},id=idFor(def.key,originalId),refs=[];
   for(const f of def.fields){

@@ -1,0 +1,44 @@
+.exercise {display:grid;align-items:start;grid-template-columns:minmax(0,1.84fr) minmax(343px,1fr);gap:15px;min-width:0}
+.main,.task {min-width:0}
+.modelNote {font-size:12px;margin-top:7px;color:#abc8d1}
+.task {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;background:#102f3d;border:1px solid #315663;border-radius:10px;padding:17px;color:#eaf7fa}
+.task h3:not(:first-child){margin-top:7px}
+.task p {color:#bed6df;font-size:13px;line-height:1.6}
+.task>button:last-child {margin-top:4px;min-height:37px;font-weight:600}
+.task button:not(:global(.ant-btn)),.task select {font:inherit;line-height:1.55;text-align:left;padding:8px;border-radius:7px;background:#152631;color:#ecf7fa;border:1px solid #436671;cursor:pointer;min-width:0}
+.task button:not(:global(.ant-btn)):hover:not(:disabled),.task select:hover {background:#204657;border-color:#65b2c0}
+.task button[aria-pressed=true]:not(:global(.ant-btn)) {border-color:#5ad6c7;background:#0d4c53;color:#9ffff1}
+.task button:disabled,.task select:disabled {cursor:default}
+.exercise :is(select,button):focus-visible {outline:2px solid #ffdc95;outline-offset:2px}
+.source,.cause,.amount {display:grid;gap:6px;min-width:0}
+.source {grid-template-columns:1fr 1fr}
+.source button {display:flex;gap:7px;align-items:center}
+.source button span {display:grid;place-items:center;width:23px;height:23px;border:1px solid currentColor;border-radius:50%;color:#ffdb94;font-weight:600;font-size:12px}
+.source button[aria-pressed=true] span {color:#9cfbf4}
+.amount {grid-template-columns:repeat(3,1fr)}
+.amount button:not(:global(.ant-btn)) {text-align:center;padding:9px 1px;font-size:13px;white-space:nowrap}
+.times {display:grid;gap:10px;padding:0;margin:0;list-style:none;min-width:0}
+.times li {display:grid;gap:8px;grid-template-columns:107px minmax(0,1fr)}
+.times button {display:flex;gap:6px;align-items:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.times select {font-size:13px;width:100%}
+.again,.success {padding:10px 12px;border-radius:7px;font-size:13px;line-height:1.6}
+.again {color:#ffdb95;background:#453721}
+.success {color:#a0f4dc;background:#0c413b}
+.task button.retry:not(:global(.ant-btn)) {display:block;color:#ffebbf;text-decoration:underline;background:transparent;border:none;padding:4px 0 0}
+.summary {display:grid;grid-template-columns:1fr 1fr;gap:7px 15px;line-height:1.6;font-size:14px}
+.summary strong {margin-right:12px;font-weight:600}
+.summary div:nth-child(3),.summary ol {grid-column:1/-1}
+.summary ol {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;list-style:none;margin:4px 0 0;padding:0}
+.summary li {padding:8px 14px;border-left:3px solid #32a9ab;background:#56b9c115;border-radius:1px 6px 6px 1px}
+.summary li b {display:block;font-variant-numeric:tabular-nums}
+.legacy {font-size:13px}
+@media(max-width:970px){.exercise {grid-template-columns:minmax(0,1fr)}.task{padding:13px}}
+@media(max-width:600px){
+ .summary,.summary ol {grid-template-columns:1fr;gap:6px}
+ .summary li b {display:inline-block;width:90px}
+ .times li {grid-template-columns:91px minmax(0,1fr);gap:5px}
+ .times button:not(:global(.ant-btn)),.times select {font-size:12px;gap:3px;padding:7px 3px}
+ .task {padding:10px;gap:8px}
+ .source button:not(:global(.ant-btn)) {font-size:13px;gap:4px;padding:6px 4px}
+ .amount button:not(:global(.ant-btn)) {font-size:12px}
+}

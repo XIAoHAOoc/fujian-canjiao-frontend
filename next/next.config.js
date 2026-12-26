@@ -27,6 +27,7 @@ const publicKey = localMode ? '' : Buffer.from(env.PUBLIC_KEY, 'base64').toStrin
 
 const nextConfig = {
   reactStrictMode: false,
+  ...(localMode && !legacyNext && { devIndicators: false }),
   distDir: process.env.distDir,
   ...(legacyNext && { swcMinify: false, eslint: { ignoreDuringBuilds: true } }),
   ...(!legacyNext && { outputFileTracingRoot: path.join(__dirname, '..') }),

@@ -17,7 +17,9 @@ module.exports = {
       selectorBlackList: [],
       minPixelValue: 1,
       mediaQuery: false,
-      exclude:[/node_modules/, /(local-(teaching|operations)|teaching-portal|subsystem-portal|manual-workspace)\.module\.css$/]
+      // Classroom styles use their own breakpoints. Scaling their controls
+      // from a fixed 1920px canvas makes text and inputs disappear on phones.
+      exclude:[/node_modules/, /(local-(teaching|operations)|teaching-portal|subsystem-portal|manual-workspace|original-(shell|cases|spatial)|case-(organization|library|learning-progress|film|practice)|harbor-(viewer|exercise))\.module\.css$/]
     },
     'postcss-import': {},
     'tailwindcss/nesting': {},

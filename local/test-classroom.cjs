@@ -42,6 +42,12 @@ async function main() {
       assert.ok(asset,`${role} 登录页缺少生产构建脚本`);
       assert.equal((await fetch(origin+asset)).status,200);
     }
+    for (const [dir,name] of [['header','背景@2x.png'],['header','标题背景@2x.png'],['menu','菜单栏-背景@2x.png']]) {
+      const asset = await fetch(origin+'/app/'+dir+'/'+encodeURIComponent(name));
+      assert.equal(asset.status,200,name+' 在课堂版未加载');
+      assert.match(asset.headers.get('content-type'),/^image\/png/);
+      assert.ok((await asset.arrayBuffer()).byteLength>100);
+    }
     const worksheetPath = '/app/classroom/worksheets/';
     for (const [file,title] of [
       ['qingwan-river','青湾河示踪物入河与下游监测'],

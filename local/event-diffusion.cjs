@@ -11,7 +11,7 @@ const phases=['initial','middle','late'];
 const phaseNames={initial:'事故初期',middle:'事故中期',late:'事故后期'};
 function preset(id){const item=scenarios.items.find(i=>i.id===id);fail(item,'事故案例不存在');const [lon,lat]=item.location.split(',').map(Number);return {id:item.id,name:item.name,pollutant:item.monName,lon,lat,occurredAt:item.date,scale:item.scale};}
 function parameterPreset(id){const item=scenarios.items.find(i=>i.id===id);fail(item,'事故案例不存在');return {source:item.risk+'\n'+item.scene+'\n'+item.material,weather:item.environmental,release:item.leakage};}
-function catalog(){return {version:VERSION,items:scenarios.items.map(i=>({scenario:preset(i.id),parameters:parameterPreset(i.id),phases:phasePlanFor(i.id),model:i.modelType,result:i.modelResult})),source:scenarios.source};}
+function catalog(){return {version:VERSION,items:scenarios.items.map(i=>({scenario:preset(i.id),parameters:parameterPreset(i.id),phases:phasePlanFor(i.id),model:i.modelType,result:i.modelResult,source:i.source||scenarios.source,locationBasis:i.locationBasis})),source:scenarios.source};}
 function paint(features,original=false){return features.map((f,i)=>feature({...f,properties:{...f.properties,style:{
  lineColor:f.geometry.type==='LineString'?'#fabe01':'#ff671a',lineWidth:2,lineOpacity:1,fillColor:'#ff0000',fillOpacity:.2,fill:true,outline:true,
  pointColor:'#ff6556',pointOpacity:1,pointScale:1,labelColor:'#ffffff',labelOpacity:1,labelScale:1,
@@ -33,8 +33,8 @@ async function run(input,load){
  if(input.mode==='reference'){
   fail(input.modelId===undefined&&input.mapping===undefined,'原版演示不接受新计算编号或绘图参数');
   const original=scenarios.items.find(i=>i.id===scenario.id);fail(original,'自建事故须使用实际计算结果');
+  const map=maps.items.find(i=>i.id===scenario.id);fail(map,'此内置教学案例须运行模型生成范围');
   fail(isDeepStrictEqual(scenario,preset(scenario.id))&&isDeepStrictEqual(parameters,parameterPreset(scenario.id))&&input.model===original.modelType,'案例、模型或参数已改变，请切换重新计算；不能继续套用原版范围图');
-  const map=maps.items.find(i=>i.id===scenario.id);
   features=paint(map.features,true);resultNote=original.modelResult;
   scope='原前端内置演示范围，按PAC标签匹配案例，不是用本页参数重新求解的结果。原图层参考点与事故资料坐标分别保留，不作平移。初中后期查看同一参考图不表示污染范围随时间的计算。'+maps.matching;
  }else{

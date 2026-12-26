@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XC 码头三维实训观察单</title>
+  <link rel="stylesheet" href="worksheet.css">
+  <style>
+    :root {font:16px/1.48 "Microsoft YaHei", "PingFang SC", sans-serif;color:#102e3b}
+    main {width:min(100%,57rem)}
+    header {display:flex;align-items:end;justify-content:space-between;flex-wrap:wrap;gap:.35rem;border-color:#0b6462}
+    header p {margin:0}
+    .label {font-size:.88rem;letter-spacing:.07em;color:#125853}
+    .id {display:flex;gap:1em;white-space:nowrap}
+    .id span {display:inline-block;width:6em;border-bottom:1px solid #849694}
+    h1 {font-size:clamp(1.35rem,4.5vw,1.9rem);margin:.3rem 0 0;letter-spacing:.02em}
+    h2 {display:flex;align-items:baseline;gap:.6em;line-height:1.45;font-size:1.12rem;margin:.95em 0 .35em;color:#123f4e}
+    h2 b {font-size:.98em;letter-spacing:.03em;font-family:Arial,sans-serif;color:#0b6966}
+    h2 small {font-size:.8em;font-weight:400;margin-left:auto;white-space:nowrap;color:#325866}
+    .screen-only {display:flex;gap:.55rem;align-items:baseline;flex-wrap:wrap;margin:.85em 0}
+    .screen-only a, .screen-only button {font:inherit;text-decoration:none;display:inline-block;border-radius:.35em;background:white;
+      color:#0b5d5a;border:1px solid #92b7b2;cursor:pointer;padding:.35em .75em}
+    .screen-only button {color:#fff;background:#095959;border-color:#095959}
+    .screen-only a:hover, .screen-only a:focus-visible {background:#e4f4ef}
+    .plates {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6em .8em;margin:.55em 0 .45em}
+    figure {position:relative;display:block;margin:0;break-inside:avoid}
+    figure img {width:100%;aspect-ratio:16/9;display:block}
+    figcaption {position:absolute;left:.65em;bottom:.6em;color:white;font-size:.94em;background:#072837;
+      padding:.14em .65em;border-left:.25em solid #ffce70;letter-spacing:.04em;font-weight:600}
+    .answer {border-bottom:1px dotted #506973;min-height:2.4em;line-height:1.6;margin:.25em 0 0}
+    .line {line-height:2.25;border-bottom:1px dotted #506973;margin:0}
+    table {border-collapse:collapse;table-layout:fixed;width:100%;margin:.42em 0 .1em}
+    th,td {text-align:left;border:1px solid #91a4aa;padding:.38em .65em;vertical-align:middle;height:1.65em}
+    th {background:#edf5f3;color:#153e47;font-weight:600}
+    thead th:first-child {width:6.3em}
+    thead th:nth-child(2) {width:34%}
+    tbody th {background:#fff;font-variant-numeric:tabular-nums;font-weight:500}
+    .blank {display:inline-block;width:3em;border-bottom:1px solid #657e82;vertical-align:baseline;margin:0 .2em}
+    .estimate {margin:.6em 0 0}
+    .trace {line-height:1.5;margin:0;font-size:.83em}
+    footer {border-color:#8ba8a5;padding-top:.5em}
+    @media screen and (max-width:42rem) {
+      .id {width:100%;gap:.65em}
+      .id span {flex:1;width:auto}
+      .plates {grid-template-columns:1fr}
+      h2 {flex-wrap:wrap;gap:.2em .6em}
+      h2 small {margin-left:0}
+      th,td {padding:.4em;font-size:.88em}
+      thead th:first-child {width:5em}
+    }
+    @page {size:A4;margin:12mm 13mm}
+    @media print {
+      :root {font-size:10.5pt;color:#142f3c;background:#fff}
+      main {width:auto;max-width:none;padding:0;margin:0}
+      .screen-only {display:none}
+      h1 {font-size:19pt}
+      .plates {gap:2.4mm 3.2mm}
+      * {print-color-adjust:exact;-webkit-print-color-adjust:exact}
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div><p class="label">化工安全环保与HSE　 /　自主实训观察单　01</p><h1>XC 码头裂解碳九泄漏</h1></div>
+    <div class="id">班级 <span></span> 姓名 <span></span></div>
+  </header>
+  <nav class="screen-only" aria-label="打印观察单和回看对应影片片段">
+    <button type="button" onclick="window.print()">打印观察单</button>
+    <a href="xc-harbor.pdf" download="XC码头三维实训观察单.pdf">下载 PDF</a>
+    <a href="../../jiao-xue/films/quangang-1104.mp4#t=17,48" target="_blank" rel="noopener">系固与受拉</a>
+    <a href="../../jiao-xue/films/quangang-1104.mp4#t=48,86" target="_blank" rel="noopener">破裂与处置</a>
+    <a href="../../jiao-xue/films/quangang-1104.mp4#t=86,136" target="_blank" rel="noopener">漂移与监测</a>
+  </nav>
+  <section>
+    <h2><b>01</b> 比较船岸高差与软管形状 <small>影片 0:17 - 0:48</small></h2>
+    <p>左侧是码头，右侧是油轮。以白色虚线为初始管形，圈出船端下移最多的图，描出此时的软管。</p>
+    <div class="plates">
+      <figure><img src="../../jiao-xue/harbor/comparison-initial.jpg" alt="初始状态，两端之间的软管向下弯曲"><figcaption>A　初始状态</figcaption></figure>
+      <figure><img src="../../jiao-xue/harbor/comparison-tide.jpg" alt="仅退潮时的船岸高差与管形"><figcaption>B　仅退潮</figcaption></figure>
+      <figure><img src="../../jiao-xue/harbor/comparison-cargo.jpg" alt="仅装货时的船岸高差与管形"><figcaption>C　仅装货</figcaption></figure>
+      <figure><img src="../../jiao-xue/harbor/comparison-both.jpg" alt="退潮与装货同时发生时的船岸高差与管形"><figcaption>D　退潮与装货共同作用</figcaption></figure>
+    </div>
+    <p class="answer">两端受到绳索约束后，船端下移为什么会使软管受拉？</p>
+  </section>
+  <section>
+    <h2><b>02</b> 按事故时钟还原经过 <small>影片 0:48 - 1:26</small></h2>
+    <p>回看作业人员、泵组和阀门，沿液流向上找起点。把每一时刻的判断和画面依据分别记下。</p>
+    <table aria-label="泄漏与处置时间线">
+      <thead><tr><th>11 月 4 日</th><th>发生了什么</th><th>画面中哪些变化支持判断</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">00:58 许</th><td></td><td></td></tr>
+        <tr><th scope="row">01:13</th><td></td><td></td></tr>
+        <tr><th scope="row">01:21</th><td></td><td></td></tr>
+      </tbody>
+    </table>
+    <p class="estimate">开始至发现约<span class="blank"></span>分钟，发现至止漏约<span class="blank"></span>分钟。调查核定泄漏量为<span class="blank"></span>吨。</p>
+  </section>
+  <section>
+    <h2><b>03</b> 哪些问题还需要现场监测？ <small>影片 1:26 - 2:16</small></h2>
+    <p>选一个村落和一处水域。分别写下采样位置与理由，再说说空气监测结果能否说明水体状况。</p>
+    <p class="line">空气　</p>
+    <p class="line">水体　</p>
+    <p class="line">还需要的证据　</p>
+  </section>
+  <footer>
+    <p class="trace">画面取自首案三维教学模型。设备尺寸、潮差和管形均为示意。计时请用右上角事故时钟，影片进度仅供定位。</p>
+    <p class="trace">返回「案例演示」中的 XC 码头案例，点「开始实训」或「继续实训」填写并提交。纸面记录不会自动同步。</p>
+  </footer>
+</main>
+</body>
+</html>

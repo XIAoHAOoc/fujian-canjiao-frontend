@@ -11,7 +11,8 @@ export function casePhotoSource(path:string){
 type Props={
  api:any;
  number:number;
- photos:{path:string;caption:string}[];
+ title?:string;
+ photos:{path:string;caption:string;source?:string}[];
  paused:boolean;
  obscured:boolean;
  onPause:(paused:boolean)=>void;
@@ -19,10 +20,11 @@ type Props={
  onGallery:()=>void;
 };
 
-export default function MapPhotoPlayer({api,number,photos,paused,obscured,onPause,onClose,onGallery}:Props){
+export default function MapPhotoPlayer({api,number,title,photos,paused,obscured,onPause,onClose,onGallery}:Props){
  const [index,setIndex]=useState(0),[enlarged,setEnlarged]=useState(false),[hovered,setHovered]=useState(false),[visible,setVisible]=useState(true);
  const total=photos.length,position=index%total,current=photos[position];
- const label=current.path.startsWith('/local-media/')?current.caption:current.path.split('/').at(-1).replace(/\.[^.]+$/,'');
+ const attributed=current.source||current.caption.startsWith('教学示意 ·');
+ const label=attributed||current.path.startsWith('/local-media/')?current.caption:current.path.split('/').at(-1).replace(/\.[^.]+$/,'');
  const move=(offset:number)=>setIndex(previous=>(previous+offset+total)%total);
 
  useEffect(()=>{
@@ -38,15 +40,15 @@ export default function MapPhotoPlayer({api,number,photos,paused,obscured,onPaus
   return ()=>window.clearTimeout(timer);
  },[total,index,paused,obscured,enlarged,hovered,visible]);
 
- return <section className={s.mapPhotoPlayer} aria-label={`地图照片点 ${number} 轮播`} onPointerEnter={()=>setHovered(true)} onPointerLeave={()=>setHovered(false)}>
-  <header><strong>照片点 {number}</strong><span aria-label={`第 ${position+1} 张，共 ${total} 张`}>{position+1} / {total}</span>
+ return <section className={s.mapPhotoPlayer} aria-label={title?`${title}教学配图`:`地图照片点 ${number} 轮播`} onPointerEnter={()=>setHovered(true)} onPointerLeave={()=>setHovered(false)}>
+  <header><strong title={title}>{title??`照片点 ${number}`}</strong><span aria-label={`第 ${position+1} 张，共 ${total} 张`}>{position+1} / {total}</span>
    <Button type="text" size="small" icon={<CloseOutlined/>} aria-label="收起地图轮播" onClick={onClose}/>
   </header>
   <div className={s.mapPhotoImage}>
    <TeachingImage key={current.path} api={api} src={casePhotoSource(current.path)} alt={label} zoom
     preview={{visible:enlarged,onVisibleChange:setEnlarged,mask:'放大照片'}}/>
   </div>
-  <p className={s.mapPhotoCaption} title={label}>{label}</p>
+  <p className={s.mapPhotoCaption} title={label}>{title&&!attributed?`示意 · ${label}`:label}</p>
   <footer>
    {total>1&&<Space size={3}>
     <Button size="small" icon={<LeftOutlined/>} aria-label="上一张照片" onClick={()=>move(-1)}/>

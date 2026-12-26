@@ -28,7 +28,7 @@ export default function ChatNotifications({api,onChange}:any){
      <Space wrap><Typography.Text strong>{item.groupName}</Typography.Text><Tag>{item.unreadCount} 条未读</Tag>
       {!!item.archived&&<Tag>已归档</Tag>}{item.stage==='closed'&&<Tag>事件已结案</Tag>}</Space>
      <p>{item.eventName} · {stamp(item.latestAt)}</p>
-     <Button onClick={()=>{setOpen(false);onChange('events',{event:item.eventId,chat:item.groupId,chatOpen:crypto.randomUUID()});}}>进入交流群</Button>
+     <Button onClick={()=>{setOpen(false);onChange('event-flow',{event:item.eventId,chat:item.groupId,chatOpen:crypto.randomUUID()});}}>进入交流群</Button>
     </div>)}
    </Space>:<Empty description="暂无未读群消息"/>}</Loaded>
   </Modal>

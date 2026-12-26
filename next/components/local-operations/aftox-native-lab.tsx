@@ -15,7 +15,7 @@ export default function AftoxNativeLab({api,eventId,e,user,revision,onComputed,t
  const [form]=Form.useForm(),[selected,setSelected]=useState<any>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[editing,setEditing]=useState(true);
  const [parametersChanged,setParametersChanged]=useState(false);
  const preset=useMemo(()=>aftoxTeachingDefaults(teachingScenario),[teachingScenario?.id,teachingScenario?.name,teachingScenario?.lon,teachingScenario?.lat]);
- const defaultValues={...preset.input,...(teachingPhase?.solverDefaults||{}),name:preset.name,levels:(teachingPhase?.solverDefaults?.levels||preset.input.levels).join(', '),times:preset.input.times.join(', ')};
+ const defaultValues={...preset.input,...(teachingPhase?.solverDefaults||{}),name:teachingPhase?`${preset.name} · ${teachingPhase.name}`:preset.name,levels:(teachingPhase?.solverDefaults?.levels||preset.input.levels).join(', '),times:preset.input.times.join(', ')};
  const restoreDefaults=()=>{form.resetFields();form.setFieldsValue(defaultValues);setParametersChanged(!!selected);setEditing(true);setError('');};
  const lock=useRef(false),scope=useRef(eventId);scope.current=eventId;
  const resultAnchor=useRef<HTMLDivElement>(null);
@@ -38,7 +38,7 @@ export default function AftoxNativeLab({api,eventId,e,user,revision,onComputed,t
   setSelected(result);setParametersChanged(false);setEditing(false);setError('');
  };
  return <div><Typography.Title level={3}>AFTOX 4.1 原程序实训</Typography.Title>
- <Alert type="info" showIcon message="选择释放源 → 核对站点、源项及气象 → 选择浓度、范围或时间序列 → 运行并保存 → 复核结果。" description={preset.description}/>
+ <Alert type="info" showIcon message="选择释放源 → 核对站点、源项及气象 → 选择浓度、范围或时间序列 → 运行并保存 → 复核结果。" description={teachingPhase?.basis||preset.description}/>
  {!canCatalog?<Alert type="warning" message="当前账号未获AFTOX参数目录读取权限。"/>:<Loaded state={state}>{data=><Card style={{marginTop:16}} title="1. 参数与情景" extra={<Button onClick={()=>setEditing(v=>!v)} disabled={busy}>{editing?'收起参数':'展开参数'}</Button>}>
   {!data.ready&&<Alert type="warning" message="尚未安装已核验的原程序运行时" description="在项目目录运行 node local/install-aftox.cjs，再刷新本页。"/>}
   {editing&&<><Button style={{marginBottom:16}} disabled={busy||!canRun} onClick={restoreDefaults}>恢复教学默认值</Button><Space wrap style={{marginBottom:16}}><Button disabled={busy||!canRun} onClick={()=>{setParametersChanged(!!selected);form.resetFields();form.setFieldsValue({...example,sourceType:'gas',name:'AFTOX原程序 · 虚构CO课堂算例'});}}>载入气体复核算例（虚构）</Button><Button disabled={busy||!canRun} onClick={()=>{setParametersChanged(!!selected);form.resetFields();form.setFieldsValue({...buoyantExample,name:'AFTOX原程序 · 虚构烟囱浮力算例'});}}>载入烟囱浮力算例（虚构）</Button><Button disabled={busy||!canRun} onClick={()=>{setParametersChanged(!!selected);form.resetFields();form.setFieldsValue({...liquidExample,name:'AFTOX原程序 · 虚构液池算例'});}}>载入液池蒸发算例（虚构）</Button></Space>

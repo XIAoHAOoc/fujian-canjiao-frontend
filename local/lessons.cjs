@@ -1,4 +1,4 @@
-const {randomUUID,randomBytes}=require('crypto');
+const {randomUUID}=require('crypto');
 const lessons=require('./lessons.json');
 function registerLessons(app,{pool,route,tx,rows,one,check,text,parse,teacher}){
  const base='/local-api/learning',lesson=id=>{const l=lessons.find(l=>l.id===id);check(l,'练习模板不存在');return l;};
@@ -6,7 +6,7 @@ function registerLessons(app,{pool,route,tx,rows,one,check,text,parse,teacher}){
  const output=a=>({...a,answers:parse(a.answers),checks:parse(a.checks)});
  app.get(base+'/catalog',route(async(_,res)=>res.json(lessons)));
  app.get(base+'/assignments',route(async(req,res)=>{teacher(req.localUser);res.json(await rows(pool,`SELECT * FROM learning_assignment ${req.localUser.role==='admin'?'':'WHERE owner_id=?'} ORDER BY created_at DESC`,req.localUser.role==='admin'?[]:[req.localUser.id]));}));
- app.post(base+'/assignments',route(async(req,res)=>{teacher(req.localUser);lesson(req.body.lesson);const id=randomUUID(),code=randomBytes(6).toString('hex').toUpperCase();await rows(pool,'INSERT INTO learning_assignment(id,owner_id,lesson,title,instructions,code) VALUES(?,?,?,?,?,?)',[id,req.localUser.id,req.body.lesson,text(req.body.title,'课次名称'),text(req.body.instructions,'任务说明',10000),code]);res.status(201).json({id,code});}));
+ app.post(base+'/assignments',route(async()=>{check(false,'课程由系统内置，课次发布已关闭',410);}));
  app.get(base+'/attempts',route(async(req,res)=>res.json((await rows(pool,'SELECT a.*,t.title AS assignment_title FROM learning_attempt a LEFT JOIN learning_assignment t ON t.id=a.assignment_id WHERE a.user_id=? ORDER BY a.created_at DESC',[req.localUser.id])).map(output))));
  app.post(base+'/attempts',route(async(req,res)=>{let assignment=null;if(req.body.code){assignment=await one(pool,'SELECT * FROM learning_assignment WHERE code=?',[text(req.body.code,'课次码',24).toUpperCase()]);check(assignment,'课次码无效',404);}const l=lesson(assignment?.lesson||req.body.lesson),id=randomUUID();await rows(pool,'INSERT INTO learning_attempt(id,user_id,lesson,assignment_id,answers,checks) VALUES(?,?,?,?,?,?)',[id,req.localUser.id,l.id,assignment?.id||null,'{}','[]']);res.status(201).json({id});}));
  app.get(base+'/attempts/:id',route(async(req,res)=>{const a=await access(pool,req.params.id,req.localUser);const t=a.assignment_id?await one(pool,'SELECT instructions FROM learning_assignment WHERE id=?',[a.assignment_id]):null;res.json({...output(a),instructions:t?.instructions});}));

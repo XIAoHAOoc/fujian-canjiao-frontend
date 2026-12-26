@@ -1,0 +1,300 @@
+[
+  {
+    "cas": "123-72-8",
+    "sources": [
+      {
+        "label": "国际化学品安全卡 ICSC 0403",
+        "url": "https://inchem.org/documents/icsc/icsc/eics0403.htm",
+        "values": {
+          "nameEn": "Butanal (Butyraldehyde)",
+          "mf": "C4H8O",
+          "form": "无色、有刺激性气味的液体",
+          "physicalState": "液态",
+          "color": "无色",
+          "meltingPoint": "-99 °C",
+          "boilingPoint": "74.8 °C",
+          "relativeVapourDensity": "2.5（空气 = 1）",
+          "vapourPressure": "12.2 kPa（20 °C）",
+          "solubility": "7 g/100 mL",
+          "ecNo": "204-646-6"
+        }
+      },
+      {
+        "label": "NOAA CAMEO Chemicals",
+        "url": "https://cameochemicals.noaa.gov/chemical/291",
+        "values": {
+          "relativeDensity": "0.803（水 = 1，20 °C）"
+        }
+      }
+    ]
+  },
+  {
+    "cas": "67-56-1",
+    "sources": [
+      {
+        "label": "国际化学品安全卡 ICSC 0057",
+        "url": "https://inchem.org/documents/icsc/icsc/eics0057.htm",
+        "values": {
+          "nameEn": "Methanol",
+          "mf": "CH4O",
+          "form": "无色液体，具有特征气味",
+          "physicalState": "液态",
+          "color": "无色",
+          "meltingPoint": "-98 °C",
+          "boilingPoint": "65 °C",
+          "relativeDensity": "0.79（水 = 1）",
+          "relativeVapourDensity": "1.1（空气 = 1）",
+          "vapourPressure": "12.9 kPa（20 °C）",
+          "solubility": "与水混溶",
+          "ecNo": "200-659-6"
+        }
+      }
+    ]
+  },
+  {
+    "cas": "7664-41-7",
+    "sources": [
+      {
+        "label": "国际化学品安全卡 ICSC 0414",
+        "url": "https://inchem.org/documents/icsc/icsc/eics0414.htm",
+        "values": {
+          "nameEn": "Ammonia (anhydrous)",
+          "mf": "NH3",
+          "form": "有刺激性气味的无色气体，可加压液化",
+          "physicalState": "常压下为气态",
+          "color": "无色",
+          "meltingPoint": "-78 °C",
+          "boilingPoint": "-33 °C",
+          "relativeDensity": "0.7（水 = 1，−33 °C，液氨）",
+          "relativeVapourDensity": "0.60（空气 = 1）",
+          "vapourPressure": "1013 kPa（26 °C）",
+          "solubility": "54 g/100 mL（20 °C）",
+          "ecNo": "231-635-3"
+        }
+      }
+    ]
+  },
+  {
+    "cas": "79-01-6",
+    "sources": [
+      {
+        "label": "国际化学品安全卡 ICSC 0081",
+        "url": "https://inchem.org/documents/icsc/icsc/eics0081.htm",
+        "values": {
+          "nameEn": "Trichloroethylene",
+          "mf": "C2HCl3",
+          "form": "无色液体",
+          "physicalState": "液态",
+          "color": "无色",
+          "meltingPoint": "-86 °C",
+          "boilingPoint": "87 °C",
+          "relativeDensity": "1.5（水 = 1，20 °C）",
+          "relativeVapourDensity": "4.5（空气 = 1）",
+          "vapourPressure": "7.8 kPa（20 °C）",
+          "solubility": "0.1 g/100 mL（20 °C）",
+          "ecNo": "201-167-4"
+        }
+      }
+    ]
+  },
+  {
+    "cas": "106-42-3",
+    "sources": [
+      {
+        "label": "国际化学品安全卡 ICSC 0086",
+        "url": "https://inchem.org/documents/icsc/icsc/eics0086.htm",
+        "values": {
+          "nameEn": "p-Xylene",
+          "mf": "C8H10",
+          "form": "无色液体，具有特征气味",
+          "physicalState": "液态",
+          "color": "无色",
+          "meltingPoint": "13 °C",
+          "boilingPoint": "138 °C",
+          "relativeDensity": "0.86（水 = 1，20 °C）",
+          "relativeVapourDensity": "3.7（空气 = 1）",
+          "vapourPressure": "0.9 kPa（20 °C）",
+          "solubility": "0.2 g/L（25 °C）"
+        }
+      }
+    ]
+  },
+  {
+    "cas": "71-43-2",
+    "sources": [
+      {
+        "label": "国际化学品安全卡 ICSC 0015",
+        "url": "https://inchem.org/documents/icsc/icsc/eics0015.htm",
+        "values": {
+          "nameEn": "Benzene",
+          "mf": "C6H6",
+          "form": "无色液体，具有特征气味",
+          "physicalState": "液态",
+          "color": "无色",
+          "meltingPoint": "6 °C",
+          "boilingPoint": "80 °C",
+          "relativeDensity": "0.88（水 = 1）",
+          "relativeVapourDensity": "2.7（空气 = 1）",
+          "vapourPressure": "10 kPa（20 °C）",
+          "solubility": "0.18 g/100 mL（25 °C）"
+        }
+      }
+    ]
+  },
+  {
+    "cas": "108-88-3",
+    "sources": [
+      {
+        "label": "国际化学品安全卡 ICSC 0078",
+        "url": "https://inchem.org/documents/icsc/icsc/eics0078.htm",
+        "values": {
+          "nameEn": "Toluene",
+          "mf": "C7H8",
+          "form": "无色液体，具有特征气味",
+          "physicalState": "液态",
+          "color": "无色",
+          "meltingPoint": "-95 °C",
+          "boilingPoint": "111 °C",
+          "relativeDensity": "0.87（水 = 1）",
+          "relativeVapourDensity": "3.1（空气 = 1）",
+          "vapourPressure": "3.8 kPa（25 °C）"
+        }
+      }
+    ]
+  },
+  {
+    "cas": "141-78-6",
+    "sources": [
+      {
+        "label": "国际化学品安全卡 ICSC 0367",
+        "url": "https://inchem.org/documents/icsc/icsc/eics0367.htm",
+        "values": {
+          "nameEn": "Ethyl acetate",
+          "mf": "C4H8O2",
+          "form": "无色液体，具有特征气味",
+          "physicalState": "液态",
+          "color": "无色",
+          "meltingPoint": "-84 °C",
+          "boilingPoint": "77 °C",
+          "relativeDensity": "0.9（水 = 1）",
+          "relativeVapourDensity": "3.0（空气 = 1）",
+          "vapourPressure": "10 kPa（20 °C）",
+          "solubility": "8.7 g/100 mL（20 °C）"
+        }
+      }
+    ]
+  },
+  {
+    "cas": "107-02-8",
+    "sources": [
+      {
+        "label": "国际化学品安全卡 ICSC 0090",
+        "url": "https://inchem.org/documents/icsc/icsc/eics0090.htm",
+        "values": {
+          "nameEn": "Acrolein",
+          "mf": "C3H4O",
+          "form": "有刺激性气味的液体",
+          "physicalState": "液态",
+          "color": "无色至黄色",
+          "meltingPoint": "-88 °C",
+          "boilingPoint": "53 °C",
+          "relativeDensity": "0.8（水 = 1）",
+          "relativeVapourDensity": "1.9（空气 = 1）",
+          "vapourPressure": "29 kPa（20 °C）",
+          "solubility": "20 g/100 mL（20 °C）",
+          "ecNo": "203-453-4"
+        }
+      }
+    ]
+  },
+  {
+    "cas": "67-64-1",
+    "sources": [
+      {
+        "label": "国际化学品安全卡 ICSC 0087",
+        "url": "https://inchem.org/documents/icsc/icsc/eics0087.htm",
+        "values": {
+          "nameEn": "Acetone",
+          "mf": "C3H6O",
+          "form": "无色液体",
+          "physicalState": "液态",
+          "color": "无色",
+          "meltingPoint": "-95 °C",
+          "boilingPoint": "56 °C",
+          "relativeDensity": "0.8（水 = 1）",
+          "relativeVapourDensity": "2.0（空气 = 1）",
+          "vapourPressure": "24 kPa（20 °C）",
+          "solubility": "与水混溶",
+          "ecNo": "200-662-2"
+        }
+      }
+    ]
+  },
+  {
+    "cas": "107-06-2",
+    "sources": [
+      {
+        "label": "国际化学品安全卡 ICSC 0250",
+        "url": "https://inchem.org/documents/icsc/icsc/eics0250.htm",
+        "values": {
+          "nameEn": "1,2-Dichloroethane",
+          "mf": "C2H4Cl2",
+          "form": "无色液体",
+          "physicalState": "液态",
+          "color": "无色",
+          "meltingPoint": "-35.7 °C",
+          "boilingPoint": "83.5 °C",
+          "relativeDensity": "1.2（水 = 1）",
+          "relativeVapourDensity": "3.42（空气 = 1）",
+          "vapourPressure": "8.7 kPa（20 °C）",
+          "solubility": "0.87 g/100 mL"
+        }
+      }
+    ]
+  },
+  {
+    "cas": "107-10-8",
+    "sources": [
+      {
+        "label": "国际化学品安全卡 ICSC 0941",
+        "url": "https://inchem.org/documents/icsc/icsc/eics0941.htm",
+        "values": {
+          "nameEn": "n-Propylamine",
+          "mf": "C3H9N",
+          "form": "无色、易吸湿的液体",
+          "physicalState": "液态",
+          "color": "无色",
+          "meltingPoint": "-83 °C",
+          "boilingPoint": "48 °C",
+          "relativeDensity": "0.7（水 = 1）",
+          "relativeVapourDensity": "2.0（空气 = 1）",
+          "vapourPressure": "33.9 kPa（20 °C）",
+          "solubility": "与水混溶",
+          "ecNo": "203-462-3"
+        }
+      }
+    ]
+  },
+  {
+    "cas": "107-03-9",
+    "sources": [
+      {
+        "label": "国际化学品安全卡 ICSC 1492",
+        "url": "https://inchem.org/documents/icsc/icsc/eics1492.htm",
+        "values": {
+          "nameEn": "1-Propanethiol",
+          "mf": "C3H8S",
+          "form": "无色液体，具有特征气味",
+          "physicalState": "液态",
+          "color": "无色",
+          "meltingPoint": "-113 °C",
+          "boilingPoint": "68 °C",
+          "relativeDensity": "0.84（水 = 1）",
+          "relativeVapourDensity": "2.63（空气 = 1）",
+          "vapourPressure": "20.7 kPa（25 °C，计算值）",
+          "solubility": "0.190 g/100 mL（25 °C）"
+        }
+      }
+    ]
+  }
+]

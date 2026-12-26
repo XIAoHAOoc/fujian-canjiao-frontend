@@ -6,6 +6,9 @@ const baseInput={...require('./aftox-native-example.json'),output:'contours',con
 const near=(a,b,t=1e-4)=>assert.ok(Math.abs(a-b)<=Math.max(t,Math.abs(b)*2e-5),`${a} != ${b}`);let root,pool,server,base;
 async function req(url,token,body,status=200,method=body?'POST':'GET',binary=false){const r=await fetch(base+url,{method,headers:{...(token?{authorization:`Bearer ${token}`} :{}),...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});const d=binary?Buffer.from(await r.arrayBuffer()):await r.json();assert.equal(r.status,status,`${url}: ${binary?'binary':JSON.stringify(d)}`);return d;}
 async function main(){
+ const normalized=await native.normalize(baseInput);
+ await assert.rejects(native.runProtocol(native.protocol(normalized),normalized,{timeout:1}),{status:504,message:/AFTOX 原程序运行超时/});
+ console.log('PASS AFTOX 子进程超时返回可读错误');
  const results=[];
  for(const input of [baseInput,{...require('./aftox-liquid-example.json'),output:'contours',contourUnit:'mgM3',levels:[.1,1],thresholdBasis:baseInput.thresholdBasis},{...require('./aftox-buoyant-example.json'),output:'contours',contourUnit:'mgM3',levels:[.1,1],thresholdBasis:baseInput.thresholdBasis}]){
   const r=await native.runModel(input),s=await compat.runProtocol(native.protocol(r.input)),parsed=contours.parseResult(s,r.input);native.verify(r);

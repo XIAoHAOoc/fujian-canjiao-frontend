@@ -1,5 +1,5 @@
 const assert = require('assert/strict');
-const { concentrationFill, diffusionDisplay } = require('./diffusion-display.cjs');
+const { concentrationFill, diffusionDisplay, classroomPlumeDisplay } = require('./diffusion-display.cjs');
 const { runModel } = require('./models.cjs');
 const work = require('./event-diffusion.cjs');
 const grid = (n, fn) => Array.from({ length: n }, (_, x) => Array.from({ length: n }, (_, y) => ({ x, y, lon: x, lat: y, concentration: fn(x, y) }))).flat();
@@ -10,6 +10,8 @@ near(plane.features.reduce((sum, f) => sum + area(f), 0), 3);
 assert.equal(plane.clipped, true);
 for (const f of plane.features) for (const [x, y] of f.geometry.coordinates[0]) { assert.ok(x >= .5 && x <= 2 && y >= 0 && y <= 2); }
 assert.ok(plane.features.every(f => f.properties.style.outline === false));
+near(concentrationFill(grid(3, x => x), .5, {}, { upper: 1 }).features.reduce((sum, f) => sum + area(f), 0), 1);
+assert.equal(concentrationFill(grid(3, () => 2), 1, {}, { upper: 2 }).features.length, 0);
 console.log('PASS 独立平面网格手算面积、阈值边缘插值、网格裁切与无内部描边');
 const hill = concentrationFill(grid(3, (x, y) => x === 1 && y === 1 ? 2 : 0), 1);
 const hole = concentrationFill(grid(3, (x, y) => x === 1 && y === 1 ? 0 : 2), 1);
@@ -33,6 +35,19 @@ async function main() {
   assert.equal(display.clipped, false);
   assert.equal(JSON.stringify(result), snapshot, '不能改写原求解快照');
   assert.deepEqual(display.features.slice(display.fillCount), result.features);
+  const plume = classroomPlumeDisplay(result);
+  assert.equal(plume.peak.concentration, output.maximum);
+  assert.equal(plume.farthest.x, Math.max(...output.grid.filter(p => p.concentration >= .3).map(p => p.x)));
+  assert.equal(plume.firstDistance, 125);
+  assert.ok(plume.windLine[1][0] > plume.windLine[0][0]);
+  assert.equal(plume.bands[0].upper, .6);
+  assert.deepEqual(plume.features.slice(-result.features.length), result.features);
+  const noHits = classroomPlumeDisplay({ ...result, input: { ...result.input, mapping: { level: output.maximum + 1 } }, features: [] });
+  assert.equal(noHits.farthest, null);
+  assert.equal(noHits.bands.length, 0);
+  assert.equal(noHits.features.length, 0);
+  assert.equal(noHits.peak.concentration, output.maximum);
+  assert.equal(classroomPlumeDisplay(null), null);
   const vertices = display.features.filter(f => f.geometry.type === 'Polygon').flatMap(f => f.geometry.coordinates[0]);
   const xs = vertices.map(p => p[0]), ys = vertices.map(p => p[1]);
   assert.ok(Math.min(...xs) > input.lon);

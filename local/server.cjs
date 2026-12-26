@@ -97,7 +97,7 @@ function scoreQuestion(q, answer) {
 }
 async function initializeSchema(pool, config) {
   configurePool(pool);
-  for (const filename of ['schema.sql', 'operations.sql', 'lessons.sql', 'manual.sql','map-editing.sql','case-authoring.sql','organization.sql','access.sql','event-flows.sql','instructions.sql','course-feedback.sql','media.sql','equipment-video.sql','template-drafts.sql','course-confirmation.sql','course-management.sql','teaching-diffusion.sql']) {
+  for (const filename of ['schema.sql', 'operations.sql', 'lessons.sql', 'manual.sql','map-editing.sql','case-authoring.sql','case-practice.sql','organization.sql','access.sql','event-flows.sql','instructions.sql','course-feedback.sql','media.sql','equipment-video.sql','template-drafts.sql','course-confirmation.sql','course-management.sql','teaching-diffusion.sql']) {
     const sql = fs.readFileSync(path.join(__dirname, filename), 'utf8');
     for (const statement of sql.split(';').map(s => s.trim()).filter(Boolean)) await pool.query(statement);
   }
@@ -159,7 +159,10 @@ function createApp(pool, config) {
       ready: confirmation.released(c) && required.length > 0 && found.every(s => s && s.score_cents !== null) };
   };
   const loginAttempts = new Map();
-  app.get('/local-api/health', route(async (_req, res) => { await pool.query('SELECT 1'); res.json({ status: 'ok', service: 'fjcj-teaching', instance: config.instanceId }); }));
+  app.get('/local-api/health', route(async (_req, res) => {
+    await pool.query('SELECT 1');
+    res.json({ status: 'ok', service: 'fjcj-teaching', instance: config.instanceId, webPort: config.webPort, webHost: config.webHost });
+  }));
   app.post('/local-api/login', route(async (req, res) => {
     const username = text(req.body.username, '用户名', 64);
     const password = passwordValue(req.body.password);
@@ -167,7 +170,7 @@ function createApp(pool, config) {
     const key = `${req.ip}:${username}`;
     const attempt = loginAttempts.get(key);
     check(!attempt || attempt.until < Date.now() || attempt.count < 8, '登录失败次数过多，请15分钟后重试', 429);
-    const user = await one(pool, 'SELECT * FROM teaching_user WHERE username=?', [username]);
+    const user = await one(pool, 'SELECT * FROM teaching_user WHERE username=? AND deleted_at IS NULL', [username]);
     const valid = await verifyPassword(password, user?.password_hash || `${'0'.repeat(32)}:${'0'.repeat(128)}`);
     if (!user || !user.active || !valid) {
       const count = attempt && attempt.until > Date.now() ? attempt.count + 1 : 1;
@@ -179,9 +182,13 @@ function createApp(pool, config) {
     loginAttempts.delete(key);
     const session = randomUUID();
     await rows(pool, 'DELETE FROM teaching_session WHERE expires_at<UTC_TIMESTAMP()');
-    await rows(pool, 'INSERT INTO teaching_session(id,user_id,expires_at) VALUES(?,?,?)', [session, user.id, new Date(Date.now() + 8 * 3600000)]);
+    await tx(async db => {
+      const current = await one(db, 'SELECT active,password_hash FROM teaching_user WHERE id=? AND deleted_at IS NULL FOR UPDATE', [user.id]);
+      check(current?.active && current.password_hash === user.password_hash, '用户名或密码不正确', 401);
+      await rows(db, 'INSERT INTO teaching_session(id,user_id,expires_at) VALUES(?,?,?)', [session, user.id, new Date(Date.now() + 8 * 3600000)]);
+      await audit(db, user, 'login', user.id);
+    });
     const token = jwt.sign({ sub: user.id, jti: session }, config.jwtSecret, { expiresIn: '8h', issuer: 'fjcj-local', audience: 'teaching', algorithm: 'HS256' });
-    await audit(pool, user, 'login', user.id);
     res.json({ token, user: {...publicUser(user),access:await require('./access.cjs').access(pool,user,app)} });
   }));
   app.use('/local-api', (req, res, next) => {
@@ -191,7 +198,7 @@ function createApp(pool, config) {
       let claims;
       try { claims = jwt.verify(bearer.slice(7), config.jwtSecret, { algorithms: ['HS256'], issuer: 'fjcj-local', audience: 'teaching' }); }
       catch { throw new HttpError(401, '登录已失效，请重新登录'); }
-      const user = await one(pool, 'SELECT u.* FROM teaching_session s JOIN teaching_user u ON u.id=s.user_id WHERE s.id=? AND s.user_id=? AND s.expires_at>UTC_TIMESTAMP() AND u.active=1', [claims.jti, claims.sub]);
+      const user = await one(pool, 'SELECT u.* FROM teaching_session s JOIN teaching_user u ON u.id=s.user_id WHERE s.id=? AND s.user_id=? AND s.expires_at>UTC_TIMESTAMP() AND u.active=1 AND u.deleted_at IS NULL', [claims.jti, claims.sub]);
       check(user, '登录已失效，请重新登录', 401);
       req.localUser = user; req.localSession = claims.jti;
       req.localAccess=await require('./access.cjs').access(pool,user,app);require('./access.cjs').enforce(req,check);next();
@@ -201,7 +208,7 @@ function createApp(pool, config) {
   app.post('/local-api/logout', route(async (req, res) => { await rows(pool, 'DELETE FROM teaching_session WHERE id=?', [req.localSession]); res.json({ message: '已退出登录' }); }));
   app.get('/local-api/users', route(async (req, res) => {
     teacher(req.localUser);
-    res.json((await rows(pool, `SELECT * FROM teaching_user${req.localUser.role === 'admin' ? '' : " WHERE role='student' AND active=1"} ORDER BY created_at,username`)).map(publicUser));
+    res.json((await rows(pool, `SELECT * FROM teaching_user WHERE deleted_at IS NULL${req.localUser.role === 'admin' ? '' : " AND role='student' AND active=1"} ORDER BY created_at,username`)).map(publicUser));
   }));
   app.post('/local-api/users', route(async (req, res) => {
     admin(req.localUser);
@@ -210,7 +217,8 @@ function createApp(pool, config) {
     check(['teacher', 'student'].includes(req.body.role), '请选择教师或学生');
     const id = randomUUID(), name = text(req.body.displayName, '姓名', 100), hash = await hashPassword(req.body.password);
     await tx(async db => {
-      check(!(await one(db, 'SELECT id FROM teaching_user WHERE username=?', [username])), '用户名已存在', 409);
+      const existing = await one(db, 'SELECT deleted_at FROM teaching_user WHERE username=?', [username]);
+      check(!existing, existing?.deleted_at ? '此用户名已用于归档账号，请使用其他用户名' : '用户名已存在', 409);
       await rows(db, 'INSERT INTO teaching_user(id,username,display_name,password_hash,role) VALUES(?,?,?,?,?)', [id, username, name, hash, req.body.role]);
       await audit(db, req.localUser, 'user.create', id, { username, role: req.body.role });
     });
@@ -223,41 +231,11 @@ function createApp(pool, config) {
     await tx(async db => { await rows(db, 'UPDATE teaching_user SET password_hash=? WHERE id=?', [hash, user.id]); await rows(db, 'DELETE FROM teaching_session WHERE user_id=?', [user.id]); await audit(db, user, 'password.change', user.id); });
     res.json({ message: '密码已修改，请重新登录' });
   }));
-  app.get('/local-api/templates', route(async (req, res) => {
-    teacher(req.localUser);
-    const list = await rows(pool, `SELECT * FROM teaching_template${req.localUser.role === 'admin' ? '' : ' WHERE owner_id=?'} ORDER BY created_at DESC`, req.localUser.role === 'admin' ? [] : [req.localUser.id]);
-    res.json(list.map(t => ({ id: t.id, version: t.version, ownerId: t.owner_id, definition: parse(t.definition) })));
-  }));
-  app.post('/local-api/templates', route(async (req, res) => {
-    teacher(req.localUser);
-    const definition = validateDefinition(req.body), id = randomUUID();
-    await tx(async db => { await require('./media.cjs').validateReferences(db,definition,{...req.localUser,access:req.localAccess},check);await rows(db, 'INSERT INTO teaching_template(id,owner_id,name,definition) VALUES(?,?,?,?)', [id, req.localUser.id, definition.name, JSON.stringify(definition)]); await audit(db, req.localUser, 'template.create', id); });
-    res.status(201).json({ id });
-  }));
-  app.put('/local-api/templates/:id', route(async (req, res) => {
-    teacher(req.localUser); const definition = validateDefinition(req.body);
-    await tx(async db => {
-      await require('./media.cjs').validateReferences(db,definition,{...req.localUser,access:req.localAccess},check);
-      const t = await one(db, 'SELECT * FROM teaching_template WHERE id=? FOR UPDATE', [req.params.id]);
-      check(t, '案例不存在', 404); owner(req.localUser, t); check(t.version === req.body.version, '案例已更新，请刷新后重试', 409);
-      await rows(db, 'UPDATE teaching_template SET name=?,definition=?,version=version+1 WHERE id=?', [definition.name, JSON.stringify(definition), t.id]);
-      await audit(db, req.localUser, 'template.update', t.id, { version: t.version + 1 });
-    }); res.json({ message: '案例已更新，已有课程保留原版本' });
-  }));
+  app.use('/local-api/templates', route(async () => { check(false, '教学内容由系统内置', 410); }));
   // Course workflows are retired. Keep the database tables for historical
   // records, but prevent new reads or writes through the application API.
   app.use('/local-api/courses', route(async () => { check(false, '课程功能已下线', 410); }));
   require('./course-management.cjs').register(app,{pool,route,tx,rows,one,check,text,parse,teacher,owner,audit});
-  app.post('/local-api/courses', route(async (req, res) => {
-    teacher(req.localUser); check(req.localUser.role === 'admin', '教师端课程创建功能已关闭', 403); const name = text(req.body.name, '课程名称'), className = text(req.body.className, '班级', 100), id = randomUUID();
-    const confirmationMode=req.body.confirmationMode??'none';check(['none','required'].includes(confirmationMode),'请选择课前任务确认方式');
-    await tx(async db => {
-      const t = await one(db, 'SELECT * FROM teaching_template WHERE id=?', [text(req.body.templateId, '案例', 36)]);
-      check(t, '案例不存在', 404); owner(req.localUser, t);
-      await rows(db, 'INSERT INTO teaching_course(id,owner_id,template_id,name,class_name,snapshot,confirmation_mode) VALUES(?,?,?,?,?,?,?)', [id, req.localUser.id, t.id, name, className, t.definition,confirmationMode]);
-      await audit(db, req.localUser, 'course.create', id, { templateId: t.id, templateVersion: t.version,confirmationMode });
-    }); res.status(201).json({ id });
-  }));
   app.get('/local-api/courses/:id', route(async (req, res) => {
     const result = await tx(async db => {
       const c = await course(db, req.params.id, req.localUser, true);
@@ -456,9 +434,10 @@ async function main() {
   let app;
   try {
     await initializeSchema(pool, config);
-    const origins = ['http://127.0.0.1:8080','http://localhost:8080'];
-    if (process.env.FJCJ_CLASSROOM_ORIGIN) origins.push(process.env.FJCJ_CLASSROOM_ORIGIN);
-    app = createApp(pool, { ...config, origins });
+    const origin = process.env.FJCJ_CLASSROOM_ORIGIN || 'http://127.0.0.1:8080';
+    const origins = require('./classroom-port.cjs').browserOrigins(origin);
+    const web = new URL(origin);
+    app = createApp(pool, { ...config, origins, webPort: Number(web.port), webHost: web.hostname });
   } catch (error) {
     await pool.end().catch(() => {});
     throw error;

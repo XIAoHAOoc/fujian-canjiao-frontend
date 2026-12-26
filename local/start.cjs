@@ -8,6 +8,7 @@ const { pipeline } = require('node:stream/promises');
 const JSZip = require('jszip');
 const mysql = require('mysql2/promise');
 const {lockProject} = require('./runtime-lock.cjs');
+const {classroomPort,localPorts} = require('./classroom-port.cjs');
 const root = path.resolve(__dirname, '..');
 process.chdir(root);
 const local = path.join(root, '.local');
@@ -17,7 +18,7 @@ const expectedHash = '398ea30e5036010bbebe01d2b1804280424dcc2626e36d8e95155c04d2
 const databaseHome = path.join(local, 'runtime', `mariadb-${version}-winx64`);
 const nextBin = path.join(root, 'node_modules', 'next', 'dist', 'bin', 'next');
 const nextBuildOptions = Number(require('next/package.json').version.split('.')[0]) >= 16 ? ['--webpack'] : [];
-const classroomBuild = '.next-classroom';
+const { output: classroomBuild, sourceSignature, writeBuildStamp, currentBuild } = require('./classroom-build.cjs');
 const children = [];
 let stopping = false;
 let activeConfig, controlServer;
@@ -122,18 +123,19 @@ async function main() {
   if (Number(process.versions.node.split('.')[0]) < minimumNode) throw new Error(`This launcher requires Node.js ${minimumNode} or newer.`);
   const args = process.argv.slice(2);
   if (args.length===1 && args[0]==='--build-classroom') {
+    const signature = sourceSignature(root);
     runSync(process.execPath,[nextBin,'build','next',...nextBuildOptions],{env:webEnvironment(true),stdio:'inherit'});
+    if (!writeBuildStamp(root,signature)) console.warn('Sources changed while compiling. Automatic startup will use development until the next clean build.');
     return;
   }
   const lan = args[0]==='--lan' && args.length===2 && privateInterface(args[1]);
   const production = args.length===1 && args[0]==='--production';
-  if (args.length && !lan && !production) {
-    throw new Error('Usage: start-local.cmd [--build-classroom | --production | --lan LOCAL_PRIVATE_IPV4]. Choose a private IPv4 assigned to this computer.');
+  const dev = !classroomRelease && args.length===1 && args[0]==='--dev';
+  if (args.length && !lan && !production && !dev) {
+    throw new Error('Usage: start-local.cmd [--build-classroom | --production | --dev | --lan LOCAL_PRIVATE_IPV4]. Choose a private IPv4 assigned to this computer.');
   }
-  const classroom = lan || production || classroomRelease;
+  const classroom = lan || production || classroomRelease || (!dev && currentBuild(root));
   const webHost = lan ? args[1] : '127.0.0.1';
-  const webOrigin = `http://${webHost}:8080`;
-  const webUrl = `${webOrigin}/app/local-teaching`;
   if (classroom && !fs.existsSync(path.join(root,'next',classroomBuild,'BUILD_ID'))) {
     throw new Error('Run start-local.cmd --build-classroom before starting the production web server.');
   }
@@ -154,16 +156,23 @@ async function main() {
   }
   activeConfig = config;
   if (!/^[a-zA-Z0-9_]+$/.test(config.database)) throw new Error('Invalid local database name');
-  if (await openPort(8080,webHost) || await openPort(8083)) {
+  if (await openPort(8083)) {
     try {
       const health = await (await fetch('http://127.0.0.1:8083/local-api/health', { signal: AbortSignal.timeout(2000) })).json();
-      if (health.service === 'fjcj-teaching' && health.instance === config.instanceId && await openPort(8080,webHost)) {
-        console.log(`This local project is already running: ${webUrl}`);
+      const port = health.webPort || 8080;
+      if (health.service === 'fjcj-teaching' && health.instance === config.instanceId &&
+          localPorts.includes(port) && (!health.webHost || health.webHost === webHost) && await openPort(port,webHost)) {
+        console.log(`This local project is already running: http://${webHost}:${port}/app/local-teaching`);
         return;
       }
     } catch {}
-    throw new Error('Port 8080 or 8083 is in use. If this project is running in another mode, run stop-local.cmd first.');
+    throw new Error('Port 8083 is in use. If this project is running in another mode, run stop-local.cmd first.');
   }
+  if (lan && await openPort(8080,webHost)) throw new Error('Classroom network port 8080 is in use.');
+  const webPort = await classroomPort(lan);
+  const webOrigin = `http://${webHost}:${webPort}`;
+  const webUrl = `${webOrigin}/app/local-teaching`;
+  if (webPort !== 8080) console.log(`Local port 8080 is busy. Using ${webOrigin} for this session.`);
   await lockProject(root);
   if (!fs.existsSync(path.join(databaseHome, 'bin', 'mariadbd.exe'))) {
     const archive = path.join(local, 'downloads', archiveName);
@@ -200,12 +209,12 @@ async function main() {
   await db.end();
   console.log('Starting the teaching API...');
   launch('api', process.execPath, [path.join(root, 'local', 'server.cjs')],{
-    ...process.env, FJCJ_CLASSROOM_ORIGIN:lan?webOrigin:''
+    ...process.env, FJCJ_CLASSROOM_ORIGIN:webOrigin
   });
   await waitFor(async () => (await fetch('http://127.0.0.1:8083/local-api/health')).ok, 'Teaching API');
   console.log(classroom ? 'Starting the classroom web server...' : 'Starting the web server. The first page load may take a minute to compile.');
-  launch('web',process.execPath,[nextBin,classroom?'start':'dev','next','-p','8080','-H',webHost,...(classroom?[]:nextBuildOptions)],webEnvironment(classroom));
-  await waitFor(() => openPort(8080,webHost), 'Frontend');
+  launch('web',process.execPath,[nextBin,classroom?'start':'dev','next','-p',String(webPort),'-H',webHost,...(classroom?[]:nextBuildOptions)],webEnvironment(classroom));
+  await waitFor(() => openPort(webPort,webHost), 'Frontend');
   controlServer = net.createServer(socket => {
     let input = '';
     socket.setTimeout(2000, () => socket.destroy());
@@ -226,6 +235,7 @@ async function main() {
   controlServer.on('error', err => { console.error(err.message); stop(1); });
   controlServer.listen(`\\\\.\\pipe\\fjcj-local-${config.instanceId}`);
   console.log(`\nLocal teaching system is running: ${webUrl}`);
+  console.log(`Teacher entrance: ${webOrigin}/app/teacher`);
   if (classroom) console.log(`Student entrance: ${webOrigin}/app/student`);
   console.log(`Initial account: ${path.join(local, 'initial-account.txt')}`);
   console.log('Keep this window open. Ctrl+C stops services started by this launcher.');

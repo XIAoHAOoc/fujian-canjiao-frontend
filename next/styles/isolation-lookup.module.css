@@ -1,0 +1,126 @@
+.tabs {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+}
+
+.tabBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.workspace {
+  position: relative;
+  height: max(590px, calc(100dvh - 145px));
+  background: #234751;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.preview {
+  position: absolute;
+  inset: 0;
+  background: #234751;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.panel {
+  position: absolute;
+  z-index: 2;
+  inset: 14px auto 14px 14px;
+  width: min(405px, 46%);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 12px;
+}
+
+.panel :global(.ant-card-body) { padding: 16px; }
+.panel :global(.ant-form-item) { margin-bottom: 14px; }
+.quizDock {
+  position: absolute;
+  z-index: 2;
+  left: calc(min(405px, 46%) + 28px);
+  right: 6rem;
+  bottom: 48px;
+  max-width: 39rem;
+  max-height: 42%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 9px;
+}
+.result { margin-top: 16px; }
+.legend, .reference { margin: 12px 0 0; font-size: 13px; }
+
+.attribution, .mapStatus {
+  position: absolute;
+  right: 10px;
+  z-index: 1;
+  max-width: 50%;
+  color: #fff;
+  pointer-events: none;
+}
+
+.attribution, .mapStatus > span {
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #12333e;
+}
+
+.attribution { bottom: 8px; }
+.mapStatus { top: 12px; }
+.mapStatus :global(.ant-btn) { pointer-events: auto; }
+.mapResult {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: #12333eee;
+}
+.mapResult span { white-space: nowrap; }
+.mapResult i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 50%;
+}
+.isolationDot { background: #ff6250; }
+.protectionDot { background: #ffc000; }
+.fitButton {
+  padding: 4px 8px;
+  border: 1px solid #79c4d3;
+  border-radius: 4px;
+  background: #185268;
+  color: #fff;
+  cursor: pointer;
+  pointer-events: auto;
+  white-space: nowrap;
+}
+.fitButton:hover { background: #216982; }
+
+.scale > div {
+  box-sizing: content-box;
+  border: 2px solid #fff;
+  border-top: 0;
+  background: #12333eee;
+  color: #fff;
+  font-size: 12px;
+  text-align: center;
+}
+
+@container (max-width: 610px) {
+  .workspace { height: auto; overflow: visible; background: transparent; }
+  .preview { position: relative; height: clamp(330px, 55dvh, 500px); overflow: hidden; border-radius: 10px; }
+  .panel { position: static; width: auto; margin-top: 12px; }
+  .quizDock { position: static; max-width: none; max-height: none; margin-top: 10px; }
+  .attribution, .mapStatus { max-width: calc(100% - 20px); }
+}

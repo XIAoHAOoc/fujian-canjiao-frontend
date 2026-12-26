@@ -1,0 +1,73 @@
+{
+  "duration": 170,
+  "version": "qg-model-3",
+  "chapters": [
+    {
+      "time": 0,
+      "label": "港区全景",
+      "focus": 6,
+      "note": "沿罐区、引桥和泊位，找到油轮与岸侧管线的连接处。"
+    },
+    {
+      "time": 17,
+      "label": "软管系固",
+      "focus": 22.24,
+      "note": "吊机故障后，观察人员收绳、软管两端的系固方式和装船泵启动。"
+    },
+    {
+      "time": 32,
+      "label": "潮退受拉",
+      "focus": 47.4,
+      "note": "对照固定码头、水面和甲板。观察软管弯曲余量如何变化。"
+    },
+    {
+      "time": 48,
+      "label": "管壁破裂",
+      "focus": 59.4,
+      "note": "00:58 许，连接软管受拉破裂。分辨管壁与两端连接法兰。"
+    },
+    {
+      "time": 63,
+      "label": "停泵关阀",
+      "focus": 67.16,
+      "note": "01:13 发现泄漏并停泵关阀，01:21 停止外泄。两者相隔 8 分钟。"
+    },
+    {
+      "time": 86,
+      "label": "油膜漂移",
+      "focus": 96,
+      "note": "沿水面追踪受影响的渔排。油膜形状和运动路径为教学示意。"
+    },
+    {
+      "time": 99,
+      "label": "监测判读",
+      "focus": 110,
+      "note": "比较村落与养殖水域，区分空气监测证据和水体监测证据。"
+    },
+    {
+      "time": 136,
+      "label": "清污复核",
+      "focus": 143,
+      "note": "区分停止外泄、清除残留油污和终止响应三个节点。"
+    }
+  ],
+  "observations": {
+    "pump": { "begin": 64.48, "end": 66.24, "label": "观察泵组", "cue": "对比电机旁的指示灯和表针。" },
+    "valve": { "begin": 66.36, "end": 68.52, "label": "观察阀门", "cue": "注意红色手轮与阀杆的运动。" },
+    "residual": { "begin": 68.64, "end": 74.12, "label": "复看余流", "cue": "从裂口追到水面，观察液流逐渐减弱。" }
+  },
+  "sources": [
+    {
+      "label": "事故经过与停泵时间",
+      "href": "https://www.spp.gov.cn/spp/zdgz/201811/t20181126_400342.shtml"
+    },
+    {
+      "label": "调查核定量与原因",
+      "href": "https://www.quanzhou.gov.cn/zfb/xxgk/zfxxgkzl/qzdt/qzyw/201811/t20181126_794546.htm"
+    },
+    {
+      "label": "季度通报与监测记录",
+      "href": "https://www.quanzhou.gov.cn/zfb/xxgk/ztxxgk/hjbh/tfhjsj/201901/t20190131_1413896.htm"
+    }
+  ]
+}

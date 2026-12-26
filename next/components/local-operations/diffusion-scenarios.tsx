@@ -4,18 +4,19 @@ import reference from '../../../local/diffusion-scenarios.json';
 import maps from '../../../local/diffusion-scenario-maps.json';
 import MonitoringLayoutMap from './monitoring-layout-map';
 
+const historicalCases=reference.items.filter(item=>maps.items.some(map=>map.id===item.id));
 const empty=[];
 const noop=()=>{};
 export default function DiffusionScenarios({api,onStart}:{api:any;onStart:(id:string,title:string)=>void}){
- const [id,setId]=useState(reference.items[0].id),[open,setOpen]=useState(false);
- const item=reference.items.find(item=>item.id===id);
+ const [id,setId]=useState(historicalCases[0].id),[open,setOpen]=useState(false);
+ const item=historicalCases.find(item=>item.id===id);
  const map=maps.items.find(map=>map.id===id);
  const [lon,lat]=item.location.split(',').map(Number);
  return <Card title="从原案例背景资料开始">
   <p>先阅读事故资料，再建立个人或事件实训。创建后逐步核对初期内容，并填写中期、后期的变化和建议。</p>
   <Space wrap>
    <Select aria-label="原版扩散演示情景" value={id} onChange={setId} style={{width:'min(460px,70vw)'}}
-    options={reference.items.map(item=>({value:item.id,label:item.name}))}/>
+    options={historicalCases.map(item=>({value:item.id,label:item.name}))}/>
    <Button onClick={()=>setOpen(true)}>查看情景资料</Button>
    <Button type="primary" onClick={()=>onStart(item.id,item.name)}>用此情景新建实训</Button>
   </Space>

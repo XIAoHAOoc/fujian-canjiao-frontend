@@ -1,0 +1,38 @@
+.film {color:#e7f2f6;display:grid;grid-template-columns:minmax(0,1fr);gap:11px}
+.heading {display:block;padding-right:24px;text-wrap:balance}
+.toolbar,.sources {display:flex;align-items:center;justify-content:space-between;gap:6px 14px;flex-wrap:wrap}
+.toolbar>div {display:flex;padding:3px;gap:3px;background:#092432;border:1px solid #325563;border-radius:9px}
+.toolbar>span {margin-right:auto;color:#c3dce3;font-size:13px}
+.toolbar>div button {font:inherit;cursor:pointer;background:transparent;color:#bdd9df;border:0;border-radius:6px;padding:6px 16px}
+.toolbar>div button[aria-pressed=true] {background:#116471;color:white}
+.toolbar>div button:hover {color:#85fff6}
+.player {display:block;width:100%;max-height:calc(100vh - 354px);min-height:235px;aspect-ratio:16/9;object-fit:contain;background:#03151f;border-radius:9px}
+.chapters {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.chapters button {font:inherit;text-align:left;padding:7px 11px;border:1px solid #3f6573;border-radius:7px;color:#e4f4f8;background:#12333f;cursor:pointer}
+.chapters small {display:block;font-size:12px;font-variant-numeric:tabular-nums;color:#b1cdd3}
+.chapters button:hover,.chapters button[aria-current] {border-color:#65d9cd;color:white;background:#0c5a68}
+.chapters button[aria-current] small {color:#98fff4}
+.note {margin:0;color:#d8e8ec;line-height:1.65}
+.note strong {color:#86eadd;margin-right:14px}
+.sources {color:#b5d1d8;font-size:13px;align-items:baseline}
+.sources details {min-width:0;flex:1 1 215px}
+.sources summary {cursor:pointer}
+.sources p {margin:5px 0}
+.sources a {color:#93e6f7;text-decoration:underline;display:inline-block}
+.sources details a {margin-right:18px}
+.materials {display:flex;align-items:baseline;gap:6px 15px;flex-wrap:wrap;max-width:100%}
+.materials a {white-space:nowrap}
+.materials a:first-child {color:#86eadd;font-weight:600}
+.materials a:hover {color:white}
+@media(max-width:870px){
+ .chapters {grid-template-columns:repeat(4,minmax(0,1fr))}
+ .chapters button {font-size:13px;padding:5px}
+ .toolbar>span {display:none}
+ .player {max-height:53vh;min-height:0}
+}
+@media(max-width:480px){
+ .film {gap:8px}.toolbar>div button{padding:5px 8px}
+ .materials {gap:5px 11px;font-size:12px}
+ .chapters button {font-size:12px;padding:4px 3px;text-align:center}
+ .chapters {gap:3px}
+}

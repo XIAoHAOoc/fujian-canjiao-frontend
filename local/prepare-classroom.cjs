@@ -3,6 +3,7 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const guides = [
+  '课堂快速上手.md',
   '本地完整系统使用说明.md',
   '独立子系统与师生端使用说明.md',
   '化工安全与风险模型教学说明.md',

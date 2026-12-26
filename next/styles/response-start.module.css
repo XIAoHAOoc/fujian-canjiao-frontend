@@ -1,0 +1,150 @@
+.workspace {
+  width: min(100%, 1100px);
+  margin: 0 auto;
+  display: grid;
+  gap: 16px;
+  color: #eef9fc;
+}
+
+.header, .card {
+  padding: clamp(14px, 2.6vw, 28px);
+  border: 1px solid #366273;
+  border-radius: 12px;
+  background: #102c3af5;
+  box-shadow: 0 14px 34px #071a2880;
+}
+
+.header h1, .card h2, .scenario h3 { margin: 0; color: #f5fbff; }
+.header h1 { font-size: clamp(23px, 3vw, 32px); line-height: 1.25; }
+.header p { margin: 8px 0 16px; color: #c3dce6; }
+.header .scenarioProgress { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 8px; }
+.scenarioProgress strong { color: #f5fbff; }
+.tracks { display: flex; flex-wrap: wrap; gap: 8px; }
+.tracks button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid #507384;
+  border-radius: 6px;
+  background: #183b4b;
+  color: #f0faff;
+  font: inherit;
+  cursor: pointer;
+}
+.tracks button[aria-pressed='true'] {
+  background: #99e7f2;
+  border-color: #99e7f2;
+  color: #102930;
+  font-weight: 700;
+}
+.tracks button:hover { border-color: #b6f1fb; }
+
+.card h2 { margin-bottom: 16px; font-size: 20px; }
+.card h2:focus { outline: none; }
+.cardHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: #c8e4eb;
+}
+.cardHeading span { font-weight: 600; }
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 22px;
+  padding: 0 0 16px;
+  border-bottom: 1px solid #386070;
+  list-style: none;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  color: #b8d1dd;
+}
+.steps li[aria-current] { color: #bafaef; background: #1d4a58; border-radius: 5px; }
+.steps li[data-done='true'] span, .completed { color: #a7f1c7; font-weight: 700; }
+.completionMark, .inProgress {
+  flex: none;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.completionMark {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #183f37;
+  color: #b9f7d1;
+  font-weight: 700;
+}
+.inProgress { color: #c3dce6; }
+.caseOption .completionMark, .caseOption .inProgress { margin-inline-start: auto; }
+.steps span {
+  width: 21px;
+  height: 21px;
+  display: grid;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 12px;
+}
+
+.cases, .fieldset { padding: 0; margin: 0 0 16px; min-inline-size: 0; border: 0; }
+.cases legend, .fieldset legend { padding: 0; color: #f4fafc; font-weight: 700; }
+.caseOptions { display: flex; flex-wrap: wrap; gap: 8px; }
+.caseOption, .option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  border: 1px solid #537689;
+  border-radius: 6px;
+  background: #183b4b;
+  cursor: pointer;
+}
+.caseOption input, .option input { flex: none; margin: 0; accent-color: #8ce6f2; }
+.selected { border-color: #83d8e6; background: #1b4a5b; }
+.answers { display: grid; gap: 8px; }
+.option:has(input:disabled):not(.selected) { cursor: default; background: #152f3e; }
+.option small { margin-left: auto; flex: none; font-weight: 600; }
+.incorrect { border-color: #ffb4a3; background: #593938; color: #fff1ed; }
+.correct { border-color: #96e9b6; background: #1d5047; color: #ddffec; }
+.count, .status { color: #c3dbe5; margin: 0 0 10px; }
+
+.scenario, .rules, .feedback {
+  padding: 12px 14px;
+  margin: 0 0 16px;
+  border-radius: 6px;
+  background: #0b2230;
+  color: #e2f2f9;
+  line-height: 1.6;
+}
+.scenario h3 { font-size: 15px; }
+.scenario p, .rules p { margin: 5px 0 0; }
+.rules summary { width: fit-content; color: #b8eafa; cursor: pointer; }
+.review { padding-left: 22px; margin-bottom: 0; }
+.review li + li { margin-top: 9px; }
+.pass { border-left: 4px solid #83dcb0; }
+.error { border-left: 4px solid #ffac9f; }
+.actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+.source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 9px 13px;
+  color: #cfe5ef;
+  background: #102c3af5;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.source a { color: #b6ecff; text-decoration: underline; }
+
+@media (max-width: 580px) {
+  .caseOptions { display: grid; }
+  .steps { gap: 3px; font-size: 13px; }
+  .steps li { padding: 4px 5px; }
+}

@@ -86,9 +86,28 @@ async function main() {
   assert.deepEqual(new Map(rosterAfter.members.map(member => [member.user_id, member.role])), new Map([[observer.id, 'observer'], [student.id, 'operator']]));
   await req(`/ops${rosterPath}`, student.token);
   pass('课堂批量加入学生：权限、全批校验、去重、角色保留与版本冲突');
-  const presentation = await get('/presentation'); assert.ok(presentation.mapTileUrl.includes('{x}') && presentation.mapTileUrl.includes('{y}') && presentation.mapTileUrl.includes('{z}')); assert.equal(presentation.source, 'original-project');
+  const presentation = await get('/presentation'); assert.ok(presentation.mapTileUrl.endsWith('/tile/{z}/{y}/{x}')); assert.equal(presentation.source, 'world-imagery'); assert.match(presentation.mapAttribution, /Esri/);
   await req('/ops/cases', null, 'GET', undefined, 401);
+  const [legacyCase] = await pool.execute(
+    'INSERT INTO operation_case(owner_id,definition_json,published) VALUES(?,?,1)',
+    [teacher.id, JSON.stringify({eventName:'旧版教师自建案例'})]
+  );
   const cases = await get('/cases'); assert.equal(cases.length, 5);
+  assert.ok(cases.every(item => item.builtin && !item.canEdit));
+  assert.equal((await req('/ops/cases', student.token)).length, 5);
+  await req(`/ops/cases/${legacyCase.insertId}/progress`, student.token, 'GET', undefined, 403);
+  for (const token of [teacher.token, admin.token]) {
+    for (const [method, path] of [
+      ['POST', '/ops/cases'], ['PUT', '/ops/cases/1'], ['POST', '/ops/cases/1/archive'],
+      ['POST', '/ops/cases/import'], ['POST', '/ops/cases/bundle-import']
+    ]) await req(path, token, method, {}, 404);
+    for (const path of ['/templates', '/templates/drafts/original', '/courses']) {
+      await req(path, token, 'POST', {}, 410);
+    }
+    await req('/learning/assignments', token, 'POST', {}, 410);
+  }
+  assert.equal((await req('/learning/catalog', student.token)).length, 6);
+  pass('师生共用内置课程与案例目录，关闭教师和管理员的内容创建、修改与导入');
   assert.equal(cases.flatMap(c => c.stages.flatMap(s => s.actions)).length, 100);
   const restored = cases.find(c => c.eventId === 5);
   assert.equal(restored.eventName, 'G省G市R企业违法偷排石化废液突发水环境污染事件');
@@ -123,6 +142,16 @@ async function main() {
   const studentAgain = await req('/login', null, 'POST', { username: 'student', password });
   assert.deepEqual((await req('/ops/cases/3/progress', studentAgain.token)).completedActions, caseProgress.completedActions);
   pass('案例自学：5案例/30幕/100动作/36信息卡，原第五例路线、点位、资源与响应，学习版本和账号隔离');
+  const studentCases = token => req('/ops/cases', token);
+  const caseComplete = (items, id) => items.find(item => item.eventId === id).learningComplete;
+  assert.equal(caseComplete(await studentCases(student.token), 3), false, '部分进度不显示完成');
+  assert.equal(caseComplete(await studentCases(student.token), 4), false, '未开始不显示完成');
+  const allCaseActions = cases.find(item => item.eventId === 4).stages.flatMap(stage => stage.actions.map(action => action.id));
+  await req('/ops/cases/4/progress', student.token, 'PUT', { stage: 5, completedActions: allCaseActions, version: 0 });
+  assert.equal(caseComplete(await studentCases(studentAgain.token), 4), true, '同一学生再次加载仍显示完成');
+  assert.equal(caseComplete(await studentCases(observer.token), 4), false, '其他学生独立计算完成状态');
+  assert.equal(caseComplete(await get('/cases'), 4), undefined, '教师列表无需个人完成标记');
+  pass('案例完成标记：全部动作已读、刷新保留、学生账号隔离');
   const catalog = await get('/catalog');
   assert.deepEqual(catalog.map(item => item.key), require('./catalog.json').map(item => item.key));
   assert.ok(catalog.reduce((n, c) => n + c.fields.length, 0) >= 228);

@@ -1,0 +1,73 @@
+[
+  {
+    "id": "HJ589-2021",
+    "number": "HJ 589—2021",
+    "name": "突发环境事件应急监测技术规范",
+    "environment": "突发环境事件应急监测",
+    "published": "2021-12-16",
+    "url": "https://www.mee.gov.cn/ywgz/fgbz/bz/bzwb/other/qt/202202/t20220228_970076.shtml",
+    "note": "可用于对照应急监测启动、方案、跟踪监测、质控与终止要求。案例涉及近岸或海域时，先核对适用范围。"
+  },
+  {
+    "id": "HJ1223-2021",
+    "number": "HJ 1223—2021",
+    "name": "环境空气 挥发性有机物的应急测定 便携式气相色谱-质谱法",
+    "environment": "环境空气",
+    "published": "2021-12-16",
+    "url": "https://www.mee.gov.cn/ywgz/fgbz/bz/bzwb/jcffbz/202202/t20220228_970090.shtml",
+    "note": "练习按标准的目标化合物清单判断方法适用性，区分定量测定与定性筛查。"
+  },
+  {
+    "id": "HJ1227-2021",
+    "number": "HJ 1227—2021",
+    "name": "水质 挥发性有机物的应急测定 便携式顶空/气相色谱-质谱法",
+    "environment": "水质",
+    "published": "2021-12-16",
+    "url": "https://www.mee.gov.cn/ywgz/fgbz/bz/bzwb/jcffbz/202202/t20220228_970082.shtml",
+    "note": "练习核对水样介质、目标化合物、方法检出限与测定下限。"
+  },
+  {
+    "id": "HJ91.2-2022",
+    "number": "HJ 91.2—2022",
+    "name": "地表水环境质量监测技术规范",
+    "environment": "地表水",
+    "published": "2022-04-15",
+    "url": "https://www.mee.gov.cn/ywgz/fgbz/bz/bzwb/jcffbz/202205/t20220506_977066.shtml",
+    "note": "练习核对断面设置、采样记录和质控，适用于江河、湖泊、水库和渠道等的地表水环境质量手工监测。"
+  },
+  {
+    "id": "HJ164-2020",
+    "number": "HJ 164—2020",
+    "name": "地下水环境监测技术规范",
+    "environment": "地下水",
+    "url": "https://www.mee.gov.cn/ywgz/fgbz/bz/bzwb/jcffbz/202012/t20201203_811333.shtml",
+    "note": "用于了解地下水布点、监测井、样品保存及质量控制。"
+  },
+  {
+    "id": "HJ493-2009",
+    "number": "HJ 493—2009",
+    "name": "水质 样品的保存和管理技术规定",
+    "environment": "水质",
+    "published": "2009-09-27",
+    "url": "https://www.mee.gov.cn/ywgz/fgbz/bz/bzwb/jcffbz/200910/t20091010_162157.htm",
+    "note": "结合具体检测方法核对样品容器、保存与运输、标签和实验室交接要求。"
+  },
+  {
+    "id": "HJ494-2009",
+    "number": "HJ 494—2009",
+    "name": "水质 采样技术指导",
+    "environment": "水质",
+    "published": "2009-09-27",
+    "url": "https://www.mee.gov.cn/ywgz/fgbz/bz/bzwb/jcffbz/200910/t20091010_162158.htm",
+    "note": "用于比较不同水体和水样类型的采样原则及质量控制。"
+  },
+  {
+    "id": "HJ495-2009",
+    "number": "HJ 495—2009",
+    "name": "水质 采样方案设计技术规定",
+    "environment": "水质",
+    "published": "2009-09-27",
+    "url": "https://www.mee.gov.cn/ywgz/fgbz/bz/bzwb/jcffbz/200910/t20091010_162163.htm",
+    "note": "用于练习从采样目标推导采样地点、时机、频次和质量控制要求。"
+  }
+]

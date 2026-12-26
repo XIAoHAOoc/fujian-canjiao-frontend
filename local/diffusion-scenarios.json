@@ -6,6 +6,7 @@
       "name": "ACH 生成装置区氰化氢泄漏",
       "monName": "氰化氢",
       "location": "117.62064546, 23.78396298",
+      "locationBasis": "原案例资料给出的演示源点",
       "date": "2022年10月20日 18：00",
       "scale": "液体泄漏量为 300kg",
       "modelType": "AFTOX",
@@ -22,6 +23,7 @@
       "name": "三氯乙烯成品罐区三氯乙烯泄漏",
       "monName": "三氯乙烯",
       "location": "117.62340546, 23.79692901",
+      "locationBasis": "原案例资料给出的演示源点",
       "date": "2022年10月20日 18：00",
       "scale": "液体泄漏量定义为500kg，液池平均深度为 1m。",
       "modelType": "SLAB",
@@ -32,6 +34,170 @@
       "basicPollutants": "沸点 87.1℃，临界温度 571K，临界压力 48.4579atm，蒸汽定压比热容666.2236J/kg·K，沸点时液体汽化热 237576.4J/kg，液体比热容 955.5189 J/kg·K，PAC-1 为 700mg/m3，PAC-2 为 2400mg/m3，PAC-3 为 20000mg/m3",
       "leakage": "500kg，液池平均深度为 1m,液池面积 342.47m2，温度环境温度=18℃",
       "modelResult": "质量蒸发量速率为 173.41kg/s，蒸汽团密度为 5.4976kg/m3 理查德森数 Ri =2.543925，Ri≥1/6，为重质气体。扩散计算建议采用 SLAB模式。廓线阈值=700,2400,20000 最大影响距离 PAC-1=4680（≥700mg/m3） 最大影响距离 PAC-2=2450m（≥2400mg/m3） 最大影响距离 PAC-3=760m（≥20000mg/m3）"
+    },
+    {
+      "id": "port-wind-shift",
+      "name": "港区丙酮蒸气逸散 · 风向变化",
+      "monName": "丙酮",
+      "location": "117.59824, 23.77557",
+      "locationBasis": "参照卫星底图选取的港区作业区教学点",
+      "date": "虚构教学时序",
+      "scale": "连续点源，分三个稳态工况对比",
+      "modelType": "本地高斯烟羽",
+      "risk": "港区槽车装卸的丙酮蒸气回收管路",
+      "scene": "假设装卸期间蒸气回收接头密封失效。固定丙酮蒸气等效源强，对照风向变化后哪些地标转到下风，判断监测点是否需要调整。",
+      "material": "计算对象为已进入空气的丙酮蒸气。简化为被动扩散，课堂设定无衰减。",
+      "environmental": "各阶段分别采用恒定风场，具体数值见阶段参数。",
+      "leakage": "有效排放高度 0 m；各阶段排放速率见预设参数。",
+      "modelResult": "运行本阶段模型后生成计算范围。",
+      "source": "系统内置虚构教学案例。坐标为演练参考点，参数、阈值和配套地标为教学假设。",
+      "classroom": {
+        "formula": "C₃H₆O",
+        "height": 0,
+        "horizontalDiffusion": 12,
+        "verticalDiffusion": 6,
+        "level": 0.8,
+        "stages": {
+          "initial": {
+            "rate": 70,
+            "wind": 2,
+            "windFrom": 270
+          },
+          "middle": {
+            "rate": 70,
+            "wind": 2,
+            "windFrom": 225
+          },
+          "late": {
+            "rate": 70,
+            "wind": 2,
+            "windFrom": 180
+          }
+        }
+      }
+    },
+    {
+      "id": "yard-source-control",
+      "name": "仓储堆场异丙醇蒸气逸散 · 源强衰减",
+      "monName": "异丙醇",
+      "location": "119.31, 26.035",
+      "locationBasis": "参照卫星底图核对的城区陆地教学点",
+      "date": "虚构教学时序",
+      "scale": "连续点源，分三个稳态工况对比",
+      "modelType": "本地高斯烟羽",
+      "risk": "堆场破损容器及周围受污染地面",
+      "scene": "假设异丙醇容器泄漏，控源后进入空气的蒸气逐步减少。固定风场和阈值，对照三阶段等效排放速率和超阈值范围。",
+      "material": "计算采用预设的异丙醇蒸气源强。液池蒸发量和液体泄漏速率需另行确定。",
+      "environmental": "各阶段分别采用恒定风场，具体数值见阶段参数。",
+      "leakage": "有效排放高度 0 m；各阶段排放速率见预设参数。",
+      "modelResult": "运行本阶段模型后生成计算范围。",
+      "source": "系统内置虚构教学案例。坐标为演练参考点，参数、阈值和配套地标为教学假设。",
+      "classroom": {
+        "formula": "C₃H₈O",
+        "height": 0,
+        "horizontalDiffusion": 10,
+        "verticalDiffusion": 5,
+        "level": 0.8,
+        "stages": {
+          "initial": {
+            "rate": 84,
+            "wind": 2,
+            "windFrom": 300
+          },
+          "middle": {
+            "rate": 50,
+            "wind": 2,
+            "windFrom": 300
+          },
+          "late": {
+            "rate": 26,
+            "wind": 2,
+            "windFrom": 300
+          }
+        }
+      }
+    },
+    {
+      "id": "elevated-vent",
+      "name": "厂区架空排气口乙酸乙酯排放 · 地面扩散",
+      "monName": "乙酸乙酯",
+      "location": "118.09457, 24.53627",
+      "locationBasis": "参照卫星底图选取的厂区建筑教学点",
+      "date": "虚构教学时序",
+      "scale": "连续点源，分三个稳态工况对比",
+      "modelType": "本地高斯烟羽",
+      "risk": "涂装车间废气处理设施的架空排气口",
+      "scene": "假设废气处理效率下降，排气口持续排出含乙酸乙酯的废气。固定有效排放高度和源强，比较不同风速下地面高值区与排气口的相对位置。",
+      "material": "采用已给定的有效排放高度，计算稀释后乙酸乙酯的地面浓度增量。烟气抬升、建筑物扰流和化学反应未纳入课堂模型。",
+      "environmental": "各阶段分别采用恒定风场，具体数值见阶段参数。",
+      "leakage": "有效排放高度 12 m；各阶段排放速率见预设参数。",
+      "modelResult": "运行本阶段模型后生成计算范围。",
+      "source": "系统内置虚构教学案例。坐标为演练参考点，参数、阈值和配套地标为教学假设。",
+      "classroom": {
+        "formula": "C₄H₈O₂",
+        "height": 12,
+        "horizontalDiffusion": 16,
+        "verticalDiffusion": 9,
+        "level": 0.45,
+        "stages": {
+          "initial": {
+            "rate": 120,
+            "wind": 2,
+            "windFrom": 315
+          },
+          "middle": {
+            "rate": 120,
+            "wind": 3,
+            "windFrom": 315
+          },
+          "late": {
+            "rate": 120,
+            "wind": 4,
+            "windFrom": 315
+          }
+        }
+      }
+    },
+    {
+      "id": "boundary-monitoring",
+      "name": "园区二氧化碳示踪 · 边界监测布点",
+      "monName": "二氧化碳",
+      "location": "119.53792, 25.95056",
+      "locationBasis": "参照卫星底图选取的园区陆地教学点",
+      "date": "虚构教学时序",
+      "scale": "连续点源，分三个稳态工况对比",
+      "modelType": "本地高斯烟羽",
+      "risk": "园区通风排口的低浓度二氧化碳混合气",
+      "scene": "假设园区开展边界示踪监测，固定源强、改变风速。比较上风对照点、下风监测点和侧风点，判断各点能否捕捉到背景浓度以上的增量。",
+      "material": "模型只计算排放引起的二氧化碳浓度增量。现场判读须先测背景；课堂工况不适用于高浓度或低温二氧化碳近源区。",
+      "environmental": "各阶段分别采用恒定风场，具体数值见阶段参数。",
+      "leakage": "有效排放高度 0 m；各阶段排放速率见预设参数。",
+      "modelResult": "运行本阶段模型后生成计算范围。",
+      "source": "系统内置虚构教学案例。坐标为演练参考点，参数、阈值和配套地标为教学假设。",
+      "classroom": {
+        "formula": "CO₂",
+        "height": 0,
+        "horizontalDiffusion": 14,
+        "verticalDiffusion": 7,
+        "level": 0.65,
+        "stages": {
+          "initial": {
+            "rate": 65,
+            "wind": 1.6,
+            "windFrom": 270
+          },
+          "middle": {
+            "rate": 65,
+            "wind": 2.2,
+            "windFrom": 270
+          },
+          "late": {
+            "rate": 65,
+            "wind": 2.8,
+            "windFrom": 270
+          }
+        }
+      }
     }
   ]
 }

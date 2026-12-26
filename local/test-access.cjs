@@ -14,7 +14,7 @@ async function main(){root=await mysql.createConnection(options);await root.quer
  const def={name:'案例阅读',description:'仅案例与信息卡',pages:['cases','info'],menus:['cases'],apis:['cases.read']};await req(api+'/roles',admin,{...def,pages:['cases'],menus:['info']},400);await req(api+'/roles',admin,{...def,apis:['admin']},400);const r=await req(api+'/roles',admin,def,201);await req(api+'/roles',admin,def,409);
  await req(api+'/users/'+t.id,admin,{version:1,departmentId:d2.id,roleIds:[r.id]},200,'PUT');let me=await req('/me',t.token);assert.equal(me.access.restricted,true);assert.deepEqual(me.access.pages,['cases','info']);assert.deepEqual(me.access.menus,['cases']);assert.equal(me.access.version,2);await req('/ops/cases',t.token);await req('/courses',t.token,undefined,403);await req('/templates',t.token,undefined,403);await req('/ops/events',t.token,{},403);await req('/ops/cases',t.token,{},403);await req('/users',t.token);await req('/ops/unknown',t.token,undefined,403);await req(api+'/roles',t.token,def,403);
  console.log('PASS 页面/菜单独立配置、API真实读写拦截、选人依赖保留，直接调用及未知接口不能绕过');
- const w=await req(api+'/roles',admin,{name:'案例进度记录',pages:['cases'],menus:['cases'],apis:['cases.write']},201);await req(api+'/users/'+s.id,admin,{version:0,roleIds:[r.id,w.id]},200,'PUT');me=await req('/me',s.token);assert.deepEqual(me.access.apis,['cases.read','cases.write']);await req('/ops/cases',s.token,{},403);const p=await req('/ops/cases/1/progress',s.token);await req('/ops/cases/1/progress',s.token,{stage:0,completedActions:['1.1'],version:p.version,caseVersion:p.caseVersion},200,'PUT');await req('/courses/nonexistent',s.token,undefined,403);
+ const w=await req(api+'/roles',admin,{name:'案例进度记录',pages:['cases'],menus:['cases'],apis:['cases.write']},201);await req(api+'/users/'+s.id,admin,{version:0,roleIds:[r.id,w.id]},200,'PUT');me=await req('/me',s.token);assert.deepEqual(me.access.apis,['cases.read','cases.write']);await req('/ops/cases/learning-progress?caseId=1',s.token,undefined,403);await req('/ops/cases/1/practice/submissions',s.token,undefined,403);const p=await req('/ops/cases/1/progress',s.token);await req('/ops/cases/1/progress',s.token,{stage:0,completedActions:['1.1'],version:p.version,caseVersion:p.caseVersion},200,'PUT');await req('/courses/nonexistent',s.token,undefined,403);
  await req(api+'/roles/'+r.id,admin,{...def,apis:[],version:1},200,'PUT');await req('/ops/cases',t.token,undefined,403);await req(api+'/roles/'+r.id,admin,{...def,version:1},409,'PUT');await req(api+'/roles/'+r.id,admin,{...def,version:2},200,'PUT');await req('/ops/cases',t.token);
  console.log('PASS 多角色并集仍受学生身份限制、本人学习进度可写、变更下一请求即时生效及旧版本防覆盖');
  await req(api+'/roles/'+r.id+'/archive',admin,{version:3,archived:true});assert.equal((await req('/me',t.token)).access.restricted,true);await req('/ops/cases',t.token,undefined,403);await req(api+'/users/'+users.other.id,admin,{version:0,roleIds:[r.id]},400,'PUT');await req(api+'/users/'+t.id,admin,{version:2,departmentId:d2.id,roleIds:[r.id]},200,'PUT');await req('/ops/cases',t.token,undefined,403);await req(api+'/roles/'+r.id+'/archive',admin,{version:4,archived:false});await req('/ops/cases',t.token);
@@ -104,9 +104,11 @@ async function main(){root=await mysql.createConnection(options);await root.quer
  await req('/ops/cases/1/progress',users.other.token,undefined,403);
  await req(api+'/roles/'+exactProgress.id+'/archive',admin,{version:2,archived:false});
  await req('/ops/cases/1/progress',users.other.token);
- const forbiddenForStudent=await req(api+'/roles',admin,{...exactDefinition,name:'身份校验测试',apis:['endpoint:POST /ops/cases']},201);
+ await req(api+'/roles',admin,{...exactDefinition,name:'已停用的新增案例接口',apis:['endpoint:POST /ops/cases']},400);
+ const forbiddenForStudent=await req(api+'/roles',admin,{...exactDefinition,name:'身份校验测试',apis:['endpoint:GET /ops/cases/learning-progress','endpoint:GET /ops/cases/:id/practice/submissions']},201);
  await req(api+'/users/'+s.id,admin,{version:1,roleIds:[forbiddenForStudent.id]},200,'PUT');
- await req('/ops/cases',s.token,{},403);
+ await req('/ops/cases/learning-progress?caseId=1&format=xlsx',s.token,undefined,403);
+ await req('/ops/cases/1/practice/submissions',s.token,undefined,403);
  console.log('PASS 单条API目录、方法/模板路径鉴权、查询及尾斜线、角色并集、立即撤权、停用恢复与身份限制');
  const shipEvent=await req('/ops/events',admin,{name:'精确授权走航验收',category:'软件测试',description:'仅测试授权衔接',location:'教室',occurredAt:'2026-01-15T09:00:00Z'},201);
  const shipState=await req('/ops/events/'+shipEvent.id,admin);

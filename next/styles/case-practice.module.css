@@ -1,0 +1,60 @@
+.practice { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; color:#e6f5f7; line-height:1.65; }
+.steps {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.steps button {background:#102f3d;color:#e1f4f6;font:inherit;border:1px solid #416774;text-align:left;padding:8px 12px;cursor:pointer;border-radius:7px}
+.steps button b {font-size:13px;margin-right:11px;display:inline-block;color:#92dcda;font-variant-numeric:tabular-nums}
+.steps button[aria-current],.steps button:not(:disabled):hover{background:#0e535f;color:#fff;border-color:#68d5cd}
+.steps button:disabled {color:#97adb6;background:#10232e;border-color:#273f4a;cursor:default}
+.steps button:disabled b {color:#91abb4}
+.steps button:focus-visible {outline:2px solid #ffdb87;outline-offset:1px}
+.replay {display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;padding:10px 15px;border-radius:8px;background:#113d40;color:#9debd6}
+@media(max-width:815px) {
+ .steps {gap:4px}
+ .steps button {font-size:13px;padding:6px 4px;text-align:center}
+ .steps button b {display:block;margin:0}
+}
+@media(max-width:485px) {
+ .steps {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .steps button {font-size:12px}
+ .steps button b {display:none}
+}
+.practice section { display: grid; gap: 10px; min-width: 0; }
+.practice h3, .practice p { margin: 0; }
+.practice h3,.practice legend,.practice summary { font-weight:650; color:#a2edf2; }
+.practice h3 { font-size:17px; }
+.practice a { color:#8ee3f6; text-decoration:underline; }
+.practice :global(.ant-radio-wrapper-disabled span) { color:#c5dae0; }
+.practice footer>span { color:#c6e6ed; }
+.practice .notes fieldset { background:#142f3b; border-color:#477386; }
+.practice .notes legend { color:#a2edf2; }
+.pointNumber { display:inline-grid; place-items:center; width:20px; height:20px; border-radius:50%; background:#6046a9; color:white; margin-right:7px; }
+.practice label { display: grid; gap: 5px; }
+.practice :global(.ant-radio-wrapper) { display: inline-flex; }
+.practice footer { display: flex; justify-content: flex-end; align-items: center; gap: 12px; border-top: 1px solid #d6e4e9; padding-top: 12px; }
+.map { position:relative; overflow:hidden; height: clamp(280px, 45vh, 500px); background: #153843; border: 1px solid #a7bec9; border-radius: 6px; }
+.map>canvas,.map>div { position:absolute; inset:0; width:100%; height:100%; }
+.picking, .picking canvas { cursor: crosshair; }
+.mapCaption { display: flex; justify-content: space-between; gap: 12px; align-items: center; font-size: 12px; }
+.references { font-size: 13px; }
+.references summary { cursor: pointer; font-weight: 600; }
+.references ul { margin:0; padding:0; list-style:none; }
+.references li { margin-top:10px; overflow-wrap:anywhere; }
+.references li button { margin-block:4px; }
+.references button { margin-left: 8px; }
+.notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.notes fieldset { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 12px; border: 1px solid #c4d7df; border-radius: 6px; }
+.notes legend { width: auto; margin: 0; padding: 0 4px; color: inherit; font-size: 1em; font-weight: 600; }
+.review { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:8px 0; color:#163e4b; }
+.reviewToolbar { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.reviewToolbar>:global(.ant-select) { flex:1 1 240px; min-width:0; }
+.review section { background:#f3f8fa; border:1px solid #d8e6ed; border-radius:9px; padding:14px 18px; }
+.review .map { height:clamp(230px,32vh,360px); }
+.review h3 { margin:0 0 6px; font-size:16px; color:#085869; }
+.review p,.review dl,.review dd { margin:0; overflow-wrap:anywhere; white-space:pre-wrap; }
+.review dt { margin-top:10px; font-weight:600; }
+.practice footer,.mapCaption { flex-wrap:wrap; }
+@media (max-width:640px) {
+ .notes { grid-template-columns:minmax(0,1fr); }
+ .reviewToolbar>:global(.ant-select) { flex-basis:100%; }
+ .practice footer { justify-content:space-between; }
+ .references li button { margin-left:0; display:block; }
+}

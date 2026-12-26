@@ -276,17 +276,38 @@ function register(app, c) {
     await tx(async db => { const room = await one(db, 'SELECT * FROM operation_room WHERE id=? FOR UPDATE', [req.params.id]); check(room, '会商不存在', 404); check(room.owner_id === req.localUser.id || req.localUser.role === 'admin', '只有主持人可结束会商', 403); await rows(db, 'UPDATE operation_room SET closed=1 WHERE id=?', [room.id]); await audit(db, req.localUser, 'room.close', room.event_id || room.id, { roomId: room.id }); }); res.json({ message: '会商已结束' });
   }));
   app.get(`${base}/admin/audit`, route(async (req, res) => { admin(req.localUser); res.json(await rows(pool, 'SELECT a.id,a.action,a.subject_id,a.detail,a.created_at,u.display_name AS actor FROM teaching_audit a JOIN teaching_user u ON u.id=a.actor_id ORDER BY a.id DESC LIMIT 1000')); }));
+  async function checkOpenAssignments(db, userId) {
+    const activeFlows = await rows(db, "SELECT snapshot_json,step_index FROM operation_flow_run WHERE status='running'");
+    check(!activeFlows.some(flow => parse(flow.snapshot_json).steps.slice(flow.step_index)
+      .some(step => step.participants.some(participant => participant.userId === userId))), '该成员仍在运行中的事件流程中承担职责', 409);
+    check(!await one(db, "SELECT id FROM operation_task WHERE assignee_id=? AND status NOT IN ('done','cancelled') LIMIT 1", [userId]), '该成员仍有未完成任务', 409);
+  }
   app.post(`${base}/admin/users/:id/active`, route(async (req, res) => {
     admin(req.localUser); const input = body(req); check(typeof input.active === 'boolean' && req.params.id !== req.localUser.id, '不能停用当前账号');
     await tx(async db => {
-      const u = await one(db, 'SELECT * FROM teaching_user WHERE id=? FOR UPDATE', [req.params.id]); check(u, '账号不存在', 404);
-      if (!input.active) {
-        const activeFlows=await rows(db,"SELECT snapshot_json,step_index FROM operation_flow_run WHERE status='running'");check(!activeFlows.some(r=>JSON.parse(r.snapshot_json).steps.slice(r.step_index).some(s=>s.participants.some(p=>p.userId===u.id))),'该成员仍在运行中的事件流程中承担职责',409);
-        check(!(await one(db, "SELECT id FROM operation_task WHERE assignee_id=? AND status NOT IN ('done','cancelled') LIMIT 1", [u.id])), '该成员仍有未完成任务', 409);
-      }
+      const u = await one(db, 'SELECT id FROM teaching_user WHERE id=? AND deleted_at IS NULL FOR UPDATE', [req.params.id]); check(u, '账号不存在', 404);
+      if (!input.active) await checkOpenAssignments(db, u.id);
       await rows(db, 'UPDATE teaching_user SET active=? WHERE id=?', [input.active, u.id]); if (!input.active) await rows(db, 'DELETE FROM teaching_session WHERE user_id=?', [u.id]);
       await audit(db, req.localUser, 'user.active', u.id, { active: input.active });
     }); res.json({ message: '账号状态已更新' });
+  }));
+  app.delete(`${base}/admin/users/:id`, route(async (req, res) => {
+    admin(req.localUser);
+    await tx(async db => {
+      await one(db, 'SELECT id FROM system_access_state WHERE id=1 FOR UPDATE');
+      const u = await one(db, 'SELECT id,username,role,deleted_at FROM teaching_user WHERE id=? FOR UPDATE', [req.params.id]);
+      check(u, '账号不存在', 404);
+      check(u.id !== req.localUser.id && u.role !== 'admin', '不能删除管理员账号', 403);
+      if (u.deleted_at) return;
+      await checkOpenAssignments(db, u.id);
+      await rows(db, 'UPDATE teaching_user SET active=0,deleted_at=UTC_TIMESTAMP(),access_version=access_version+1 WHERE id=?', [u.id]);
+      await rows(db, 'DELETE FROM teaching_session WHERE user_id=?', [u.id]);
+      await rows(db, 'DELETE FROM system_department_member WHERE user_id=?', [u.id]);
+      await rows(db, 'DELETE FROM system_role_user WHERE user_id=?', [u.id]);
+      await rows(db, 'UPDATE system_access_state SET version=version+1 WHERE id=1');
+      await audit(db, req.localUser, 'user.delete', u.id, { username: u.username, role: u.role });
+    });
+    res.json({ message: '账号已删除' });
   }));
 }
 module.exports = { register };

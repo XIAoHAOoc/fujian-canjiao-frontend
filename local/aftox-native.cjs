@@ -100,7 +100,14 @@ async function runProtocol(answers,station,{timeout=20000,sourceOnly=false}={}){
   const sd=await fs.readFile(path.join(dir,'SD.DAT'));
   const config='[sdl]\nfullscreen=false\n[render]\noutput=surface\n[cpu]\ncycles=fixed 50000\n[mixer]\nnosound=true\n[autoexec]\nmount c "'+dir+'"\nc:\nconfig -securemode\nRUN.BAT\n';
   await fs.writeFile(path.join(dir,'RUN.CONF'),config,'ascii');
-  await exec(path.join(runtime,'dosbox/dosbox.exe'),['-conf',path.join(dir,'RUN.CONF'),'-noautoexec','-c','mount c "'+dir+'"','-c','c:','-c','config -securemode','-c','RUN.BAT'],{cwd:dir,windowsHide:true,timeout,maxBuffer:2*1024*1024,env:{...process.env,SDL_VIDEODRIVER:'dummy',SDL_AUDIODRIVER:'dummy'}});
+  try {
+   await exec(path.join(runtime,'dosbox/dosbox.exe'),['-conf',path.join(dir,'RUN.CONF'),'-noautoexec','-c','mount c "'+dir+'"','-c','c:','-c','config -securemode','-c','RUN.BAT'],{cwd:dir,windowsHide:true,timeout,maxBuffer:2*1024*1024,env:{...process.env,SDL_VIDEODRIVER:'dummy',SDL_AUDIODRIVER:'dummy'}});
+  } catch (error) {
+   const timedOut=error.killed&&error.signal==='SIGTERM';
+   console.warn('AFTOX DOS 运行失败', {timedOut,code:error.code,signal:error.signal,sourceOnly});
+   const message=timedOut?'AFTOX 原程序运行超时。可先恢复教学默认值复测，再逐项核对自填参数。':'AFTOX 原程序异常退出。请核对本地运行环境和当前参数后重试。';
+   throw Object.assign(new Error(message,{cause:error}),{status:timedOut?504:502});
+  }
   need((await fs.readFile(path.join(dir,'DONE.TXT'),'ascii')).includes('DONE'),'原DOS程序未完成',422);
   const report=(await fs.readFile(path.join(dir,'AFT.DAT'),'ascii')).replace(/\x1a/g,''),transcript=await fs.readFile(path.join(dir,'SCREEN.TXT'),'ascii');
   need(!/\b(?:error|out of memory|overflow|division by zero|redo from start|illegal function call)\b/i.test(transcript)&& (sourceOnly||!/Input past end/.test(transcript)),'原DOS程序报错或输入协议不匹配',422);

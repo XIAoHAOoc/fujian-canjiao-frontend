@@ -8,7 +8,7 @@ async function req(url,token,body,status=200){const r=await fetch(base+url,{meth
  const count=async()=>(await pool.query('SELECT COUNT(*) n FROM teaching_session'))[0][0].n;
  const before=await count();await login('student','teacher',403);await login('teacher','student',403);await login('admin','student',403);await login('student','admin',400);assert.equal(await count(),before);
  console.log('PASS 错端及未知端登录在创建会话前拒绝，不能借入口提升身份');
- const teacher=await login('teacher','teacher'),student=await login('student','student');assert.equal((await req('/me',teacher.token)).role,'teacher');assert.equal((await req('/me',student.token)).role,'student');await req('/templates',student.token,undefined,403);await req('/users',student.token,undefined,403);await req('/ops/admin/access',teacher.token,undefined,403);
+ const teacher=await login('teacher','teacher'),student=await login('student','student');assert.equal((await req('/me',teacher.token)).role,'teacher');assert.equal((await req('/me',student.token)).role,'student');await req('/templates',student.token,undefined,410);await req('/users',student.token,undefined,403);await req('/ops/admin/access',teacher.token,undefined,403);
  console.log('PASS 师生独立Bearer会话、真实身份与教师管理接口拦截');
  await req('/logout',teacher.token,{});await req('/me',teacher.token,undefined,401);assert.equal((await req('/me',student.token)).role,'student');assert.equal((await login('student')).user.role,'student');
  console.log('PASS 退出教师端不影响学生会话，旧登录接口兼容');

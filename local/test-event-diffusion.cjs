@@ -37,7 +37,7 @@ async function main(){
  root=await mysql.createConnection(options);await root.query(`CREATE DATABASE ${database}`);pool=mysql.createPool({...options,database});await initializeSchema(pool,{...config,adminPassword:password});server=await new Promise(resolve=>{const s=createApp(pool,{...config,database}).listen(0,'127.0.0.1',()=>resolve(s));});base=`http://127.0.0.1:${server.address().port}/local-api`;
  const admin=await req('/login',null,{username:'admin',password}),users={};for(const [username,role]of [['teacher','teacher'],['student','student'],['observer','student'],['other','student']]){const u=await req('/users',admin.token,{username,role,displayName:username,password},201);users[username]={id:u.id,...await req('/login',null,{username,password})};}
  const {teacher:t,student:s,observer:o,other:x}=users;
- assert.equal((await req('/ops/models/diffusion/catalog',s.token)).items.length,2);
+ assert.equal((await req('/ops/models/diffusion/catalog',s.token)).items.length,6);
  const event=await req('/ops/events',t.token,{name:'虚构事故扩散课堂',category:'课堂',description:'软件验收',location:'虚构',occurredAt:'2026-11-08T12:00:00Z',lon:p.scenario.lon,lat:p.scenario.lat},201);
  await req(`/ops/events/${event.id}/members`,t.token,{version:1,members:[{userId:s.id,role:'operator'},{userId:o.id,role:'observer'}]},200,'PUT');
  const save=(input,eventId,token=s.token,status=201)=>req('/ops/models',token,{name:input.scenario.name+'阶段范围',model:'event-diffusion',input,...(eventId?{eventId}:{})},status);

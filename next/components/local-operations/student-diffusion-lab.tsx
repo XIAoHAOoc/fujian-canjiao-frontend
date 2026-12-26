@@ -1636,7 +1636,7 @@ export default function StudentDiffusionLab({api,user,e,experimentId,revision,on
       <p>{teacher?'按事件开放实验阶段，查看学生提交。':'从待完成列表进入实验，或按事件筛选。'}</p>
     </div><Space wrap>
       {!teacher && !!configId && <Button onClick={()=>go('')}>返回我的扩散实验</Button>}
-      <Button onClick={()=>onChange('subsystem',{subsystem:'spatial'})}>返回一张图教学</Button>
+      <Button onClick={()=>onChange('map')}>返回环境应急一张图</Button>
     </Space></header>
     <Card className={styles.card} title="选择事件">
       <Space wrap>

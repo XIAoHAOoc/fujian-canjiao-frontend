@@ -1,0 +1,30 @@
+* {box-sizing:border-box}
+body {margin:0;background:#082230;color:white;font:14px/1.4 "Microsoft YaHei",sans-serif;overflow:hidden;user-select:none}
+canvas, svg, #pins {position:absolute;inset:0;display:block;width:100%;height:100%}
+canvas {touch-action:none;cursor:grab;outline-offset:-3px}
+canvas:active {cursor:grabbing}
+canvas:focus-visible, button:focus-visible {outline:2px solid #ffdf81}
+svg, #pins {pointer-events:none}
+#route,#routeShadow {fill:none;stroke-linejoin:round;stroke-linecap:round;stroke-width:2.6;stroke:#ffd274}
+#routeShadow {stroke-width:5;stroke:#1b20279c}
+#route.flow {stroke:#89fff0;stroke-dasharray:11 9}
+#credit {position:absolute;bottom:0;right:0;padding:2px 5px;background:#052234b5;color:#ebf3f5;pointer-events:none;font-size:10px}
+body.aerial #comparison {bottom:24px}
+#initial {fill:none;stroke:#ffedbb;stroke-dasharray:6 4;stroke-width:2;filter:drop-shadow(0 1px 1px #062234)}
+#change {fill:none;stroke:#72ecdf;stroke-width:2;stroke-linejoin:round;filter:drop-shadow(0 0 2px #052432)}
+#pins button {--accent:#ffcf6b;pointer-events:auto;position:absolute;margin:0;cursor:pointer;font:600 14px/1.12 "Microsoft YaHei",sans-serif;background:#041a2aed;color:var(--accent);border:1.5px solid currentColor;border-radius:5px;padding:6px 9px;white-space:nowrap;transform:translate(-50%,calc(-100% - 19px));box-shadow:0 3px 12px #02152273}
+#pins button::before, #pins button::after {content:"";position:absolute;left:50%;transform:translateX(-50%);background:var(--accent)}
+#pins button::before {width:2px;top:100%;height:19px}
+#pins button::after {width:7px;height:7px;border:2px solid #092134;top:calc(100% + 15px);box-shadow:0 0 0 2px var(--accent);border-radius:50%}
+#pins button:hover {background:#193b49}
+#pins button[aria-pressed=true] {--accent:#74fff1;box-shadow:0 0 0 3px #1a655d;background:#073b45}
+#pins button.part {padding:0;width:34px;height:34px;border-radius:50%;font-size:16px}
+#pins button.down {transform:translate(-50%,21px)}
+#pins button.down::before {top:auto;bottom:100%}
+#pins button.down::after {top:auto;bottom:calc(100% + 15px)}
+#comparison {position:absolute;bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#041b2ae8;color:#ffecc0;padding:5px 12px;border-radius:4px;font-size:13px;pointer-events:none}
+@media(max-width:480px){
+ #pins button{font-size:12px;padding:5px 6px}
+ #pins button.part{font-size:14px;width:29px;height:29px}
+ #comparison{font-size:11px;padding:4px 7px}
+}

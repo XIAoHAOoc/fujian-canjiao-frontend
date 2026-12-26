@@ -1,0 +1,34 @@
+{
+  "https://yjt.fj.gov.cn/zwgk/sgxxgk_gb/sgdcbg/202501/t20250102_6601366.htm": {
+    "find": ["/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-1/二甲苯装置泄漏爆炸着火.jpg", "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-2/视频监控浮现火灾画面.jpg"],
+    "control": ["/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/02/2-3/中控系统查看.jpg", "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/02/2-3/二甲苯装置源头排查.jpg"],
+    "response": ["/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/01/1-3/监控中心人员电话上报.jpg"],
+    "evacuation": ["/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/02/2-1/人员集合厂区应急点.jpg", "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/02/2-3/敏感点排查.jpg"],
+    "site": ["/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/05/5-2/战勤保障车.png"],
+    "emergency": ["/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/06/6-2/VOCs走航在线监测仪.png", "/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/06/6-2/便携式测油仪.jpg"]
+  },
+  "https://www.cneb.gov.cn/2017/02/16/ARTI1487215456878397.shtml": {
+    "find": ["/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/01/1-1/车辆碰撞道路防护栏侧翻、溶液泄漏.jpg"],
+    "control": ["/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/05/5-2/倒槽罐车.jpg"],
+    "response": ["/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/01/1-3/驾驶人电话上报、公司负责人电话上报画面、接警中心报告.jpg"],
+    "evacuation": ["/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/02/2-1/人员集合国道.jpg"],
+    "site": ["/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/05/5-2/吊车.png"],
+    "emergency": ["/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/06/6-2/便携式甲醇检测仪.png", "/jiao-xue/A市X区K国道甲醇储罐槽车翻车泄漏/06/6-2/便携式水质检测仪.jpg"]
+  },
+  "https://www.shanghai.gov.cn/nw39224/20200821/0001-39224_36933.html": {
+    "find": ["/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/01/1-3/巡检人员上报、监控中心警报响起.jpg"],
+    "control": ["/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/02/2-3/源头排查.jpg"],
+    "response": ["/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/02/2-1/人员集合制冷站罐区、监控中心人员站岗.jpg"],
+    "evacuation": ["/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/01/1-2/巡检人员发现泄漏并撤离开启喷淋、报警和监控浓烟.jpg"],
+    "site": ["/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/05/5-1/出方案动作.jpg"],
+    "emergency": ["/jiao-xue/N省C市Y园区B企业液氨储罐泄漏事件/06/6-2/便携式氨气检测仪.jpg"]
+  },
+  "https://sthjj.gz.gov.cn/zwgk/zyhbdchtkzlygd/xwbd/content/post_2907054.html": {
+    "find": ["/jiao-xue/case-5/污水长水质数据异常.png"],
+    "control": ["/jiao-xue/case-5/源头排查.jpg"],
+    "response": ["/jiao-xue/case-5/G市生态环境局收到事故报告.jpg"],
+    "evacuation": ["/jiao-xue/case-5/敏感点排查.jpg"],
+    "site": ["/jiao-xue/case-5/污染处置.png"],
+    "emergency": ["/jiao-xue/case-5/VOCs便携式检测仪.jpg"]
+  }
+}

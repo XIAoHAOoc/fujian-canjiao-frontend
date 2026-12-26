@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XC 码头三维勘察</title>
+  <link rel="stylesheet" href="./viewer.css">
+</head>
+<body>
+  <canvas tabindex="0" aria-label="三维港区，拖动或按方向键旋转，加减键缩放，Home 键复位"></canvas>
+  <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path id="routeShadow"></path><path id="route"></path>
+    <path id="initial"></path>
+    <path id="change"></path>
+  </svg>
+  <div id="pins" aria-label="三维场景部件"></div>
+  <span id="comparison" hidden></span>
+  <small id="credit" hidden>影像 Esri · Maxar · Earthstar Geographics · GIS User Community</small>
+  <script type="module" src="./viewer.mjs"></script>
+</body>
+</html>

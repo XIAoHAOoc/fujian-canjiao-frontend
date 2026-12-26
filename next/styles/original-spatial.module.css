@@ -1,16 +1,40 @@
 .viewport { position:relative; height:100%; min-height:600px; width:100%; background:#103c46; }
-.map { position:absolute; inset:0; }
+.map,.grid { position:absolute; inset:0; width:100%; height:100%; }
+.grid { pointer-events:none; }
+.panelSwitch,.zoom { position:absolute; display:flex; gap:4px; padding:4px; background:#0b2938e8; border:1px solid #468091; border-radius:6px; }
+.panelSwitch { display:none; }
+.zoom { bottom:42px; left:20px; }
+.zoom button,.panelSwitch button { min-width:34px; min-height:34px; padding-inline:10px; }
+.offline { color:#ffda93; }
+.offline button { color:inherit; border:0; padding:0 4px; text-decoration:underline; cursor:pointer; background:none; }
 .tools,.layers { position:absolute; right:24px; width:220px; padding:16px; color:#e6fbff; background:rgba(20,36,51,.7); backdrop-filter:blur(6px); border-top:2px solid #00d4ff; }
-.tools { right:260px; bottom:100px; display:flex; flex-direction:column; gap:10px; }
-.layers { top:64px; }
+.tools { right:260px; bottom:56px; display:grid; gap:8px; max-height:calc(100% - 150px); overflow:auto; background:#142433f2; }
+.tools h3 { margin:0; }
+.drawingModes,.drawingProgress { display:grid; gap:6px; }
+@media(min-width:901px) {
+  .tools:has(.drawingModes:last-child) {
+    left:200px; right:auto; bottom:42px; width:auto; max-height:none; padding:4px;
+    background:#0b2938e8; border:1px solid #468091; border-radius:6px;
+  }
+  .tools:has(.drawingModes:last-child) h3 { display:none; }
+  .tools .drawingModes:last-child { display:flex; gap:4px; }
+  .tools .drawingModes:last-child button { min-height:34px; padding-inline:12px; }
+}
+.drawingProgress { border-top:1px solid #557987; padding-top:8px; }
+.drawingProgress p,.drawingNote { margin:0; color:#d9edf3; font-size:12px; line-height:1.5; }
+.drawingProgress p[role=alert] { color:#ffd49b; }
+.drawingActions { display:flex; flex-wrap:wrap; gap:6px; }
+.drawingResult { display:block; color:#fff1a5; font-weight:700; font-variant-numeric:tabular-nums; }
+.layers { top:16px; max-height:calc(100% - 62px); overflow:auto; scrollbar-width:thin; scrollbar-color:#427889 #132735; }
+.layers>button { width:100%; margin-bottom:6px; }
 .landmarkSearch { display:block; width:100%; margin:10px 0; }
 .landmarkHint { margin:0 0 10px; color:#b2d4da; font-size:12px; line-height:1.5; }
 .landmarkDetail { position:absolute; z-index:5; left:20px; bottom:48px; width:min(320px,calc(100% - 40px)); padding:16px; color:#e6fbff; background:rgba(9,38,49,.94); border:1px solid #318b9c; box-shadow:0 5px 20px #0007; }
 .landmarkDetail strong { display:block; padding-right:24px; color:#fff; font-size:16px; overflow-wrap:anywhere; }
 .landmarkDetail p { margin:8px 0; font-size:12px; overflow-wrap:anywhere; }
 .landmarkClose { position:absolute; right:8px; top:5px; border:0; background:transparent; color:#e6fbff; font-size:22px; cursor:pointer; }
-.teachingControls { position:absolute; top:64px; left:20px; z-index:4; display:flex; flex-direction:column; gap:8px; width:210px; padding:12px; color:#e6fbff; background:#0d2e3aeb; border-top:2px solid #f6bb53; }
-.teachingControls small { color:#d7c99d; }
+.teachingLayers { display:grid; gap:4px; margin:6px 0 10px; }
+.teachingLayers small { color:#d7c99d; }
 .teachingDetail { position:absolute; z-index:6; left:20px; bottom:55px; width:min(340px,calc(100% - 40px)); padding:16px; color:#e6fbff; background:#0d2e3af2; border:1px solid #e5bd68; box-shadow:0 5px 20px #0007; }
 .teachingDetail strong { display:block; padding-right:24px; font-size:16px; }
 .teachingDetail p { margin:7px 0; font-size:12px; }
@@ -20,15 +44,44 @@
 .teachingNotice small { color:#d4dce0; }
 .layers :global(.ant-checkbox-group) { display:flex; flex-direction:column; gap:10px; margin-bottom:16px; }
 .tools h3,.layers h3 { margin:0 0 10px; font-size:16px; border-bottom:1px solid #6f838a; padding-bottom:10px; }
-.shortcuts { position:absolute; bottom:200px; left:50%; transform:translateX(-50%); }
-.shortcuts button { min-width:120px; background:#12a2bccc!important; color:#f5fdff; border-color:#15b6d6; }
 .status { position:absolute; bottom:0; left:0; padding:4px 12px; font-size:12px; background:#12343ddd; color:#bddee7; }
 .diffusionControls{position:absolute;right:1rem;bottom:1rem;display:flex;flex-wrap:wrap;gap:.5rem;z-index:4;max-width:calc(100% - 2rem)}
 .diffusionControls :global(.ant-btn){background:#123b49e8!important;color:#e8fcff!important;border-color:#56a3b2!important}
 .diffusionLegend{position:absolute;left:1rem;bottom:1rem;z-index:4;display:flex;flex-direction:column;gap:6px;min-width:180px;padding:10px 12px;color:#effcff;background:rgba(13,43,55,.86);border:1px solid rgba(110,220,235,.6);box-shadow:0 4px 16px rgba(0,0,0,.25);backdrop-filter:blur(6px);font-size:12px}
-.diffusionLegend strong{font-size:13px;border-bottom:1px solid rgba(180,240,248,.35);padding-bottom:4px}
-.diffusionLegend span{display:flex;align-items:center;gap:7px;white-space:nowrap}
-.diffusionLegend i{display:inline-block;width:13px;height:13px;border:1px solid rgba(255,255,255,.8);border-radius:50%}
-.error { position:absolute; top:50px; left:20px; max-width:600px; }
-.offline { overflow:auto; height:100%; padding:70px 20px 20px; background:#10343e; }
-@media(max-width:900px) { .viewport{min-height:640px}.tools,.layers{right:12px;width:170px;padding:10px}.tools{right:194px;bottom:80px}.layers{top:64px}.shortcuts{bottom:35px}.shortcuts button{min-width:80px;padding:4px 8px}.status{font-size:10px} }
+.diffusionLegend>strong{font-size:13px;border-bottom:1px solid rgba(180,240,248,.35);padding-bottom:4px}
+.diffusionLegend>span{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.diffusionLegend>span>i{display:inline-block;width:13px;height:13px;border:1px solid rgba(255,255,255,.8);border-radius:50%}
+.slabThresholds{margin:.5rem 0;padding:.45rem .6rem;background:#0d2835;border-block:1px solid #477786}
+.slabThresholds>strong{display:block;color:#b6dfe9;font-size:.75rem}
+.slabThresholds ul{display:grid;gap:.25rem;margin:.3rem 0 0;padding:0;list-style:none}
+.slabThresholds li{display:grid;grid-template-columns:1.4rem minmax(0,1fr) auto;align-items:center;gap:.5rem}
+.slabThresholds li i{height:3px;border-radius:2px}
+.slabThresholds li b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.plumeReadout{position:absolute;right:1rem;top:8.5rem;z-index:4;width:min(20rem,49%);padding:.65rem .85rem;background:#0d2b37f5;color:#effcff;border:1px solid #6ba8b5;border-top:2px solid #48ddf4;line-height:1.45;font-size:12px;box-shadow:0 4px 16px #0005}
+.plumeReadout summary{cursor:pointer;font-size:14px;font-weight:700}
+.plumeReadout dl{margin:.55rem 0}
+.plumeReadout dl div{display:flex;justify-content:space-between;gap:.6rem;padding:.15rem 0}
+.plumeReadout dt,.plumeReadout small{color:#bbdce4}
+.plumeReadout dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.plumeReadout ul{list-style:none;padding:0;margin:.45rem 0}
+.plumeReadout li{display:inline-flex;align-items:center;gap:.3rem;margin-right:.6rem}
+.plumeReadout li i{width:.65rem;height:.65rem;border:1px solid #fff9}
+.plumeReadout small{display:block}
+@media(max-width:850px){.plumeReadout{top:9.5rem;width:min(18rem,calc(100% - 2rem));max-height:31%;overflow:auto}}
+.error { position:absolute; top:92px; left:20px; max-width:min(600px,calc(100% - 40px)); }
+@media(max-width:900px) {
+  .panelSwitch,.zoom { display:flex; top:8px; bottom:auto; left:8px; z-index:4; padding:3px; gap:3px; }
+  .zoom { left:auto; right:8px; }
+  .panelSwitch button,.zoom button { padding-inline:8px; }
+  .layers,.tools { display:none; top:56px; left:8px; right:auto; bottom:auto; width:min(252px,calc(100% - 16px)); max-height:calc(100% - 66px); padding:12px; background:#102e3bf7; z-index:7; }
+  .layers.panelOpen { display:block; }
+  .tools.panelOpen { display:grid; }
+  .tools:has(.drawingProgress),.tools:has(.drawingResult) { top:auto; bottom:8px; width:calc(100% - 16px); max-height:min(42%,200px); }
+  .tools:has(.drawingProgress) h3,.tools:has(.drawingProgress) .drawingModes,.tools:has(.drawingResult) h3,.tools:has(.drawingResult) .drawingModes { display:none; }
+  .drawingProgress { padding:0; border:0; grid-template-columns:minmax(0,1fr) auto; }
+  .drawingProgress p { grid-column:1/-1; }
+  .drawingActions { align-items:center; }
+  .landmarkDetail,.teachingDetail { left:8px; bottom:8px; width:calc(100% - 16px); max-height:min(42%,228px); overflow:auto; padding:12px; }
+  .landmarkClose { width:36px; height:36px; right:2px; top:2px; }
+  .status { padding:3px 7px; font-size:11px; line-height:1.4; }
+}

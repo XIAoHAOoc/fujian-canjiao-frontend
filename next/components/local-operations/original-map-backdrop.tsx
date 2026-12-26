@@ -17,5 +17,7 @@ export default function OriginalMapBackdrop({ api }: any) {
     observer.observe(host.current);
     return () => { clearTimeout(timer); observer.disconnect(); map.remove(); };
   }, [ready, settings.data]);
-  return <><Script src={`${base}/vendors/maptalks/maptalks.min.js`} strategy="afterInteractive" onLoad={() => setReady(true)} onError={() => setUnavailable(true)} /><div ref={host} style={{ position: 'absolute', inset: 0 }} aria-label="原版业务卫星底图" />{(unavailable || settings.error) && <span style={{ position: 'absolute', bottom: 5, right: 12, background: '#102a36dd', color: '#d3edf3', padding: '3px 8px', fontSize: 12 }}>卫星底图暂不可用，业务操作可继续</span>}</>;
+  const markReady = () => { if ((window as any).maptalks) setReady(true); };
+  return <><Script id="original-backdrop-maptalks" src={`${base}/vendors/maptalks/maptalks.min.js`} strategy="afterInteractive"
+    onLoad={markReady} onReady={markReady} onError={() => setUnavailable(true)} /><div ref={host} style={{ position: 'absolute', inset: 0 }} aria-label="原版业务卫星底图" />{(unavailable || settings.error) && <span style={{ position: 'absolute', bottom: 5, right: 12, zIndex: 3, pointerEvents: 'none', background: '#102a36dd', color: '#d3edf3', padding: '3px 8px', fontSize: 12 }}>卫星底图暂不可用，业务操作可继续</span>}</>;
 }

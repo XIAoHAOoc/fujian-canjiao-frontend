@@ -32,7 +32,7 @@ function rings(points) {
   }
   return out;
 }
-function concentrationFill(grid, level, source = {}) {
+function concentrationFill(grid, level, source = {}, { upper, color = '#ff762f', opacity = .34 } = {}) {
   if (!Number.isFinite(level) || level <= 0 || !Array.isArray(grid) || grid.length > 10000) throw new Error('缺少有效浓度阈值或网格');
   const xs = [...new Set(grid.map(p => p.x))].sort((a, b) => a - b), ys = [...new Set(grid.map(p => p.y))].sort((a, b) => a - b);
   const points = new Map(grid.map(p => [p.x + ':' + p.y, p]));
@@ -43,13 +43,16 @@ function concentrationFill(grid, level, source = {}) {
     const a = points.get(xs[x] + ':' + ys[y]), b = points.get(xs[x] + ':' + ys[y + 1]), c = points.get(xs[x + 1] + ':' + ys[y]), d = points.get(xs[x + 1] + ':' + ys[y + 1]);
     // Same diagonal and piecewise-linear interpolation as gas-contours.cjs.
     for (const triangle of [[a, c, d], [a, d, b]]) {
+      if (upper != null && triangle.every(p => p.concentration >= upper)) continue;
       const origin = triangle[0].lon;
       const local = triangle.map(p => ({ ...p, lon: origin + wrap(p.lon - origin) }));
-      for (const ring of rings(clip(local, p => p.concentration, level))) features.push({
+      const above = clip(local, p => p.concentration, level);
+      const band = upper == null ? above : clip(above, p => -p.concentration, -upper);
+      for (const ring of rings(band)) features.push({
         type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] },
-        properties: { name: `≥ ${level} mg/m³ · 已计算网格内区域`,
+        properties: { name: `${upper == null ? `≥ ${level}` : `${level} 至 < ${upper}`} mg/m³ · 已计算网格内区域`,
           description: '按模型地面浓度网格逐三角形线性插值截取超阈值区域；不向网格外延伸。',
-          style: { fill: true, outline: false, fillColor: '#ff762f', fillOpacity: .34, lineOpacity: 0 },
+          style: { fill: true, outline: false, fillColor: color, fillOpacity: opacity, lineOpacity: 0 },
           data: { '模型记录': source.id || '', '阈值（mg/m³）': String(level), '绘图版本': 'grid-threshold-fill-1.0', '范围类别': '本次模型输出的网格内超阈值区域' } }
       });
     }
@@ -69,4 +72,33 @@ function diffusionDisplay(result) {
       note: `橙色为 ≥ ${result.input.mapping.level} mg/m³ 的地面浓度区域，黄色为等值线。${layerNote}` };
   } catch (error) { return { features: boundaries, fillCount: 0, note: `浓度填色不可用：${error.message}。仅显示已校验边界。` }; }
 }
-module.exports = { concentrationFill, diffusionDisplay };
+
+function classroomPlumeDisplay(result) {
+  if (result?.input?.mode !== 'calculation' || result.source?.model !== 'gas' || result.source.output?.unit !== 'mg/m³') return null;
+  const output = result.source.output;
+  const level = result.input.mapping?.level;
+  const firstBand = { lower: level, upper: level * 2, color: '#ffbd50', opacity: .52 };
+  let base;
+  try { base = concentrationFill(output.grid, level, result.source, firstBand); }
+  catch { return null; }
+  const { grid, input } = output;
+  const peak = grid.reduce((a, b) => b.concentration > a.concentration ? b : a);
+  const farthest = grid.reduce((last, p) => {
+    if (p.concentration < level) return last;
+    return !last || p.x > last.x || (p.x === last.x && Math.abs(p.y) < Math.abs(last.y)) ? p : last;
+  }, null);
+  const bands = [
+    firstBand,
+    { lower: level * 2, upper: level * 5, color: '#ff773e' },
+    { lower: level * 5, color: '#e94859' },
+  ].filter(band => peak.concentration >= band.lower);
+  const features = [...base.features, ...bands.slice(1).flatMap(band =>
+    concentrationFill(grid, band.lower, result.source, { ...band, opacity: .52 }).features)];
+  const firstDistance = Math.min(...grid.map(p => p.x));
+  const target = Math.min(input.range, 1.15 * Math.max(farthest?.x ?? 0, peak.x, firstDistance * 2));
+  const end = grid.filter(p => p.y === 0).reduce((nearest, p) => Math.abs(p.x - target) < Math.abs(nearest.x - target) ? p : nearest);
+  return { features: [...features, ...(result.features || [])], bands, level, peak, farthest,
+    clipped: base.clipped, firstDistance, wind: input.wind, bearing: input.bearing,
+    windLine: [[input.lon, input.lat], [end.lon, end.lat]] };
+}
+module.exports = { concentrationFill, diffusionDisplay, classroomPlumeDisplay };

@@ -1,4 +1,3 @@
-import canvasStyle from '../../styles/event-diffusion.module.css';
 import { useEffect, useState } from 'react';
 import {useRouter} from 'next/router';
 import { Alert, Button, Card, Descriptions, Empty, Select, Space, Tabs, Typography } from 'antd';
@@ -30,8 +29,9 @@ export default function Models(props: any) {
   const router=useRouter(),requested=typeof router.query.modelTab==='string'&&['scenario','analytical','slab','aftox-native','aftox','meteorology'].includes(router.query.modelTab)?router.query.modelTab:'scenario';
   const [professional,setProfessional]=useState(false);
   const [tab,setTab]=useState(requested);useEffect(()=>{setTab(requested);},[requested]);
-  if(tab==='scenario'&&!professional)return <DiffusionClassroom {...props} onProfessional={(target='scenario')=>{setProfessional(true);setTab(target);router.replace({pathname:router.pathname,query:{...router.query,modelTab:target}},undefined,{shallow:true});}}/>;
-  return <><Button onClick={()=>{setProfessional(false);setTab('scenario');router.replace({pathname:router.pathname,query:{...router.query,modelTab:'scenario'}},undefined,{shallow:true});}} style={{position:'absolute',right:'1rem',top:'4rem',zIndex:9}}>返回模型实验</Button><Tabs className={tab==='scenario'?canvasStyle.canvasTabs:undefined} activeKey={tab} onChange={value=>{setTab(value);router.replace({pathname:router.pathname,query:{...router.query,modelTab:value}},undefined,{shallow:true});}} items={[{key:'scenario',label:'事故案例 → 模型参数 → 影响范围',children:<EventDiffusion {...props}/>},{key:'analytical',label:'高斯与河流 · 公式实验',children:<AnalyticalModels {...props}/>},
+  if(tab==='scenario'&&!professional&&!props.teachingEvent)return <DiffusionClassroom {...props} onProfessional={(target='scenario')=>{setProfessional(true);setTab(target);router.replace({pathname:router.pathname,query:{...router.query,modelTab:target}},undefined,{shallow:true});}}/>;
+  if(tab==='scenario')return <EventDiffusion {...props}/>;
+  return <><Button onClick={()=>{setProfessional(false);setTab('scenario');const query: typeof router.query={...router.query,modelTab:'scenario'};delete query.teachingCase;router.replace({pathname:router.pathname,query},undefined,{shallow:true});}} style={{position:'absolute',right:'1rem',top:'4rem',zIndex:9}}>返回模型实验</Button><Tabs activeKey={tab} onChange={value=>{setTab(value);router.replace({pathname:router.pathname,query:{...router.query,modelTab:value}},undefined,{shallow:true});}} items={[{key:'scenario',label:'事故案例 → 模型参数 → 影响范围'},{key:'analytical',label:'高斯与河流 · 公式实验',children:<AnalyticalModels {...props}/>},
     {key:'slab',label:'SLAB · 官方重气求解',children:<SlabLab {...props}/>},
     {key:'aftox-native',label:'AFTOX · 原程序计算',children:<AftoxNativeLab {...props}/>},
     {key:'aftox',label:'高斯烟团 · 近似复核',children:<AftoxLab {...props}/>},
