@@ -138,7 +138,7 @@ export default function CaseLearningProgress({api,user,onChange}:{api:any;user:a
             expandable={{expandRowByClick:true,expandedRowRender:row=><StudentDetails row={row}/>}}
             locale={{emptyText:empty}}/>}
           {canReview && practice===data.caseId && <Modal title={'自主实训成果 · '+title} open footer={null} width={960} onCancel={()=>setPractice(undefined)}>
-            <PracticeSubmissions api={api} caseId={data.caseId}/>
+            <PracticeSubmissions api={api} caseId={data.caseId} user={user}/>
           </Modal>}
         </>;
       }}</Loaded>

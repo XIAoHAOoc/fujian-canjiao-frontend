@@ -137,7 +137,7 @@ function CasePlayer({ api: request, active, onChange, user, linked, initialCase,
     <Button icon={<PlayCircleOutlined />} onClick={() => setFilmMode('film')}>视频演示</Button>
     <Button icon={<BlockOutlined />} onClick={() => setFilmMode('model')}>三维勘察</Button>
   </Space>;
-  const hasPractice = user?.role === 'student' && active === 'cases' && !fromExperiment && detailCase?.sourceUrl === quangangIncidentSource && apiAllowed(user,'cases.read','GET',`/ops/cases/${selectedId}/practice`);
+  const hasPractice = user?.role === 'student' && active === 'cases' && !fromExperiment && detailCase?.hasPractice && apiAllowed(user,'cases.read','GET',`/ops/cases/${selectedId}/practice`);
   const practiceState = useLoad(api, hasPractice && mode === 'detail' ? `/ops/cases/${detailCase.eventId}/practice` : null);
   const closePractice = () => { setPracticeOpen(false); practiceState.reload(); };
   useEffect(()=>{if(library.data&&!cases.some(c=>c.eventId===libraryId)){setSelectedId(cases[0]?.eventId||0);setMode('list');}},[library.data]);
@@ -499,13 +499,13 @@ function CasePlayer({ api: request, active, onChange, user, linked, initialCase,
           {filmButton}{reportButton}
           {organizationChart && <Button icon={<ApartmentOutlined aria-hidden="true" />} onClick={openOrganization}>应急组织架构图</Button>}
           {hasPractice && <Button type="primary" onClick={() => setPracticeOpen(true)}>
-            {practiceState.data?.submittedAt ? '查看实训成果' : practiceState.data?.updatedAt ? '继续实训' : '开始实训'}
+            {practiceState.data?.status==='returned' ? '修改并重交实训' : practiceState.data?.submittedAt ? '查看实训成果' : practiceState.data?.updatedAt ? '继续实训' : '开始实训'}
           </Button>}
         </Space>
         </section>
       </div>}
       {playbackMode && <div className={`${s.demonstration} ${mode==='scene'?s.stepMode:s.overviewMode}`}>
-        <div className={s.sceneTools}><Space wrap>{mode==='overview'?<Button icon={<LeftOutlined />} onClick={fromExperiment?()=>setMode('detail'):returnToCases} disabled={saving}>{fromExperiment?'返回案例信息':'退出事件'}</Button>:mode==='scene'?<Button icon={<LeftOutlined />} onClick={backToOverview} disabled={saving}>返回六幕目录</Button>:null}{hasPractice && mode === 'overview' && <Button type="primary" onClick={() => setPracticeOpen(true)}>QG区自主实训</Button>}</Space><span>自学已读 {completed.length}/{totalActions} · {saving ? '正在保存…' : progress?.updatedAt ? '记录已保存' : '尚无学习记录'}</span></div>
+        <div className={s.sceneTools}><Space wrap>{mode==='overview'?<Button icon={<LeftOutlined />} onClick={fromExperiment?()=>setMode('detail'):returnToCases} disabled={saving}>{fromExperiment?'返回案例信息':'退出事件'}</Button>:mode==='scene'?<Button icon={<LeftOutlined />} onClick={backToOverview} disabled={saving}>返回六幕目录</Button>:null}{hasPractice && mode === 'overview' && <Button type="primary" onClick={() => setPracticeOpen(true)}>案例自主实训</Button>}</Space><span>自学已读 {completed.length}/{totalActions} · {saving ? '正在保存…' : progress?.updatedAt ? '记录已保存' : '尚无学习记录'}</span></div>
         {(saveError || progressState.error) && <Alert type="error" message={saveError || progressState.error} action={<Button onClick={() => refresh(r => r + 1)}>刷新记录</Button>} />}
         {mode==='overview'&&<section className={s.overviewPanel} aria-label="案例六幕目录">
           <h2 className={s.panelTitle}>选择一幕开始演示</h2>
@@ -598,7 +598,7 @@ function CasePlayer({ api: request, active, onChange, user, linked, initialCase,
     </>}
     {filmMode && film && <CaseFilm src={film} initialModel={filmMode === 'model'} title={detailCase.eventName} onClose={()=>setFilmMode(null)}
       onPractice={hasPractice?()=>{setFilmMode(null);setPracticeOpen(true);}:undefined}/>}
-    <Modal open={practiceOpen && hasPractice} title="QG区案例自主实训"
+    <Modal open={practiceOpen && hasPractice} title={film ? "QG区案例自主实训" : "案例自主实训"}
       width={1240} destroyOnClose footer={null} closable={false} keyboard={false} maskClosable={false}>
       {practiceOpen && hasPractice && <CasePractice api={api} caseId={detailCase.eventId}
         imagery={settings.data?.mapTileUrl || ''} attribution={settings.data?.mapAttribution || ''} onExit={closePractice} />}

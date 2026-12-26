@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const {randomBytes} = require('node:crypto');
 const { test } = require('node:test');
 const mysql = require('mysql2/promise');
 const { Workbook } = require('exceljs');
@@ -48,7 +49,7 @@ test('学生自学、教师导出与实训查阅互相独立，兼容旧版案�
   const config=JSON.parse(fs.readFileSync('.local/config.json','utf8'));
   const database='fjcj_learning_test_'+Date.now()+'_'+process.pid;
   const options={host:'127.0.0.1',port:config.dbPort,user:'root',password:config.dbPassword,timezone:'Z',charset:'utf8mb4'};
-  const password='Local-Learning-Fixture-Only-2601!';
+  const password=randomBytes(24).toString('base64url');
   const root=await mysql.createConnection(options);
   let created=false, pool, server;
   try {
@@ -92,7 +93,7 @@ test('学生自学、教师导出与实训查阅互相独立，兼容旧版案�
     const current=await request(cases,student);
     assert.equal(current[0].learningComplete,false);
     assert.equal(current[0].hasPractice,true);
-    assert.equal(current.filter(c=>c.hasPractice).length,1);
+    assert.equal(current.filter(c=>c.hasPractice).length,2);
     assert.deepEqual(current[0].learning,summary[0].learning);
     assert.equal((await request(cases+'?view=summary',other))[0].learning.status,'unstarted');
     for(const suffix of ['','&format=xlsx'])await request(report+suffix,student,'GET',null,403);
@@ -138,11 +139,48 @@ test('学生自学、教师导出与实训查阅互相独立，兼容旧版案�
     delivery.response.reconstruction=incident;
     const submitted=await request(practice,other,'PUT',{...delivery,submit:true});
     await request(practice,other,'PUT',{...submitted,submit:false},409);
+    assert.equal(submitted.status,'submitted');
     const submissions=await request(practice+'/submissions',teacher);
     assert.equal(submissions.length,1);
     assert.equal(submissions[0].username,'student2');
     assert.deepEqual(submissions[0].response,delivery.response);
     assert.equal((await request(progress,other)).completedActions.length,0);
+    // Additive review schema must coexist with the earlier submitted harbor result.
+    await initializeSchema(pool,fixture);
+    const harborReview=practice+'/submissions/'+submissions[0].userId+'/'+submitted.caseVersion+'/review';
+    await request(harborReview,other,'PUT',{version:submitted.version,action:'grade',score:100,feedback:'无权评分'},403);
+    const harborReturned=await request(harborReview,teacher,'PUT',{version:submitted.version,action:'return',score:null,feedback:'补充证据'});
+    assert.equal(harborReturned.status,'returned');
+    const harborEdited=await request(practice,other,'PUT',{...harborReturned,response:{...harborReturned.response,uncertainty:'仅本人可见的修改'},submit:false});
+    assert.equal(harborEdited.submittedAt,null);
+    assert.equal((await request(practice+'/submissions',teacher))[0].response.uncertainty,'课堂提交');
+    const harborResubmitted=await request(practice,other,'PUT',{...harborEdited,submit:true});
+    const harborGraded=await request(harborReview,teacher,'PUT',{version:harborResubmitted.version,action:'grade',score:92,feedback:'已补充'});
+    assert.equal(harborGraded.status,'reviewed');
+    assert.equal((await request(practice,other)).review.score,92);
+    await request(practice,other,'PUT',{...harborGraded,submit:false},409);
+
+    // Second built-in case uses a guided schema rather than the harbor-specific form.
+    const guidedCase=current.find(c=>c.hasPractice&&c.eventId!==1);
+    const guidedPath=cases+'/'+guidedCase.eventId+'/practice';
+    const guided=await request(guidedPath,student);
+    assert.equal(guided.template.kind,'guided');
+    assert.ok(guided.template.questions.every(q=>q.correct===undefined));
+    await request(guidedPath,student,'PUT',{...guided,submit:true},400);
+    const guidedAnswer={...guided.response,answers:{medium:['water'],evidence:['time','unit','location'],basis:'案例资料中的监测记录与现场调查',limits:'采样覆盖范围仍待核实'}};
+    const guidedSubmit=await request(guidedPath,student,'PUT',{...guided,response:guidedAnswer,submit:true});
+    const guidedRows=await request(guidedPath+'/submissions',teacher);
+    assert.equal(guidedRows.length,1);
+    assert.equal(guidedRows[0].status,'submitted');
+    assert.ok(guidedRows[0].objectiveResults.every(item=>item.correct));
+    const guidedReview=guidedPath+'/submissions/'+guidedRows[0].userId+'/'+guidedSubmit.caseVersion+'/review';
+    const guidedGraded=await request(guidedReview,teacher,'PUT',{version:guidedSubmit.version,action:'grade',score:85,feedback:'证据完整'});
+    assert.equal(guidedGraded.status,'reviewed');
+    assert.equal((await request(guidedPath,student)).review.score,85);
+    const grades=new Workbook();await grades.xlsx.load(await request(guidedPath+'/submissions?format=xlsx',teacher));
+    assert.equal(grades.worksheets[0].getRow(2).getCell(5).value,85);
+    await request(guidedPath+'/submissions?format=xlsx',other,'GET',null,403);
+
     // Simulate publication of a longer revision while the first student is studying the old one.
     const revised=structuredClone(before.definition);
     revised.stages[0].actions.push({...revised.stages[0].actions[0],id:'new-step'});

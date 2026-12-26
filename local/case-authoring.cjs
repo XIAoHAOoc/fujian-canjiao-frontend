@@ -1,4 +1,5 @@
 const {isDeepStrictEqual}=require('node:util');
+const {practiceTemplate}=require('./case-practice-templates.cjs');
 const {learningSummary,filterStudents,progressSheet,statuses}=require('./case-learning.cjs');
 const {caseDisplay}=require('./case-display.cjs');
 const {pattern,actionImageFields,projectImagePath}=require('./media-paths.cjs');
@@ -88,7 +89,7 @@ async function initialize(pool,library){
 
 function register(app,c){
  const {base,pool,route,tx,rows,one,check,body,parse,excel,audit,teacher}=c;
- const view=r=>({...parse(r.definition_json),eventId:r.id,definitionVersion:r.version,published:true,archived:false,builtin:true,hasPractice:r.builtin_source_key==='scet-case-1',ownerId:r.owner_id,canEdit:false});
+ const view=r=>({...parse(r.definition_json),eventId:r.id,definitionVersion:r.version,published:true,archived:false,builtin:true,hasPractice:!!practiceTemplate(r.builtin_source_key),ownerId:r.owner_id,canEdit:false});
  async function list(req){
   if(req?.query.archived==='true')return [];
   return (await rows(pool,'SELECT * FROM operation_case WHERE builtin=1 AND published=1 AND archived=0 ORDER BY id')).map(view);

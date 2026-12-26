@@ -2,10 +2,12 @@ const {learningTime: stamp}=require('../../../local/case-learning.cjs');
 const {caseDisplay} = require('../../../local/case-display.cjs');
 import { useEffect, useRef, useState } from 'react';
 import Script from 'next/script';
-import { Alert, Button, Empty, Input, Popconfirm, Radio, Select, Space } from 'antd';
+import { Alert, Button, Empty, Input, InputNumber, Popconfirm, Radio, Select, Space } from 'antd';
 import { classroomBasePath } from './classroom-config';
 import { attachCoordinateGrid } from './case-coordinate-grid';
-import { Loaded, useLoad } from './common';
+import { download, Loaded, useLoad } from './common';
+import GuidedPractice, { GuidedAnswers, GuidedResponse, PracticeFeedback, PracticeRecord, lockedPractice, practiceStatusLabels } from './guided-case-practice';
+import { apiAllowed } from './subsystems';
 import HarborExercise, { exercise, HarborSummary, Reconstruction } from './harbor-exercise';
 import HarborViewer from './harbor-viewer';
 import s from '../../styles/case-practice.module.css';
@@ -14,7 +16,7 @@ type Medium = 'air' | 'water';
 type Point = [number, number];
 type Notes = { point: Point | null; time: string; method: string; reason: string };
 type Response = { answer: number | null; air: Notes; water: Notes; uncertainty: string; reconstruction?: Reconstruction };
-type RecordView = { caseVersion: number; version: number; response: Response; updatedAt: string | null; submittedAt: string | null };
+type RecordView = PracticeRecord<Response>;
 type Api = (path: string, options?: any) => Promise<any>;
 
 const { quangangMonitoringQuestion: question } = caseDisplay(require('../../../local/case-textbook-questions.cjs'));
@@ -122,27 +124,65 @@ function PracticeMap({ response, imagery, attribution, onPick, chooseMedium }: {
   </>;
 }
 
-type Submission = RecordView & { userId: string; username: string; displayName: string };
+type Submission = PracticeRecord<Response | GuidedResponse> & { userId: string; username: string; displayName: string; objectiveResults?: { id: string; correct: boolean }[] };
 const submissionKey = (record: Submission) => record.userId + '/' + record.caseVersion;
 
-export function PracticeSubmissions({ api, caseId }: { api: Api; caseId: number }) {
+function ReviewEditor({ api, endpoint, record, onSaved }: { api: Api; endpoint: string; record: Submission; onSaved: () => void }) {
+  const [score,setScore]=useState<number | null>(null);
+  const [feedback,setFeedback]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  const lock=useRef(false);
+  async function save(action: 'grade' | 'return') {
+    if (lock.current) return;
+    lock.current=true;setBusy(true);setError('');
+    try {
+      await api(endpoint,{method:'PUT',body:{version:record.version,action,score:action==='grade'?score:null,feedback}});
+      onSaved();
+    } catch (err:any) { setError(err.message); }
+    finally {lock.current=false;setBusy(false);}
+  }
+  return <section aria-label="教师评阅">
+    <h3>教师评阅</h3>
+    <label>成绩（0～100 分） <InputNumber aria-label="成绩" min={0} max={100} precision={0} value={score} disabled={busy} onChange={value=>setScore(typeof value==='number'?value:null)}/></label>
+    <p><label>反馈与改进建议 <Input.TextArea aria-label="评阅反馈" rows={3} maxLength={2000} showCount disabled={busy} value={feedback} onChange={event=>setFeedback(event.target.value)}/></label></p>
+    {error&&<Alert type="error" showIcon message={error}/>}
+    <Space wrap>
+      <Popconfirm title="确认保存评分？" onConfirm={()=>void save('grade')}><Button type="primary" disabled={busy||score===null||!Number.isInteger(score)||score<0||score>100||!feedback.trim()}>保存评分</Button></Popconfirm>
+      <Popconfirm title="退回后学生可以修改并重交，确认退回？" onConfirm={()=>void save('return')}><Button disabled={busy||!feedback.trim()}>退回修改</Button></Popconfirm>
+    </Space>
+  </section>;
+}
+
+export function PracticeSubmissions({ api, caseId, user }: { api: Api; caseId: number; user: any }) {
   const records = useLoad(api, '/ops/cases/' + caseId + '/practice/submissions');
   const settings = useLoad(api, '/ops/presentation');
   const [selected, setSelected] = useState('');
+  const [exporting,setExporting]=useState(false);
+  const [exportError,setExportError]=useState('');
   return <div className={s.review}>
     <Script src={classroomBasePath + '/vendors/maptalks/maptalks.min.js'} strategy="afterInteractive" />
     <Loaded state={records}>{(items: Submission[]) => {
       const current = items.find(item => submissionKey(item) === selected) || items[0];
-      const response = current?.response;
+      const response = current?.response as Response;
+      const reviewEndpoint = current && '/ops/cases/'+caseId+'/practice/submissions/'+encodeURIComponent(current.userId)+'/'+current.caseVersion+'/review';
       return <>
         <div className={s.reviewToolbar}>
           {!!items.length && <Select showSearch aria-label="查看学生提交" optionFilterProp="label" value={submissionKey(current)}
-            options={items.map(row => ({ value: submissionKey(row), label: row.displayName + '（' + row.username + '） · v' + row.caseVersion }))}
+            options={items.map(row => ({ value: submissionKey(row), label: row.displayName + '（' + row.username + '） · v' + row.caseVersion + ' · ' + practiceStatusLabels[row.status] }))}
             onChange={setSelected}/>}
           <span>已提交 {items.length} 份</span>
           <Button onClick={records.reload} loading={records.loading}>刷新成果</Button>
+          <Button disabled={!items.length||exporting} loading={exporting} onClick={async()=>{
+            setExporting(true);setExportError('');
+            try{await download(api,'/ops/cases/'+caseId+'/practice/submissions?format=xlsx','案例'+caseId+'-实训评阅.xlsx');}catch(err:any){setExportError(err.message);}finally{setExporting(false);}
+          }}>导出评阅结果</Button>
         </div>
+        {exportError&&<Alert type="error" message={exportError}/>}
         {!current ? <Empty description="还没有学生提交实训成果，草稿仅学生本人可见" /> : <>
+          <PracticeFeedback record={current}/>
+          {current.status==='returned' && !current.submittedAt && <Alert type="info" message="显示上次提交的快照，学生未重交的修改仅本人可见。"/>}
+          {current.template.kind==='guided' ? <GuidedAnswers template={current.template} response={current.response as GuidedResponse} objectiveResults={current.objectiveResults}/> : <>
           <p>提交于 {stamp(current.submittedAt)}　案例研判 · {question.choices[response.answer]}</p>
           <section><h3>三维勘察与事故还原</h3><HarborSummary value={response.reconstruction} /></section>
           <PracticeMap response={response} imagery={settings.data?.mapTileUrl || ''} attribution={settings.data?.mapAttribution || ''} />
@@ -152,6 +192,9 @@ export function PracticeSubmissions({ api, caseId }: { api: Api; caseId: number 
             <dl>{noteKeys.map(key => <div key={key}><dt>{fields[key]}</dt><dd>{response[type][key]}</dd></div>)}</dl>
           </section>)}</div>
           <section><h3>待核实事项</h3><p>{response.uncertainty}</p></section>
+          </>}
+          {current.status==='submitted' && !records.loading && reviewEndpoint && apiAllowed(user,'cases.write','PUT',reviewEndpoint) &&
+            <ReviewEditor key={submissionKey(current)+'/'+current.version} api={api} endpoint={reviewEndpoint} record={current} onSaved={records.reload}/>}
         </>}
       </>;
     }}</Loaded>
@@ -165,7 +208,7 @@ function StudentPractice({ api, endpoint, initial, imagery, attribution, onExit 
   const [response, setResponse] = useState(initial.response);
   const [rehearsal, setRehearsal] = useState<Reconstruction | null>(null);
   const [stage, setStage] = useState(() => {
-    if (initial.submittedAt) return 4;
+    if (lockedPractice(initial) || initial.status==='returned') return 4;
     const checks = exercise.assess(initial.response.reconstruction);
     if (!checks.survey) return 0;
     if (!checks.timeline) return 1;
@@ -182,7 +225,7 @@ function StudentPractice({ api, endpoint, initial, imagery, attribution, onExit 
   const [showMissing, setShowMissing] = useState(false);
   const lock = useRef(false);
   const dirty = JSON.stringify(response) !== JSON.stringify(saved.response);
-  const complete = !!saved.submittedAt;
+  const complete = lockedPractice(saved);
   const passed = response.answer === question.correct;
   const reconstruction = rehearsal || response.reconstruction || exercise.blank();
   const checks = exercise.assess(reconstruction);
@@ -233,6 +276,7 @@ function StudentPractice({ api, endpoint, initial, imagery, attribution, onExit 
     if (medium === 'air' && !response.water.point) setMedium('water');
   }
   return <div className={s.practice}>
+    <PracticeFeedback record={saved}/>
     <nav aria-label="自主实训步骤" className={s.steps}>
       {steps.map((label, index) => <button type="button" key={label} aria-current={stage === index ? 'step' : undefined}
         disabled={index > unlocked || (complete && !rehearsal && index < 2 && !response.reconstruction)}
@@ -326,11 +370,11 @@ function StudentPractice({ api, endpoint, initial, imagery, attribution, onExit 
         {!complete && <Button type="primary" disabled={busy} onClick={() => {
           setShowMissing(true);
           if (!missing.length) void save(true);
-        }}>提交并完成</Button>}
+        }}>提交教师评阅</Button>}
       </Space>
     </section>}
     {error && <Alert type="error" showIcon message={error} />}
-    <footer><span aria-live="polite">{busy ? '正在保存…' : dirty ? '草稿待保存' : complete ? `完成于 ${stamp(saved.submittedAt)}` : saved.updatedAt ? '草稿已保存' : '填写后自动保存草稿'}</span>
+    <footer><span aria-live="polite">{busy ? '正在保存…' : dirty ? '草稿待保存' : complete ? practiceStatusLabels[saved.status] + ' · ' + stamp(saved.submittedAt) : saved.updatedAt ? '草稿已保存' : '填写后自动保存草稿'}</span>
       {error && dirty && <Popconfirm title="返回会放弃本次未保存的修改" okText="返回案例" cancelText="继续填写"
         onConfirm={() => exit.current()}><Button>放弃未保存的修改</Button></Popconfirm>}
       <Button disabled={busy} onClick={async () => {
@@ -346,7 +390,9 @@ export default function CasePractice({ api, caseId, imagery, attribution, onExit
   const endpoint = `/ops/cases/${caseId}/practice`;
   const record = useLoad(api, endpoint);
   return <>
-    <Loaded state={record}>{(data: RecordView) => <StudentPractice api={api} endpoint={endpoint} initial={data} imagery={imagery} attribution={attribution} onExit={onExit} />}</Loaded>
+    <Loaded state={record}>{(data: PracticeRecord<Response | GuidedResponse>) => data.template.kind==='guided'
+      ? <GuidedPractice api={api} endpoint={endpoint} initial={data as PracticeRecord<GuidedResponse>} onExit={onExit}/>
+      : <StudentPractice api={api} endpoint={endpoint} initial={data as RecordView} imagery={imagery} attribution={attribution} onExit={onExit} />}</Loaded>
     {(record.loading || record.error) && <Button onClick={onExit}>返回案例</Button>}
   </>;
 }
