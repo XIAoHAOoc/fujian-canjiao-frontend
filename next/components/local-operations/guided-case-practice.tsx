@@ -3,7 +3,8 @@ import { Alert, Button, Checkbox, Input, Popconfirm, Radio, Space, Tag } from 'a
 
 export type PracticeStatus = 'draft' | 'submitted' | 'returned' | 'reviewed';
 export type PracticeReview = { action: 'grade' | 'return'; score: number | null; feedback: string; reviewedAt: string };
-type Question = { id: string; label: string; type: 'single' | 'multiple' | 'text'; options?: { id: string; label: string }[]; maxLength?: number };
+type EvidenceOption = { id: string; label: string; coordinate?: [number, number]; note?: string; source?: string };
+type Question = { id: string; label: string; type: 'single' | 'multiple' | 'text' | 'map'; options?: EvidenceOption[]; maxLength?: number; evidenceSource?: string };
 export type PracticeTemplate = { kind: 'harbor' | 'guided'; id: string; version: number; title: string; introduction?: string; questions?: Question[] };
 export type GuidedResponse = { templateVersion: number; answers: Record<string, string | string[]> };
 export type PracticeRecord<T> = {
@@ -25,6 +26,54 @@ export function PracticeFeedback({ record }: { record: PracticeRecord<unknown> }
   </Space>;
 }
 
+// A compact, offline-capable coordinate plot, rather than an inferred river route or basemap.
+function EvidenceMap({ question, value, disabled = false, onChange }: {
+  question: Question; value: string[]; disabled?: boolean; onChange?: (answer: string[]) => void;
+}) {
+  const options = (question.options || []).filter(option => option.coordinate);
+  if (!options.length) return null;
+  const lons = options.map(option => option.coordinate![0]), lats = options.map(option => option.coordinate![1]);
+  const west = Math.min(...lons) - .5, east = Math.max(...lons) + .5;
+  const south = Math.min(...lats) - .3, north = Math.max(...lats) + .3;
+  const selected = options.find(option => value.includes(option.id));
+  return <Space direction="vertical" style={{ width: '100%', maxWidth: 660 }}>
+    <div role="group" aria-label="地理参照经纬网（北向上）" style={{
+      position: 'relative', height: 250, border: '1px solid #9aafba', borderRadius: 8,
+      color: '#183d4a', backgroundColor: '#edf6f7', overflow: 'hidden'
+    }}>
+      <span style={{ position: 'absolute', right: 10, top: 8, fontSize: 12 }}>北 ↑</span>
+      <div style={{ position: 'absolute', inset: '32px 32px 40px 68px', border: '1px solid #86a2ae',
+        backgroundImage: 'linear-gradient(to right, #c9dce1 1px, transparent 1px), linear-gradient(to bottom, #c9dce1 1px, transparent 1px)',
+        backgroundSize: '25% 25%' }}>
+        {[0, .5, 1].map(fraction => <span key={'x'+fraction} style={{ position: 'absolute', top: '100%', left: fraction*100+'%', transform: 'translateX(-50%)', fontSize: 11, whiteSpace: 'nowrap' }}>
+          {(west + (east-west)*fraction).toFixed(2)}°E
+        </span>)}
+        {[0, .5, 1].map(fraction => <span key={'y'+fraction} style={{ position: 'absolute', right: '100%', top: fraction*100+'%', transform: 'translateY(-50%)', paddingRight: 6, fontSize: 11, whiteSpace: 'nowrap' }}>
+          {(north - (north-south)*fraction).toFixed(2)}°N
+        </span>)}
+        {options.map((option, index) => {
+          const [lon, lat] = option.coordinate!, active = value.includes(option.id);
+          const markerStyle = { position: 'absolute' as const, left: (lon-west)/(east-west)*100+'%',
+            top: (north-lat)/(north-south)*100+'%', transform: 'translate(-50%, -50%)' };
+          return onChange
+            ? <Button key={option.id} shape="circle" size="large" aria-label={option.label} aria-pressed={active}
+                disabled={disabled} type={active?'primary':'default'} style={markerStyle} onClick={()=>onChange([option.id])}>{index+1}</Button>
+            : <span key={option.id} aria-label={option.label+(active?'（已选）':'')} style={{ ...markerStyle, borderRadius: 20, width: 34, height: 34, lineHeight: '34px',
+                textAlign: 'center', background: active?'#1677ff':'#fff', color: active?'#fff':'#183d4a', border: '1px solid #86a2ae' }}>{index+1}</span>;
+        })}
+      </div>
+    </div>
+    <span>课堂经纬网示意，不显示真实河道、采样位置或测量比例尺。</span>
+    {onChange ? <Radio.Group aria-label={question.label} disabled={disabled} value={value[0]}
+      onChange={event=>onChange([event.target.value])}>
+      <Space direction="vertical">{options.map((option,index)=><Radio key={option.id} value={option.id}>{index+1}. {option.label}</Radio>)}</Space>
+    </Radio.Group> : <span>所选地理参照：{selected?.label || '未选择'}</span>}
+    {selected && <Alert type="info" message={selected.label}
+      description={<>{selected.coordinate!.map((coordinate,index)=>coordinate.toFixed(4)+(index?'°N':'°E')).join('，')}。{selected.note} {selected.source && <a href={selected.source} target="_blank" rel="noreferrer">地理参照来源</a>}</>} />}
+    {question.evidenceSource && <a href={question.evidenceSource} target="_blank" rel="noreferrer">案例调查资料</a>}
+  </Space>;
+}
+
 export function GuidedAnswers({ template, response, objectiveResults = [] }: {
   template: PracticeTemplate; response: GuidedResponse; objectiveResults?: { id: string; correct: boolean }[];
 }) {
@@ -33,7 +82,7 @@ export function GuidedAnswers({ template, response, objectiveResults = [] }: {
       const answer = response.answers[q.id], result = objectiveResults.find(item => item.id === q.id);
       return <section key={q.id}>
         <h3>{q.label} {result && <Tag color={result.correct ? 'success' : 'warning'}>{result.correct ? '客观题正确' : '客观题需订正'}</Tag>}</h3>
-        <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{q.type === 'text' ? answer : q.options?.filter(option => answer.includes(option.id)).map(option => option.label).join('；')}</p>
+        {q.type === 'map' ? <EvidenceMap question={q} value={answer as string[]} /> : <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{q.type === 'text' ? answer : q.options?.filter(option => answer.includes(option.id)).map(option => option.label).join('；')}</p>}
       </section>;
     })}
   </Space>;
@@ -82,6 +131,7 @@ export default function GuidedPractice({ api, endpoint, initial, onExit }: {
       <h3>{index+1}. {q.label}</h3>
       {q.type === 'text' ? <Input.TextArea aria-label={q.label} rows={4} maxLength={q.maxLength} showCount disabled={busy}
         value={response.answers[q.id] as string} onChange={event=>change(q.id,event.target.value)} />
+        : q.type === 'map' ? <EvidenceMap question={q} value={response.answers[q.id] as string[]} disabled={busy} onChange={value=>change(q.id,value)} />
         : q.type === 'single' ? <Radio.Group aria-label={q.label} disabled={busy} value={(response.answers[q.id] as string[])[0]}
           onChange={event=>change(q.id,[event.target.value])}><Space direction="vertical">{q.options?.map(option=><Radio key={option.id} value={option.id}>{option.label}</Radio>)}</Space></Radio.Group>
         : <Checkbox.Group aria-label={q.label} disabled={busy} value={response.answers[q.id] as string[]}

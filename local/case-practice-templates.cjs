@@ -16,8 +16,25 @@ const tailings = {
     { id: 'limits', type: 'text', label: '写出一项仍需核实的信息，并解释为什么不能仅凭现有材料得出结论。', maxLength: 1200 }
   ]
 };
-const templates = { 'scet-case-1': harbor, 'public-luming-tailings-2020': tailings };
-const practiceTemplate = key => Object.hasOwn(templates, key) ? templates[key] : null;
+// Snapshot the existing public-case-sites.cjs classroom reference points here.
+// A later update to the case map must not change a previously answered question.
+const tailingsV2 = {
+  ...tailings, version: 2,
+  questions: [
+    ...tailings.questions.slice(0, 2),
+    { id: 'mapReference', type: 'map', label: '在经纬网中选择一处地理参照，用于对照案例调查资料。', options: [
+      { id: 'tieli', label: '铁力城区', coordinate: [128.0257, 46.9842], source: 'https://mapcarta.com/16414558', note: '沿河城市与供水保护的区域参照。' },
+      { id: 'lanxi', label: '兰西城区', coordinate: [126.2814, 46.2536], source: 'https://mapcarta.com/16418130', note: '调查报告提及兰西河段的跟踪监测；标记为城区。' }
+    ], evidenceSource: 'https://www.mee.gov.cn/ywgz/hjyj/yjxy/202105/t20210520_833709.shtml' },
+    { id: 'mapReason', type: 'text', label: '说明所选地理参照与调查资料的关系，并指出为何不能把城区参照直接视为实际采样点。', maxLength: 1200 },
+    ...tailings.questions.slice(2)
+  ]
+};
+const templates = { 'scet-case-1': [harbor], 'public-luming-tailings-2020': [tailings, tailingsV2] };
+function practiceTemplate(key, version) {
+  const versions = Object.hasOwn(templates, key) ? templates[key] : null;
+  return (version === undefined ? versions?.at(-1) : versions?.find(template => template.version === version)) ?? null;
+}
 const publicTemplate = template => {
   if (template.kind === 'harbor') return { ...template };
   return { ...template, questions: template.questions.map(({ correct, ...question }) => question) };
@@ -34,7 +51,7 @@ function normalizeGuided(template, input, check) {
       check(typeof value === 'string' && value.length <= q.maxLength, q.label + '：作答过长或格式无效');
       result.answers[q.id] = value;
     } else {
-      check(Array.isArray(value) && value.length <= (q.type === 'single' ? 1 : q.options.length)
+      check(Array.isArray(value) && value.length <= (q.type === 'single' || q.type === 'map' ? 1 : q.options.length)
         && new Set(value).size === value.length && value.every(id => q.options.some(option => option.id === id)), q.label + '：选项无效');
       result.answers[q.id] = q.options.filter(option => value.includes(option.id)).map(option => option.id);
     }

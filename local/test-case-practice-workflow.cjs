@@ -3,7 +3,9 @@ const { test } = require('node:test');
 const { register, practiceStatus, validateReview } = require('./case-practice.cjs');
 const { practiceTemplate, publicTemplate, emptyGuided, normalizeGuided, missingGuided, objectiveResults } = require('./case-practice-templates.cjs');
 const check = (condition,message,status=400) => { if(!condition) throw Object.assign(new Error(message),{status}); };
-const template = practiceTemplate('public-luming-tailings-2020');
+const template = practiceTemplate('public-luming-tailings-2020', 1);
+const currentTemplate = practiceTemplate('public-luming-tailings-2020');
+const mapAnswers = { mapReference:['lanxi'],mapReason:'城区仅为地理参照，实际采样位置须核实现场记录。' };
 
 test('版本化实训模板：仅返回公开题面，验证题型和必填项，客观题判读独立于教师评分',()=>{
   assert.equal(practiceTemplate('scet-case-1').kind,'harbor');
@@ -24,6 +26,23 @@ test('版本化实训模板：仅返回公开题面，验证题型和必填项�
   assert.deepEqual(missingGuided(template,normalized),[]);
   assert.deepEqual(objectiveResults(template,normalized),[{id:'medium',correct:true},{id:'evidence',correct:true}]);
   assert.equal(objectiveResults(template,{...normalized,answers:{...normalized.answers,evidence:['unit']}})[1].correct,false);
+});
+
+test('地图实训 v2：沿用历史题目，校验单选地理参照，不把开放证据题计为客观题',()=>{
+  assert.equal(currentTemplate.version,2);
+  assert.equal(template.questions.length,4);
+  assert.equal(practiceTemplate('public-luming-tailings-2020', 999),null);
+  assert.equal(practiceTemplate('public-luming-tailings-2020', '2'),null);
+  const response=emptyGuided(currentTemplate);
+  assert.equal(missingGuided(currentTemplate,response).length,6);
+  assert.ok(publicTemplate(currentTemplate).questions.every(q=>!Object.hasOwn(q,'correct')));
+  assert.throws(()=>normalizeGuided(currentTemplate,{...response,answers:{mapReference:['tieli','lanxi']}},check),/选项/);
+  assert.throws(()=>normalizeGuided(currentTemplate,{...response,answers:{mapReference:['unknown']}},check),/选项/);
+  assert.throws(()=>normalizeGuided(currentTemplate,{...response,answers:{mapReference:[[126,46]]}},check),/选项/);
+  const filled=normalizeGuided(currentTemplate,{...response,answers:{medium:['water'],evidence:['time','unit','location'],basis:'资料依据',limits:'待核实',...mapAnswers}},check);
+  assert.deepEqual(missingGuided(currentTemplate,filled),[]);
+  assert.deepEqual(objectiveResults(currentTemplate,filled),[{id:'medium',correct:true},{id:'evidence',correct:true}]);
+  assert.ok(missingGuided(currentTemplate,{...filled,answers:{...filled.answers,mapReason:' '}}).length);
 });
 
 test('评阅校验、旧版数据兼容及状态转换',()=>{
@@ -81,10 +100,15 @@ test('通用实训：学生提交、教师退回、草稿隔离、重交、评�
   register(app,{pool:{},route:fn=>fn,tx:fn=>fn({}),rows,one,check,text:()=>{},parse:JSON.parse,teacher:u=>check(u.role==='teacher','需要教师权限',403),
     audit:async(...args)=>audits.push(args),excel:(_res,_name,_columns,data)=>data});
   const base='/local-api/ops/cases/:id/practice';
-  const call=async(method,suffix,user,body,params={},query={})=>{let result;await routes.get(method+' '+base+suffix)({localUser:users[user],params:{id:'6',...params},body,query},{json:out=>{result=out;}});return result;};
+  const call=async(method,suffix,user,body,params={},query={})=>{let result;const returned=await routes.get(method+' '+base+suffix)({localUser:users[user],params:{id:'6',...params},body,query},{json:out=>{result=out;}});return result??returned;};
+  // A v1 draft created before v2 deployment must continue to use the old questions.
+  records.set(key('student',6,1),{user_id:'student',case_id:6,case_version:1,version:1,
+    response_json:JSON.stringify(emptyGuided(template)),submitted_at:null,updated_at:'2026-12-26'});
   const draft=await call('GET','','student');
   assert.equal(draft.status,'draft');
   assert.equal(draft.template.kind,'guided');
+  assert.equal(draft.template.version,1);
+  await assert.rejects(call('PUT','','student',{...draft,response:emptyGuided(currentTemplate),submit:false}),{status:409});
   const full={templateVersion:1,answers:{medium:['water'],evidence:['time','unit'],basis:'第一次证据',limits:'仍需核实'}};
   await assert.rejects(call('PUT','','student',{...draft,submit:true}),/请先/);
   const submitted=await call('PUT','','student',{...draft,response:full,submit:true});
@@ -108,6 +132,10 @@ test('通用实训：学生提交、教师退回、草稿隔离、重交、评�
   const list=await call('GET','/submissions','teacher');
   assert.equal(list[0].response.answers.basis,full.answers.basis);
   assert.equal(list[0].status,'returned');
+  assert.equal(list[0].template.version,1);
+  const oldExport=await call('GET','/submissions','teacher',null,{}, {format:'xlsx'});
+  assert.equal(oldExport[0].templateVersion,1);
+  assert.equal(oldExport[0].mapReference,'');
   item.version=2;
   assert.equal((await call('GET','','student')).caseVersion,1);
   assert.equal((await call('GET','','student')).latestCaseVersion,2);
@@ -120,4 +148,31 @@ test('通用实训：学生提交、教师退回、草稿隔离、重交、评�
   await assert.rejects(call('PUT','','student',{...grade,submit:false}),{status:409});
   assert.equal(reviews.get(key('student',6,1)).length,2);
   assert.equal(audits.length,2);
+
+  // A new learner receives v2, cannot downgrade or submit without map evidence.
+  const current=await call('GET','','other');
+  assert.equal(current.template.version,2);
+  assert.equal(current.caseVersion,2);
+  await assert.rejects(call('PUT','','other',{...current,response:full,submit:false}),{status:409});
+  const noMap={templateVersion:2,answers:full.answers};
+  await assert.rejects(call('PUT','','other',{...current,response:noMap,submit:true}),/请先/);
+  const newer={...noMap,answers:{...full.answers,...mapAnswers}};
+  const newSubmission=await call('PUT','','other',{...current,response:newer,submit:true});
+  assert.equal(newSubmission.template.version,2);
+  const mixed=await call('GET','/submissions','teacher');
+  assert.equal(mixed.find(row=>row.userId==='student').template.version,1);
+  assert.equal(mixed.find(row=>row.userId==='other').template.version,2);
+  assert.equal(mixed.find(row=>row.userId==='other').objectiveResults.length,2);
+  const newReturn=await call('PUT',reviewPath,'teacher',{version:newSubmission.version,action:'return',score:null,feedback:'解释资料局限'},{userId:'other',caseVersion:'2'});
+  const privateEdit={...newer,answers:{...newer.answers,mapReference:['tieli'],mapReason:'尚未提交的修改'}};
+  const newDraft=await call('PUT','','other',{...newReturn,response:privateEdit,submit:false});
+  const exported=await call('GET','/submissions','teacher',null,{}, {format:'xlsx'});
+  const otherRow=exported.find(row=>row.userId==='other');
+  assert.equal(otherRow.mapReference,'兰西城区');
+  assert.equal(otherRow.mapReason,mapAnswers.mapReason);
+  assert.equal(otherRow.templateVersion,2);
+  assert.equal((await call('GET','','other')).response.answers.mapReason,'尚未提交的修改');
+  const resubmitted=await call('PUT','','other',{...newDraft,submit:true});
+  assert.equal(resubmitted.template.version,2);
+  assert.equal((await call('GET','/submissions','teacher')).find(row=>row.userId==='other').response.answers.mapReference[0],'tieli');
 });

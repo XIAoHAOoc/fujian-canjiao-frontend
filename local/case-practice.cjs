@@ -63,10 +63,17 @@ function register(app, { pool, route, tx, rows, one, check, text, parse, teacher
     // Resume the recorded edition rather than silently abandoning a returned or saved exercise.
     return { ...item, latestVersion: item.version, version: prior?.case_version ?? item.version };
   }
+  function recordedTemplate(item, response) {
+    if (item.template.kind === 'harbor') return item.template;
+    const template = response && Number.isInteger(response.templateVersion)
+      && practiceTemplate(item.builtin_source_key, response.templateVersion);
+    check(template?.kind === 'guided', '历史实训模板不可用，请联系管理员', 409);
+    return template;
+  }
   function view(record, item, review, responseOverride) {
     const response = responseOverride ?? (record ? parse(record.response_json) : item.template.kind === 'harbor' ? emptyResponse() : emptyGuided(item.template));
     return {
-      caseVersion: item.version, latestCaseVersion: item.latestVersion ?? item.version, template: publicTemplate(item.template),
+      caseVersion: item.version, latestCaseVersion: item.latestVersion ?? item.version, template: publicTemplate(recordedTemplate(item, response)),
       version: record?.version ?? 0, response, status: practiceStatus(record, review), review: reviewView(review),
       updatedAt: record?.updated_at ?? null, submittedAt: record?.submitted_at ?? null,
     };
@@ -89,8 +96,11 @@ function register(app, { pool, route, tx, rows, one, check, text, parse, teacher
       await one(db, 'SELECT id FROM teaching_user WHERE id=? FOR UPDATE', [userId]);
       const item = await studentCase(db, req.params.id, userId);
       check(caseVersion === item.version, '案例已更新，请重新打开实训', 409);
-      const response = item.template.kind === 'harbor' ? normalize(input, check, text) : normalizeGuided(item.template, input, check);
       const before = await find(db, userId, item), review = await lastReview(db, userId, item);
+      // Match the originally saved template on every edit/retry, including after return.
+      const template = before ? recordedTemplate(item, parse(before.response_json)) : item.template;
+      if (template.kind === 'guided') check(input?.templateVersion === template.version, '实训模板版本不一致，请重新打开', 409);
+      const response = template.kind === 'harbor' ? normalize(input, check, text) : normalizeGuided(template, input, check);
       const status = practiceStatus(before, review);
       const unchanged = before && JSON.stringify(parse(before.response_json)) === JSON.stringify(response);
       if (unchanged && Boolean(before.submitted_at) === submit && status !== 'returned') return view(before, item, review);
@@ -99,7 +109,7 @@ function register(app, { pool, route, tx, rows, one, check, text, parse, teacher
       if (unchanged && !submit && !before.submitted_at) return view(before, item, review);
       check(version === (before?.version ?? 0), '草稿已在其他窗口更新，请重新打开实训', 409);
       if (submit) {
-        const missing = item.template.kind === 'harbor' ? missingItems(response) : missingGuided(item.template, response);
+        const missing = template.kind === 'harbor' ? missingItems(response) : missingGuided(template, response);
         check(!missing.length, `请先${missing.join('、')}`);
       }
       // A returned record becomes editable; the original reviewed submission remains in review history.
@@ -126,7 +136,7 @@ function register(app, { pool, route, tx, rows, one, check, text, parse, teacher
       // Never reveal a student's unsubmitted amendments to a teacher, including via export.
       const response = !record.submitted_at && review ? parse(review.submitted_response_json) : parse(record.response_json);
       const snapshot = view(record, { ...item, latestVersion: item.version, version: record.case_version }, review, response);
-      return { ...snapshot, objectiveResults: objectiveResults(item.template, response),
+      return { ...snapshot, objectiveResults: objectiveResults(recordedTemplate(item, response), response),
         userId: record.user_id, displayName: record.display_name, username: record.username };
     });
   }
@@ -136,9 +146,13 @@ function register(app, { pool, route, tx, rows, one, check, text, parse, teacher
     const list = await submissions(item);
     if (req.query.format === 'xlsx') {
       const labels = { submitted: '待评阅', returned: '已退回', reviewed: '已评分' };
-      const fields = [['username','学生账号',20],['displayName','姓名',20],['caseVersion','案例版本',14],['status','实训状态',14],['score','评分',12],['feedback','评阅反馈',70]];
+      const fields = [['username','学生账号',20],['displayName','姓名',20],['caseVersion','案例版本',14],['status','实训状态',14],['score','评分',12],['feedback','评阅反馈',70],['templateVersion','实训模板版本',16],['mapReference','地理参照',24],['mapReason','地理证据分析',70]];
       return excel(res, 'case-practice-' + item.id, fields.map(([key,header,width])=>({key,header,width})), list.map(row=>({
-        ...row,status:labels[row.status],score:row.status==='reviewed'?row.review.score:null,feedback:row.review?.feedback??''
+        ...row,status:labels[row.status],score:row.status==='reviewed'?row.review.score:null,feedback:row.review?.feedback??'',
+        templateVersion:row.template.version,
+        mapReference:row.template.questions?.find(q=>q.type==='map' && q.id==='mapReference')?.options
+          .find(option=>option.id===row.response.answers?.mapReference?.[0])?.label??'',
+        mapReason:row.template.kind==='guided'?row.response.answers.mapReason??'':''
       })));
     }
     res.json(list);

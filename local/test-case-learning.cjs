@@ -165,9 +165,10 @@ test('学生自学、教师导出与实训查阅互相独立，兼容旧版案�
     const guidedPath=cases+'/'+guidedCase.eventId+'/practice';
     const guided=await request(guidedPath,student);
     assert.equal(guided.template.kind,'guided');
+    assert.equal(guided.template.version,2);
     assert.ok(guided.template.questions.every(q=>q.correct===undefined));
     await request(guidedPath,student,'PUT',{...guided,submit:true},400);
-    const guidedAnswer={...guided.response,answers:{medium:['water'],evidence:['time','unit','location'],basis:'案例资料中的监测记录与现场调查',limits:'采样覆盖范围仍待核实'}};
+    const guidedAnswer={...guided.response,answers:{medium:['water'],evidence:['time','unit','location'],basis:'案例资料中的监测记录与现场调查',limits:'采样覆盖范围仍待核实',mapReference:['lanxi'],mapReason:'城区用于位置对照，采样点需要现场记录确认'}};
     const guidedSubmit=await request(guidedPath,student,'PUT',{...guided,response:guidedAnswer,submit:true});
     const guidedRows=await request(guidedPath+'/submissions',teacher);
     assert.equal(guidedRows.length,1);
@@ -179,6 +180,8 @@ test('学生自学、教师导出与实训查阅互相独立，兼容旧版案�
     assert.equal((await request(guidedPath,student)).review.score,85);
     const grades=new Workbook();await grades.xlsx.load(await request(guidedPath+'/submissions?format=xlsx',teacher));
     assert.equal(grades.worksheets[0].getRow(2).getCell(5).value,85);
+    assert.equal(grades.worksheets[0].getRow(2).getCell(7).value,2);
+    assert.equal(grades.worksheets[0].getRow(2).getCell(8).value,'兰西城区');
     await request(guidedPath+'/submissions?format=xlsx',other,'GET',null,403);
 
     // Simulate publication of a longer revision while the first student is studying the old one.
