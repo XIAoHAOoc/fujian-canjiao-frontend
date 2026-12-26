@@ -1,6 +1,7 @@
 import { Button, Card, Space, Tag } from 'antd';
 import { Grid, Loaded, stamp, useLoad } from './common';
 import MonitoringExplorer from './monitoring-explorer';
+import MonitoringReader from './monitoring-reader';
 
 export const monitoringPhaseNames = {initial:'事故初期',middle:'事故中期',late:'事故后期'};
 export type ObservationEvidence = {
@@ -50,6 +51,8 @@ export function MonitoringEvidenceTable({records,phaseName,version,selection}:{
 function MonitoringHistory({reference}:{reference:MonitoringReference}) {
   return <>
     <MonitoringExplorer records={reference.records} baselines={reference.baselines} phaseName={reference.phaseName} version={reference.version}/>
+    <MonitoringReader records={reference.records} baselines={reference.baselines} points={reference.points}
+      phaseName={reference.phaseName} version={reference.version}/>
     <h4>原始教学监测记录</h4>
     <MonitoringEvidenceTable records={reference.records} phaseName={reference.phaseName} version={reference.version}/>
     {reference.baselines.length>0&&<details><summary>查看较早阶段记录及来源</summary><MonitoringEvidenceTable records={reference.baselines} phaseName={reference.phaseName} version={reference.version}/></details>}
@@ -60,7 +63,7 @@ export default function LabMonitoringReference({api,eventId,experiment,revision,
   api:any,eventId:string,experiment:string,revision:number,view:'history'|'plans'
 }) {
   const query = new URLSearchParams({eventId});
-  const state = useLoad(api,`/ops/teaching/diffusion/${encodeURIComponent(experiment)}/monitoring?${query}`,revision);
+  const state = useLoad(api,`/ops/teaching/diffusion/${encodeURIComponent(experiment)}/monitoring?${query}`,revision,{keepPreviousData:false});
   return <Loaded state={state}>{(reference:MonitoringReference)=><Card title={view==='plans'?'本阶段参考布点':'本阶段历史监测'}>
     <Space wrap><strong>{reference.event}</strong><Tag>{reference.phaseName} · 配置 v{reference.version}</Tag></Space>
     {view==='plans' ? <>
@@ -73,7 +76,7 @@ export default function LabMonitoringReference({api,eventId,experiment,revision,
       ]}/>
     </> : <>
       <p>这里展示教师开放时保存的记录。对照数据后，返回实验选择记录并填写解读。</p>
-      <MonitoringHistory key={`${experiment}:${reference.version}`} reference={reference}/>
+      <MonitoringHistory key={JSON.stringify([eventId,experiment,reference.version])} reference={reference}/>
     </>}
   </Card>}</Loaded>;
 }

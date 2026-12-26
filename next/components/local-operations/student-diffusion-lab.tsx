@@ -13,6 +13,7 @@ import { MonitoringDifference, MonitoringEvidenceTable, baselineLabel, evidenceL
   type MonitoringBaseline, type ObservationEvidence, type ReferencePoint } from './lab-monitoring-reference';
 import styles from '../../styles/student-diffusion-lab.module.css';
 import MonitoringExplorer from './monitoring-explorer';
+import MonitoringReader from './monitoring-reader';
 import DiffusionReplay, { type ReplayContext, type ReplayHistory } from './diffusion-replay';
 import DiffusionControlledStudy from './diffusion-controlled-study';
 const monitoringAnalysis=require('../../../local/monitoring-explorer.cjs');
@@ -776,7 +777,8 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
       </Space>
       {monitoring.length>0 && <div id={fieldId('monitoring')} className={styles.stepTarget} tabIndex={-1}
         role="group" aria-label="布点建议与监测数据分析">
-        <MonitoringAnswerForm points={landmarks} examples={monitoring} baselines={monitoringBaselines}
+        <MonitoringAnswerForm points={landmarks} examples={monitoring} baselines={monitoringBaselines} referencePoints={referencePoints}
+          readerScope={JSON.stringify([user.id,config.eventId,config.id,config.phase,config.version])}
           phase={config.phase} version={config.version} answer={monitoringAnswer} disabled={writingDisabled}
           recordsId={fieldId('monitoring-records')} recordsToggleId={fieldId('monitoring-records-toggle')}
           filter={evidencePoint && {id:evidencePoint.id,name:evidencePoint.properties.name,records:recordsAtPoint(evidencePoint),
@@ -853,8 +855,8 @@ function ReferencePoints({points}:{points:ReferencePoint[]}) {
   </details>;
 }
 
-function MonitoringAnswerForm({points,examples,baselines,phase,version,answer,disabled,onChange,onLocate,onLocateLandmark,recordsId,recordsToggleId,filter}:{
-  points:Landmark[],examples:ObservationEvidence[],baselines:MonitoringBaseline[],phase:Phase,version:number,
+function MonitoringAnswerForm({points,examples,baselines,referencePoints,readerScope,phase,version,answer,disabled,onChange,onLocate,onLocateLandmark,recordsId,recordsToggleId,filter}:{
+  points:Landmark[],examples:ObservationEvidence[],baselines:MonitoringBaseline[],referencePoints:ReferencePoint[],readerScope:string,phase:Phase,version:number,
   answer:MonitoringAnswer,disabled:boolean,onChange:(answer:MonitoringAnswer)=>void,onLocate?:()=>void,onLocateLandmark?:(id:string)=>void,
   recordsId:string,recordsToggleId:string,filter?:{id:string,name:string,records:ObservationEvidence[],clear:()=>void,locate:()=>void}
 }) {
@@ -901,6 +903,11 @@ function MonitoringAnswerForm({points,examples,baselines,phase,version,answer,di
         target?.focus({preventScroll:true});target?.scrollIntoView({block:'center'});
       }}/>
     </div>
+    <MonitoringReader key={readerScope} records={examples} baselines={baselines} points={referencePoints}
+      phaseName={phaseNames[phase]} version={version} onUse={disabled?undefined:(measurementId,recordVersion)=>{
+        const matching=examples.filter(item=>item.id===measurementId);
+        if(matching.length===1&&matching[0].version===recordVersion)selectFromTable(matching[0]);
+      }}/>
     <label className={styles.field}><span>选用的监测记录</span>
       <Select aria-label="选用的监测记录" value={answer.measurementId||undefined} disabled={disabled} options={examples.map(item=>({value:item.id,label:evidenceLabel(item)}))}
         onChange={chooseRecord}/>
