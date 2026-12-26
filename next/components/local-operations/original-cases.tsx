@@ -13,6 +13,7 @@ import CasePractice from './case-practice';
 import CaseChallenge from './case-challenge';
 import CaseExploration from './case-exploration';
 import CaseStory from './case-story';
+import SandboxEntry from './student-sandbox';
 import { attachCoordinateGrid } from './case-coordinate-grid';
 import { caseOrganizations } from './case-organization-data';
 import {placeCasePhotoCards,separateCasePhotoMarkers,PhotoCardPlacement,PhotoMarkerPlacement} from './case-photo-layout';
@@ -522,7 +523,7 @@ function CasePlayer({ api: request, active, onChange, user, linked, initialCase,
         {progressState.error && <Alert type="error" message={progressState.error} action={<Button onClick={() => refresh(r => r + 1)}>重试</Button>} />}
         {saveError&&<Alert type="error" message={saveError}/>}
         <Space wrap className={s.actions}>{!fromExperiment&&<Button onClick={returnToCases}>返回</Button>}{progressReady&&progress.updatedAt&&<Button onClick={()=>setMode('overview')}>查看六幕目录</Button>}<Button type={hasPractice ? 'default' : 'primary'} disabled={!progressReady} onClick={startPlayback}>{progress?.updatedAt ? progress.caseVersion!==progress.latestVersion&&!fromExperiment?'继续旧版演示':'继续演示' : '开始演示'}</Button>
-          {filmButton}{challengeButton}{explorationButton}{storyButton}{reportButton}
+          {filmButton}{challengeButton}{explorationButton}{storyButton}{user?.role==='student'&&active==='cases'&&!fromExperiment&&<SandboxEntry key={user.id} userId={user.id} compact/>}{reportButton}
           {organizationChart && <Button icon={<ApartmentOutlined aria-hidden="true" />} onClick={openOrganization}>应急组织架构图</Button>}
           {hasPractice && <Button type="primary" onClick={() => setPracticeOpen(true)}>
             {practiceState.data?.status==='returned' ? '修改并重交实训' : practiceState.data?.submittedAt ? '查看实训成果' : practiceState.data?.updatedAt ? '继续实训' : '开始实训'}
@@ -531,7 +532,7 @@ function CasePlayer({ api: request, active, onChange, user, linked, initialCase,
         </section>
       </div>}
       {playbackMode && <div className={`${s.demonstration} ${mode==='scene'?s.stepMode:s.overviewMode}`}>
-        <div className={s.sceneTools}><Space wrap>{mode==='overview'?<Button icon={<LeftOutlined />} onClick={fromExperiment?()=>setMode('detail'):returnToCases} disabled={saving}>{fromExperiment?'返回案例信息':'退出事件'}</Button>:mode==='scene'?<Button icon={<LeftOutlined />} onClick={backToOverview} disabled={saving}>返回六幕目录</Button>:null}{hasPractice && mode === 'overview' && <Button type="primary" onClick={() => setPracticeOpen(true)}>案例自主实训</Button>}{mode==='overview'&&challengeButton}{mode==='overview'&&explorationButton}{mode==='overview'&&storyButton}</Space><span>自学已读 {completed.length}/{totalActions} · {saving ? '正在保存…' : progress?.updatedAt ? '记录已保存' : '尚无学习记录'}</span></div>
+        <div className={s.sceneTools}><Space wrap>{mode==='overview'?<Button icon={<LeftOutlined />} onClick={fromExperiment?()=>setMode('detail'):returnToCases} disabled={saving}>{fromExperiment?'返回案例信息':'退出事件'}</Button>:mode==='scene'?<Button icon={<LeftOutlined />} onClick={backToOverview} disabled={saving}>返回六幕目录</Button>:null}{hasPractice && mode === 'overview' && <Button type="primary" onClick={() => setPracticeOpen(true)}>案例自主实训</Button>}{mode==='overview'&&challengeButton}{mode==='overview'&&explorationButton}{mode==='overview'&&storyButton}{mode==='overview'&&user?.role==='student'&&active==='cases'&&!fromExperiment&&<SandboxEntry key={user.id} userId={user.id} compact/>}</Space><span>自学已读 {completed.length}/{totalActions} · {saving ? '正在保存…' : progress?.updatedAt ? '记录已保存' : '尚无学习记录'}</span></div>
         {(saveError || progressState.error) && <Alert type="error" message={saveError || progressState.error} action={<Button onClick={() => refresh(r => r + 1)}>刷新记录</Button>} />}
         {mode==='overview'&&<section className={s.overviewPanel} aria-label="案例六幕目录">
           <h2 className={s.panelTitle}>选择一幕开始演示</h2>

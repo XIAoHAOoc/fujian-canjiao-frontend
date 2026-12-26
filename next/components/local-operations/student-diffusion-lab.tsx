@@ -12,6 +12,7 @@ import ClassroomStudentRoster, { studentRosterPath } from './classroom-student-r
 import { MonitoringDifference, MonitoringEvidenceTable, baselineLabel, evidenceLabel, matchingBaselines,
   type MonitoringBaseline, type ObservationEvidence, type ReferencePoint } from './lab-monitoring-reference';
 import styles from '../../styles/student-diffusion-lab.module.css';
+import SandboxEntry from './student-sandbox';
 
 const base = '/ops/teaching/diffusion';
 const phaseNames = {initial:'事故初期',middle:'事故中期',late:'事故后期'};
@@ -1638,6 +1639,7 @@ export default function StudentDiffusionLab({api,user,e,experimentId,revision,on
       {!teacher && !!configId && <Button onClick={()=>go('')}>返回我的扩散实验</Button>}
       <Button onClick={()=>onChange('map')}>返回环境应急一张图</Button>
     </Space></header>
+    {!teacher&&!configId&&<SandboxEntry key={user.id} userId={user.id}/>}
     <Card className={styles.card} title="选择事件">
       <Space wrap>
         <Select className={styles.eventSelect} aria-label="选择事件" placeholder={teacher?'选择负责的事件':'选择已加入的事件'} allowClear showSearch optionFilterProp="label"

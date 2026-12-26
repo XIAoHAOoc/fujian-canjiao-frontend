@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Empty, Input } from 'antd';
 import { CheckCircleFilled, PlayCircleOutlined, RightOutlined, SearchOutlined, TrophyOutlined, EnvironmentOutlined, ApartmentOutlined } from '@ant-design/icons';
 import s from '../../styles/case-library.module.css';
+import SandboxEntry from './student-sandbox';
 
 const challenge=require('../../../local/case-challenge.cjs');
 const exploration=require('../../../local/case-exploration.cjs');
@@ -98,8 +99,10 @@ export default function CaseLibrary({cases,selectedId,choose,show,filmSource,stu
         {totalMaps>0&&<span><EnvironmentOutlined/> {currentCollection?.available?`地图档案已收集 ${completedMaps}/${totalMaps} 个地标`:`地图探索 · ${totalMaps} 个地标待调查`}</span>}
         {totalEndings>0&&<span><ApartmentOutlined/> {currentCollection?.available?`剧情结局已发现 ${collectedEndings}/${totalEndings} 个`:`剧情调查室 · ${storyCases.length} 个案例可体验`}</span>}
       </div>
+      {studentId&&<SandboxEntry userId={studentId} compact/>}
       {canFilter&&<button type="button" aria-pressed={onlyUnplayed} onClick={()=>setOnlyUnplayed(value=>!value)}>只看未完成侦探挑战</button>}
     </section>}
+    {studentId&&challengeCases.length===0&&mapCases.length===0&&storyCases.length===0&&<SandboxEntry userId={studentId} compact/>}
     <div className={s.filters} role="group" aria-label="我的学习状态">
       {(Object.keys(filters) as Filter[]).map(key=><button type="button" key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>
         {filters[key]} <span>{key==='all'?visible.length:visible.filter(item=>state(item)===key).length}</span>
