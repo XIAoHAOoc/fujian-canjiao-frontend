@@ -4,6 +4,7 @@ const challenge=require('./case-challenge.cjs');
 const exploration=require('./case-exploration.cjs');
 const storyEngine=require('./case-story.cjs');
 const sandbox=require('./student-sandbox.cjs');
+const expedition=require('./student-expedition.cjs');
 const {caseDisplay}=require('./case-display.cjs');
 const positive=value=>Number.isSafeInteger(value)&&value>0;
 const POINTS={challenge:30,map:10,story:20,sandbox:40};
@@ -54,7 +55,8 @@ function readProgress(catalog,studentId,getItem){
     });
     const record=sandbox.readRecord(getItem(sandbox.recordKey(studentId)));
     const discoveries=sandbox.TASKS.map(task=>({id:task.id,title:task.title,found:!!record?.findings[task.id]}));
-    return {cases,discoveries,titleRaw:getItem(titleKey(studentId))};
+    const raw=getItem(expedition.recordKey(studentId)),expeditionRecord=expedition.readRecord(raw);
+    return {cases,discoveries,titleRaw:getItem(titleKey(studentId)),expeditionRecord,expeditionIssue:!!raw&&!expeditionRecord};
   }catch{return null;}
 }
 
@@ -97,6 +99,7 @@ function mission(id,title,description,kind,count,target,prerequisite,available,c
 function summarize(progress){
   if(!progress)return null;
   const cases=progress.cases;
+  const journey={...expedition.project(progress.expeditionRecord,progress),issue:!!progress.expeditionIssue};
   const metrics={
     challenge:{count:cases.filter(row=>row.challenge.complete).length,total:cases.filter(row=>row.challenge.available).length},
     map:{count:cases.reduce((n,row)=>n+row.map.count,0),total:cases.reduce((n,row)=>n+row.map.total,0)},
@@ -120,6 +123,7 @@ function summarize(progress){
     badge('lab-master','实验发现家','收录全部沙盒实验发现',l.count,l.total,l.total>0),
     badge('all-round','全能探索员','四类玩法均获得至少一项成果',breadth,4,Object.values(metrics).every(mode=>mode.total>0)),
     badge('case-master','案例收藏家','在同一案例集齐侦探、地图与剧情成果',allModes,1,cases.some(row=>row.challenge.available&&row.map.total>0&&row.story.total>0)),
+    badge('curator','档案馆策展人','完成校园档案馆远征并收集三枚印章',journey.completedChapters,expedition.CHAPTERS.length,journey.choices.length>0),
   ];
   const xp=Object.entries(metrics).reduce((n,[id,mode])=>n+mode.count*POINTS[id],0);
   const level=levelFor(xp);
@@ -137,6 +141,6 @@ function summarize(progress){
     mission('story-collection','结局图鉴','尝试不同调查路径，集齐一个案例的结局。','story',fullStories,1,s.count>0,s.total>0,cases,true),
     mission('lab-collection','实验图鉴','完成并收录三个不同的实验发现。','sandbox',l.count,l.total,l.count>0,l.total>0,cases,true),
   ];
-  return {...progress,metrics,level,xp,title,chosenTitle,badges,missions:[...first,...advanced]};
+  return {...progress,expedition:journey,metrics,level,xp,title,chosenTitle,badges,missions:[...first,...advanced]};
 }
 module.exports={POINTS,LEVELS,MODES,buildCatalog,titleKey,readProgress,levelFor,readTitle,summarize};
