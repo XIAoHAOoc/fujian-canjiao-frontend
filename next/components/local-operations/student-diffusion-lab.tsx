@@ -14,6 +14,7 @@ import { MonitoringDifference, MonitoringEvidenceTable, baselineLabel, evidenceL
 import styles from '../../styles/student-diffusion-lab.module.css';
 import MonitoringExplorer from './monitoring-explorer';
 import MonitoringReader from './monitoring-reader';
+import StudentEvidenceReview from './student-evidence-review';
 import DiffusionReplay, { type ReplayContext, type ReplayHistory } from './diffusion-replay';
 import DiffusionControlledStudy from './diffusion-controlled-study';
 const monitoringAnalysis=require('../../../local/monitoring-explorer.cjs');
@@ -737,6 +738,11 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
       draft={values} readOnly={locked} busy={writingDisabled} onLocate={key=>focusField(`parameter-${key}`)}/>}
     {replayFrames.length>0 && <DiffusionReplay frames={replayFrames} scenario={scenario} landmarks={landmarks} fields={fields}
       pending={changed} canTime={!locked&&fields.some(field=>field.key===replayEngine.timeKey(config.config.model)&&field.editable)}/>}
+    <StudentEvidenceReview key={JSON.stringify([user.id,config.eventId,config.id,config.phase,config.version,scenario.id,config.config.model,lab?.id??null])}
+      api={api} scenario={scenario} phaseName={phaseNames[config.phase]} version={config.version} caseVersion={caseVersion} plan={plan}
+      records={monitoring} baselines={monitoringBaselines} frames={replayFrames} landmarks={landmarks} pending={changed}
+      demo={demoCase} demoPath={demoCase&&canReadCases?`${base}/${encodeURIComponent(config.id)}/demo?${new URLSearchParams({eventId:config.eventId})}`:null}
+      demoLink={demoCase&&canReadCases?classroomBasePath+roleHref('student',{module:'cases',demo:demoCase.id,event:config.eventId,experiment:config.id}):null}/>
     {mapReady && <Card title={river?'在河道示意图上判读断面':'在地图上判读假设地标'}
       role="region" aria-label="地图判读" id={fieldId('map-section')} tabIndex={-1} className={`${styles.card} ${styles.stepTarget}`}>
       <ResultMaps key={lab!.result!.id} api={api} user={user} detail={{...detail,lab}} onLandmark={pickFromMap}

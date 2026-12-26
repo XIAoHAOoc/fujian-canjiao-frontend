@@ -12,7 +12,7 @@ type Field={key:string;label:string;unit:string;editable:boolean};
 type XY=[number,number];
 type MapLayer={kind:'point'|'line'|'area';path?:string;point?:XY;style:{fillColor?:string;lineColor?:string;lineWidth?:number}};
 type FrameMap={id:string;skipped:number;direction:XY[]|null;features:MapLayer[]};
-type Projection={w:number;h:number;source:XY;landmarks:{id:string;name:string;point:XY}[];frames:FrameMap[]};
+type Projection={w:number;h:number;source:XY;landmarks:{id:string;name:string;point:XY}[];frames:FrameMap[];samples?:{id:string;count:number;point:XY}[]};
 type Peak={unit:string;upper:number;first:number;last:number;points:{id:string;x:number;y:number}[]};
 type River={range:number;upper:number;unit:string;frames:{id:string;range:number;level:number;profile:{x:number;y:number}[]}[]};
 type Modes={timeKey:'elapsed'|'time'|null;timeFrames:ReplayFrame[];comparisonFrames:ReplayFrame[]};
@@ -22,14 +22,14 @@ const color=(v:string|undefined,fallback:string)=>v&&/^#(?:[0-9a-f]{3}|[0-9a-f]{
 const strokeWidth=(v:number|undefined)=>typeof v==='number'&&Number.isFinite(v)?Math.max(1,Math.min(v,12)):2;
 const percent=(n:number)=>`${Math.max(0,Math.min(1,n))*100}%`;
 
-export function ReplayMap({projection,frame}:{projection:Projection|null;frame:ReplayFrame}){
+export function ReplayMap({projection,frame,selectedSample,showSamples=false}:{projection:Projection|null;frame:ReplayFrame;selectedSample?:string|null;showSamples?:boolean}){
   const grid=useId();
   const layer=projection?.frames.find(item=>item.id===frame.id);
   if(!projection||!layer)return <p className={s.empty}>此快照无法投影到有效坐标图，请查看原计算结果。</p>;
   const {w,h,source,landmarks}=projection;
   return <div className={s.mapCard}>
     <div className={s.chartTitle}><strong>计算图层 · 固定观察视野</strong><span>{frame.result.river?'河道模型':'气体模型'}</span></div>
-    <svg viewBox={`0 0 ${w} ${h}`} className={s.map} role="img" aria-label="当前回放快照的原计算图层，所有保留快照共用同一观察范围">
+    <svg viewBox={`0 0 ${w} ${h}`} className={s.map} role="img" aria-label={showSamples?'原计算图层与原始历史采样坐标并列示意，不代表时空对应':'当前回放快照的原计算图层，所有保留快照共用同一观察范围'}>
       <defs><pattern id={grid} width="38" height="38" patternUnits="userSpaceOnUse"><path d="M0 38 V0 H38" fill="none" stroke="#314a58" strokeWidth=".7"/></pattern></defs>
       <rect width={w} height={h} fill={`url(#${grid})`}/>
       {layer.features.filter(f=>f.kind==='area').map((f,i)=><path key={i} d={f.path} fill={color(f.style.fillColor,'#f7ac59')} opacity=".5" fillRule="evenodd" stroke={color(f.style.fillColor,'#f7ac59')} strokeWidth="1"/>)}
@@ -40,9 +40,16 @@ export function ReplayMap({projection,frame}:{projection:Projection|null;frame:R
       <text x={source[0]+8} y={source[1]-8} className={s.mapText}>模型起点</text>
       {landmarks.map(p=><g key={p.id}><circle cx={p.point[0]} cy={p.point[1]} r="4" fill="#cee8f0" stroke="#29434f" strokeWidth="1"/>
         <text x={p.point[0]+7} y={p.point[1]-7} className={s.mapText}>{p.name}</text></g>)}
+      {showSamples&&[...(projection.samples??[])].sort((a,b)=>Number(a.id===selectedSample)-Number(b.id===selectedSample)).map(p=><g key={p.id}>
+        <title>{(p.id===selectedSample?'所选采样坐标':'历史采样坐标')+' · '+p.count+' 条记录'}</title>
+        {p.id===selectedSample&&<circle cx={p.point[0]} cy={p.point[1]} r="11" fill="none" stroke="#fff" strokeWidth="2"/>}
+        <rect x={p.point[0]-7} y={p.point[1]-7} width="14" height="14" rx="1" fill="none"
+          stroke={p.id===selectedSample?'#f7dc65':'#51ded0'} strokeWidth="2.5"/>
+      </g>)}
       <path d={`M${w-27} 45 V19 m-5 7 l5 -7 l5 7`} stroke="#d8ecf3" strokeWidth="1.5" fill="none"/>
       <text x={w-27} y="15" textAnchor="middle" className={s.mapText}>北</text>
     </svg>
+    {showSamples&&<p className={s.note}>青色方形：原始采样坐标；黄色方形与白环：所选记录坐标。同坐标合并显示；经纬度离线示意不是测距图。采样时刻与模型计算秒数独立，不据图层重合判定采样点的模拟浓度或污染风险。</p>}
     {layer.skipped>0&&<p className={s.note}>{layer.skipped} 个不完整图形未能投影；请核对原计算结果。</p>}
     <p className={s.note}>显示原计算快照的图层与假设地标；所有帧共用视野，不延展轮廓、不推断两帧之间的范围。{frame.result.clipped?'本帧绘制范围有限（结果已裁剪）。':''}</p>
   </div>;

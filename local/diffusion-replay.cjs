@@ -88,15 +88,19 @@ function parseGeometry(g){
   if(g?.type==='MultiPolygon'&&Array.isArray(g.coordinates)&&g.coordinates.length&&g.coordinates.every(polygon))return {kind:'area',lines:g.coordinates.flat()};
   return null;
 }
-function mapProjection(frames,scenario,landmarks=[]){
+function mapProjection(frames,scenario,landmarks=[],samples=[]){
   const source=[scenario?.lon,scenario?.lat];
   if(!coordinate(source))return null;
   const points=landmarks.filter(item=>coordinate(item?.geometry?.coordinates)).map(item=>({id:item.id,name:item.properties?.name??'模型参照',coordinate:item.geometry.coordinates}));
+  // Optional original sampling coordinates are a distinct layer, never landmarks
+  // or model-generated concentrations. All retained frames and points share the view.
+  const samplePoints=(Array.isArray(samples)?samples:[]).filter(item=>text(item?.id)&&coordinate(item.coordinate)&&positive(item.count));
   const parsed=frames.map(f=>({id:f.id,features:f.result.features.map(feature=>({geometry:parseGeometry(feature?.geometry),style:feature?.properties?.style??{}})),
     direction:Array.isArray(f.result.windLine)&&f.result.windLine.length===2&&f.result.windLine.every(coordinate)?f.result.windLine:null}));
   let west=source[0],east=source[0],south=source[1],north=source[1];
   const expand=([lon,lat])=>{west=Math.min(west,lon);east=Math.max(east,lon);south=Math.min(south,lat);north=Math.max(north,lat);};
   for(const item of points)expand(item.coordinate);
+  for(const item of samplePoints)expand(item.coordinate);
   for(const f of parsed){
     for(const feature of f.features)if(feature.geometry)for(const line of feature.geometry.lines)for(const p of line)expand(p);
     f.direction?.forEach(expand);
@@ -106,6 +110,7 @@ function mapProjection(frames,scenario,landmarks=[]){
   const project=([lon,lat])=>[w/2+(lon-(west+east)/2)*lonScale*scale,h/2-(lat-(south+north)/2)*scale];
   const path=line=>'M'+line.map(p=>project(p).join(',')).join(' L');
   return {w,h,source:project(source),landmarks:points.map(p=>({id:p.id,name:p.name,point:project(p.coordinate)})),
+    ...(samplePoints.length?{samples:samplePoints.map(p=>({id:p.id,count:p.count,point:project(p.coordinate)}))}:{}),
     frames:parsed.map(f=>({id:f.id,skipped:f.features.filter(p=>!p.geometry).length,direction:f.direction?.map(project)??null,
       features:f.features.flatMap(p=>!p.geometry?[]:[{kind:p.geometry.kind,style:p.style,
         ...(p.geometry.kind==='point'?{point:project(p.geometry.lines[0][0])}:{path:p.geometry.lines.map(line=>path(line)+(p.geometry.kind==='area'?' Z':'')).join(' ')})}])}))};
