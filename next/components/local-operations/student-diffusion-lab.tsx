@@ -18,6 +18,7 @@ import StudentEvidenceReview from './student-evidence-review';
 import StudentEvidenceBoard, { type EvidenceBoardRequest } from './student-evidence-board';
 import DiffusionReplay, { type ReplayContext, type ReplayHistory } from './diffusion-replay';
 import { ControlledWorkspace } from './diffusion-controlled-study';
+import type {ConfirmedRun} from './diffusion-investigation';
 import StudentToolWorkbench, { type ToolId, type WorkbenchState, type ToolAvailability } from './student-tool-workbench';
 const workbenchEngine=require('../../../local/student-tool-workbench.cjs');
 const monitoringAnalysis=require('../../../local/monitoring-explorer.cjs');
@@ -313,6 +314,8 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   const [monitoringAnalysisNeedsReview,setMonitoringAnalysisNeedsReview]=useState(false);
   const [boardRequest,setBoardRequest]=useState<EvidenceBoardRequest|null>(null);
   const boardSequence=useRef(0);
+  const runSequence=useRef(0);
+  const [confirmedRun,setConfirmedRun]=useState<ConfirmedRun|null>(null);
   const replayContext:ReplayContext = useMemo(()=>({
     studentId:user.id,eventId:config.eventId,configId:config.id,configVersion:config.version,
     scenarioId:scenario.id,phase:config.phase,model:config.config.model,fieldKeys:fields.map(field=>field.key)
@@ -485,7 +488,11 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
           ...(observationsDirty && {observations})}
         : {version:lab?.version,observations};
       const next:Lab = saved ?? (await api(`${path}/${action}`,{method:action==='observations'?'PUT':'POST',body})).lab;
-      if (action==='run') setRunRequestId(null);
+      if (action==='run') {
+        setRunRequestId(null);
+        const scope=replayEngine.identity(replayContext,next);
+        if(scope&&next.result?.id)setConfirmedRun({scope,sequence:++runSequence.current,id:next.result.id});
+      }
       unconfirmedSubmission.current=null;
       setLab(next);
       setReplayHistory(previous=>replayEngine.capture(previous,next,replayContext));
@@ -771,6 +778,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
           setError(null);
           focusField('parameters','start');
         }}>恢复当前结果的参数</Button>}{lab?.status && <Tag>{statusNames[lab.status]}</Tag>}</Space>
+        {replayFrames.length>0&&<div className={styles.notice}><Button size="small" onClick={()=>openTool('controlled')}>进入控制变量实验与预测核对</Button></div>}
         {error?.duringRun && <Alert className={styles.notice} type="error" showIcon message={error.message}/>}
         {changed && <p className={styles.caption}>重新运行会保存已填写的笔记和引用。请依据新地图重做判读，再核对结论。</p>}
       </>}
@@ -823,7 +831,15 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
           pending={changed} canTime={!locked&&fields.some(field=>field.key===replayEngine.timeKey(config.config.model)&&field.editable)}/>,
         controlled:<ControlledWorkspace key={replayScope??'empty'} active={activeTool==='controlled'}
           frames={replayFrames} scenario={scenario} landmarks={landmarks} fields={fields}
-          draft={values} readOnly={locked} busy={writingDisabled} onLocate={key=>focusField(`parameter-${key}`)}/>,
+          draft={values} readOnly={locked} busy={writingDisabled} onLocate={key=>focusField(`parameter-${key}`)}
+          investigationScope={replayScope??undefined} confirmedRun={confirmedRun} onRunLocate={()=>focusField('run','start')}
+          onOrganize={lab?(baseline,candidate)=>{
+            const refs=evidenceBoardEngine.refsForCalculations(baseline,candidate);
+            if(refs){
+              setBoardRequest({scope:boardScope,sequence:++boardSequence.current,refs});
+              openTool('board',false);
+            }
+          }:undefined}/>,
         recap:<StudentEvidenceReview key={boardScope} embedded
           api={api} scenario={scenario} phaseName={phaseNames[config.phase]} version={config.version} caseVersion={caseVersion} plan={plan}
           records={monitoring} baselines={monitoringBaselines} frames={replayFrames} landmarks={landmarks} pending={changed}

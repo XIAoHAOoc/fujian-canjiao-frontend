@@ -28,6 +28,11 @@ function refsForPair(record,frame){
   if(!recordToken||!frameToken)return null;
   return [{key:key('monitoring',record.key),token:recordToken},{key:key('calculation',frame.id),token:frameToken}];
 }
+function refsForCalculations(base,candidate){
+  const first=review.frameToken(base),second=review.frameToken(candidate);
+  if(!first||!second||base.id===candidate.id)return null;
+  return [{key:key('calculation',base.id),token:first},{key:key('calculation',candidate.id),token:second}];
+}
 function catalog({plan,fields,readings,records,baselines,frames,phaseName,version,caseVersion}={}){
   const sources=new Map(),conflicts=new Set();let excluded=0;
   const configVersion='配置 v'+(positive(version)?version:'未记录');
@@ -151,4 +156,4 @@ function summary(state,entries){
     labelled:active.filter(row=>row.item.role!=='unassigned').length,notes:active.filter(row=>text(row.item.note)).length,
     sourceChecked:active.filter(row=>row.item.sourceChecked).length,boundaryChecked:active.filter(row=>row.item.boundaryChecked).length};
 }
-module.exports={MAX_CARDS,MAX_NOTE,KINDS,ROLES,catalog,refsForPair,requestMatches,fresh,view,addSources,edit,move,remove,clear,summary};
+module.exports={MAX_CARDS,MAX_NOTE,KINDS,ROLES,catalog,refsForPair,refsForCalculations,requestMatches,fresh,view,addSources,edit,move,remove,clear,summary};

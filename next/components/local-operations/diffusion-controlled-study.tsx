@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Card, Select, Tag } from 'antd';
 import { BarChartOutlined, ExperimentOutlined } from '@ant-design/icons';
 import { ReplayMap, type ReplayFrame } from './diffusion-replay';
 import type { Landmark, Scenario } from './diffusion-lab-map';
 import s from '../../styles/diffusion-controlled-study.module.css';
+import {InvestigationPanel,useInvestigation,type ConfirmedRun} from './diffusion-investigation';
 
 const engine=require('../../../local/diffusion-controlled-study.cjs');
 const replay=require('../../../local/diffusion-replay.cjs');
@@ -16,7 +17,8 @@ type Study={baseline:ReplayFrame;rows:Row[];eligible:Row[]};
 type Point={id:string;index:number;status:Status;value:number;maximum:number;x:number;y:number};
 type Plot={unit:string;upper:number;min:number;max:number;points:Point[]};
 type Props={frames:ReplayFrame[];scenario:Scenario;landmarks:Landmark[];fields:Field[];draft:Values;
-  readOnly:boolean;busy:boolean;onLocate:(key:string)=>void};
+  readOnly:boolean;busy:boolean;onLocate:(key:string)=>void;investigationScope?:string;confirmedRun?:ConfirmedRun|null;
+  onRunLocate?:()=>void;onOrganize?:(base:ReplayFrame,candidate:ReplayFrame)=>void};
 const labels:Record<Status,string>={baseline:'固定对照组',controlled:'仅目标变量变化',unchanged:'参数相同',threshold:'阈值口径不同',
   multiple:'多项参数变化',other:'改变了其他变量',incompatible:'模型、版本或单位不同',invalid:'参数不完整或字段不同',unavailable:'无法核对'};
 const fmt=(n:number|null|undefined)=>typeof n==='number'&&Number.isFinite(n)?
@@ -49,7 +51,7 @@ function ComparisonPlot({plot,field,selected,onChoose}:{plot:Plot;field:Field;se
   </section>;
 }
 
-export function ControlledWorkspace({frames,scenario,landmarks,fields,draft,readOnly,busy,onLocate,active=true}:Props&{active?:boolean}){
+export function ControlledWorkspace({frames,scenario,landmarks,fields,draft,readOnly,busy,onLocate,investigationScope,confirmedRun,onRunLocate,onOrganize,active=true}:Props&{active?:boolean}){
   const available:Field[]=useMemo(()=>engine.variables(fields),[fields]);
   const [baselineId,setBaselineId]=useState<string>(()=>frames[0]?.id);
   const [target,setTarget]=useState<string>(()=>available[0]?.key);
@@ -67,9 +69,19 @@ export function ControlledWorkspace({frames,scenario,landmarks,fields,draft,read
   const projection=useMemo(()=>active&&study&&selected?replay.mapProjection([study.baseline,selected.frame],scenario,landmarks):null,[active,study,selected,scenario,landmarks]);
   const plot:Plot|null=study?engine.plotStudy(study,target):null;
   const draftCheck:Check|null=study&&!readOnly?engine.checkDraft(study.baseline,draft,target,fields):null;
+  const investigationData={scope:investigationScope??'',frames,fields,draft,baselineId,target,signal:confirmedRun,readOnly,busy};
+  const investigation=useInvestigation(investigationData);
+  const pairRef=useRef<HTMLElement>(null);
+  const [focusPair,setFocusPair]=useState(false);
+  useEffect(()=>{
+    if(!active||!focusPair)return;
+    setFocusPair(false);
+    pairRef.current?.focus({preventScroll:true});
+    pairRef.current?.scrollIntoView({block:'start'});
+  },[active,focusPair]);
   const snapshot=(f:ReplayFrame,i:number)=>`快照 ${i+1} · ${value(f.result.maximum,f.result.unit)}${i===frames.length-1?' · 最近保存':''}`;
   if(!active)return null;
-  if(!available.length)return <Alert type="info" message="当前阶段没有可用于单变量对照的已开放物理模型参数。" description="仍可利用原有计算快照回放和模型地图查看结果；课堂阈值不会作为物理变化量。"/>;
+  if(!available.length&&!investigation.plan)return <Alert type="info" message="当前阶段没有可用于单变量对照的已开放物理模型参数。" description="仍可利用原有计算快照回放和模型地图查看结果；课堂阈值不会作为物理变化量。"/>;
   return <div className={s.workspace}>
     <div className={s.selects}>
       <label>固定对照组<Select showSearch optionFilterProp="label" aria-label="选择固定对照组" value={baseline?.id} placeholder="选择已保存快照"
@@ -77,6 +89,11 @@ export function ControlledWorkspace({frames,scenario,landmarks,fields,draft,read
       <label>观察变量<Select aria-label="选择观察变量" value={field?.key} placeholder="选择已开放参数"
         options={available.map(f=>({value:f.key,label:`${f.label}${f.unit?'（'+f.unit+'）':''}`}))} onChange={chooseVariable}/></label>
     </div>
+    {investigationScope&&<InvestigationPanel data={investigationData} controller={investigation}
+      onLocate={onLocate} onRun={onRunLocate} onOrganize={onOrganize}
+      onCompare={(base,candidate,variable)=>{
+        setBaselineId(base.id);setTarget(variable);setCandidateId(candidate.id);setFocusPair(true);
+      }}/>}
     {!baseline?<Alert type="warning" message="固定基准已不在本页保留的快照中" description="请选择仍可访问的已保存计算作为新的对照组。不会悄悄替换原基准。"/>:!field?<Alert type="info" message="请选择仍在本阶段开放的观察变量"/>:!study?
     <Alert type="warning" message="所选基准或观察变量的记录口径无法核对，请重新选择。"/>:<>
       <div className={s.baseline}>
@@ -112,7 +129,7 @@ export function ControlledWorkspace({frames,scenario,landmarks,fields,draft,read
         {study.eligible.length===0&&<p className={s.note}>尚无符合条件的实验组。{readOnly?'当前为只读状态，只能浏览已经保存的计算。':'使用原有参数表完成另一组允许的计算后，新快照将自动纳入核对。'}</p>}
       </section>
       {plot&&study.eligible.length>0&&<ComparisonPlot plot={plot} field={field} selected={selected?.frame.id} onChoose={setCandidateId}/>}
-      {selected&&compare&&<section className={s.pair} aria-label="基准与实验组对照">
+      {selected&&compare&&<section ref={pairRef} tabIndex={-1} className={s.pair} aria-label="基准与实验组对照">
         <div className={s.chartHeading}><strong>查看所选实验组：快照 {selected.index+1}</strong><span>仅 {field.label} 与基准不同</span></div>
         <div className={s.metrics}>
           <div><span>观察变量</span><strong>{paramValue(baseline.parameters[target],field.unit)} → {paramValue(selected.frame.parameters[target],field.unit)}</strong></div>
