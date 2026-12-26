@@ -16,6 +16,7 @@
 .point { appearance:none; position:absolute; width:15px; height:15px; border:2px solid #287f79; border-radius:50%; background:#287f79; transform:translate(-50%,-50%); cursor:pointer; padding:0; }
 .point[data-kind=baseline] { background:#fff; border-color:#6579aa; border-radius:3px; width:13px; height:13px; }
 .point[data-selected=true] { box-shadow:0 0 0 3px #ecc275; z-index:2; }
+.point[data-focus=true] { outline:1px solid #275c66; outline-offset:4px; z-index:3; }
 .point:focus-visible { z-index:3; outline:3px solid #b37a23; outline-offset:3px; }
 .xAxis { grid-column:2; display:flex; gap:6px; justify-content:space-between; font-size:10px; color:#4b6873; overflow-wrap:anywhere; }
 .xAxis span:last-child { text-align:right; }

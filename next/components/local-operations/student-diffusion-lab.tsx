@@ -14,6 +14,7 @@ import { MonitoringDifference, MonitoringEvidenceTable, baselineLabel, evidenceL
 import styles from '../../styles/student-diffusion-lab.module.css';
 import MonitoringExplorer from './monitoring-explorer';
 const monitoringAnalysis=require('../../../local/monitoring-explorer.cjs');
+const monitoringLocation=require('../../../local/monitoring-location.cjs');
 
 const base = '/ops/teaching/diffusion';
 const phaseNames = {initial:'事故初期',middle:'事故中期',late:'事故后期'};
@@ -526,23 +527,15 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   ] as const;
   const canJudge = !writingDisabled && layer==='gas';
   const proposedPoint = landmarks.find(item=>item.id===monitoringAnswer.landmarkId);
-  const recordsAtPoint = (landmark:Landmark) => {
-    const [lon,lat] = landmark.geometry.coordinates;
-    return monitoring.filter(item=>{
-      if (item.point!==landmark.properties.name) return false;
-      const reference = referencePoints.find(reference=>reference.id===item.pointId);
-      const sampleLon = item.lon ?? reference?.lon;
-      const sampleLat = item.lat ?? reference?.lat;
-      return sampleLon!=null && sampleLat!=null && Math.abs(sampleLon-lon)<=0.00001 && Math.abs(sampleLat-lat)<=0.00001;
-    });
-  };
+  const recordsAtPoint = (landmark:Landmark) => monitoring.filter(item=>
+    monitoringLocation.matchingLandmark(monitoringAnalysis.normalize(item,'current'),landmarks)?.id===landmark.id);
   const pointRecordCount = point ? recordsAtPoint(point).length : 0;
   const evidencePoint = landmarks.find(item=>item.id===evidencePointId);
   const openPointEvidence = (id:string) => {
     setEvidencePointId(id);
     const table = document.getElementById(fieldId('monitoring-records')) as HTMLDetailsElement|null;
     if (table) table.open=true;
-    focusField('monitoring-records-toggle');
+    focusField('monitoring-records-explorer','start');
   };
   const showMonitoringForm = (id:string) => {
     if (monitoringAnswer.landmarkId!==id) update({monitoring:{...monitoringAnswer,landmarkId:id}});
@@ -572,7 +565,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
     {point && monitoring.length>0 && <div>
       {pointRecordCount>0 ? <Button size="small" onClick={()=>openPointEvidence(point.id)}>
         查看此点监测记录（{pointRecordCount}）
-      </Button> : <span className={styles.caption}>本阶段没有与此点匹配的监测记录。</span>}
+      </Button> : <span className={styles.caption}>本阶段没有原始坐标与此参照匹配的监测记录。</span>}
     </div>}
     {point && canJudge && monitoring.length>0 && <Button size="small" onClick={()=>showMonitoringForm(point.id)}>
       {proposedPoint?.id===point.id?'查看此点的布点建议':proposedPoint?'改用此点作为拟布点':'用此点填写布点建议'}
@@ -768,10 +761,10 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
         <MonitoringAnswerForm points={landmarks} examples={monitoring} baselines={monitoringBaselines}
           phase={config.phase} version={config.version} answer={monitoringAnswer} disabled={writingDisabled}
           recordsId={fieldId('monitoring-records')} recordsToggleId={fieldId('monitoring-records-toggle')}
-          filter={evidencePoint && {name:evidencePoint.properties.name,records:recordsAtPoint(evidencePoint),
-            clear:()=>{setEvidencePointId('');focusField('monitoring-records-toggle');},
+          filter={evidencePoint && {id:evidencePoint.id,name:evidencePoint.properties.name,records:recordsAtPoint(evidencePoint),
+            clear:()=>{setEvidencePointId('');focusField('monitoring-records-explorer','start');},
             locate:()=>{pick(evidencePoint.id);goToCurrentMap();}}}
-          onChange={monitoring=>update({monitoring})} onLocate={proposedPoint?()=>{
+          onChange={monitoring=>update({monitoring})} onLocateLandmark={id=>{pick(id);goToCurrentMap();}} onLocate={proposedPoint?()=>{
             pick(proposedPoint.id);
             goToCurrentMap();
           }:undefined}/>
@@ -842,10 +835,10 @@ function ReferencePoints({points}:{points:ReferencePoint[]}) {
   </details>;
 }
 
-function MonitoringAnswerForm({points,examples,baselines,phase,version,answer,disabled,onChange,onLocate,recordsId,recordsToggleId,filter}:{
+function MonitoringAnswerForm({points,examples,baselines,phase,version,answer,disabled,onChange,onLocate,onLocateLandmark,recordsId,recordsToggleId,filter}:{
   points:Landmark[],examples:ObservationEvidence[],baselines:MonitoringBaseline[],phase:Phase,version:number,
-  answer:MonitoringAnswer,disabled:boolean,onChange:(answer:MonitoringAnswer)=>void,onLocate?:()=>void,
-  recordsId:string,recordsToggleId:string,filter?:{name:string,records:ObservationEvidence[],clear:()=>void,locate:()=>void}
+  answer:MonitoringAnswer,disabled:boolean,onChange:(answer:MonitoringAnswer)=>void,onLocate?:()=>void,onLocateLandmark?:(id:string)=>void,
+  recordsId:string,recordsToggleId:string,filter?:{id:string,name:string,records:ObservationEvidence[],clear:()=>void,locate:()=>void}
 }) {
   const record = examples.find(item=>item.id===answer.measurementId);
   const matches = matchingBaselines(record,baselines);
@@ -872,15 +865,16 @@ function MonitoringAnswerForm({points,examples,baselines,phase,version,answer,di
     <details id={recordsId}>
       <summary id={recordsToggleId} className={styles.stepTarget}>{filter ? `${filter.name} · 本阶段监测记录`
         : disabled ? '查看本阶段监测记录' : '查看并选用本阶段监测记录'}</summary>
-      {filter && <Space wrap className={styles.notice}>
-        <Button size="small" onClick={filter.locate}>返回地图查看此点</Button>
-        <Button size="small" onClick={filter.clear}>显示本阶段全部记录</Button>
-      </Space>}
       <MonitoringEvidenceTable records={filter?.records ?? examples} phaseName={phaseNames[phase]} version={version}
         selection={disabled ? undefined : {id:answer.measurementId,choose:selectFromTable}}/>
     </details>
-    <MonitoringExplorer key={`${phase}:${version}:${filter?.name??'all'}`} records={filter?.records??examples} baselines={baselines}
-      phaseName={phaseNames[phase]} version={version} onUse={disabled?undefined:(measurementId,baselineId)=>{
+    <div id={`${recordsId}-explorer`} tabIndex={-1} className={styles.stepTarget} role="group" aria-label="采样点位与时间图">
+      {filter && <Space wrap className={styles.notice}><Tag>已筛选：{filter.name}</Tag>
+        <Button size="small" onClick={filter.locate}>返回地图查看此点</Button>
+        <Button size="small" onClick={filter.clear}>显示本阶段全部记录</Button>
+      </Space>}
+    <MonitoringExplorer key={`${phase}:${version}:${filter?.id??'all'}`} records={filter?.records??examples} baselines={baselines} landmarks={points} onLocateLandmark={onLocateLandmark}
+      phaseName={phaseNames[phase]} version={version} referenceRecords={examples} onUse={disabled?undefined:(measurementId,baselineId)=>{
         const chosen=examples.find(item=>item.id===measurementId);
         if(!chosen||examples.filter(item=>item.id===measurementId).length!==1||baselineId&&(!matchingBaselines(chosen,baselines).some(item=>item.id===baselineId)||baselines.filter(item=>item.id===baselineId).length!==1))return;
         setAnalysisNeedsReview(Boolean(answer.analysis.trim()));
@@ -888,6 +882,7 @@ function MonitoringAnswerForm({points,examples,baselines,phase,version,answer,di
         const target=document.getElementById(`${id}-analysis`);
         target?.focus({preventScroll:true});target?.scrollIntoView({block:'center'});
       }}/>
+    </div>
     <label className={styles.field}><span>选用的监测记录</span>
       <Select aria-label="选用的监测记录" value={answer.measurementId||undefined} disabled={disabled} options={examples.map(item=>({value:item.id,label:evidenceLabel(item)}))}
         onChange={chooseRecord}/>
