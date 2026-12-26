@@ -15,11 +15,13 @@ import styles from '../../styles/student-diffusion-lab.module.css';
 import MonitoringExplorer from './monitoring-explorer';
 import MonitoringReader from './monitoring-reader';
 import StudentEvidenceReview from './student-evidence-review';
+import StudentEvidenceBoard, { type EvidenceBoardRequest } from './student-evidence-board';
 import DiffusionReplay, { type ReplayContext, type ReplayHistory } from './diffusion-replay';
 import DiffusionControlledStudy from './diffusion-controlled-study';
 const monitoringAnalysis=require('../../../local/monitoring-explorer.cjs');
 const monitoringLocation=require('../../../local/monitoring-location.cjs');
 const replayEngine=require('../../../local/diffusion-replay.cjs');
+const evidenceBoardEngine=require('../../../local/student-evidence-board.cjs');
 
 const base = '/ops/teaching/diffusion';
 const phaseNames = {initial:'事故初期',middle:'事故中期',late:'事故后期'};
@@ -302,6 +304,9 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   const choices = river?riverAnswers:answerOptions;
   const movementLabel = puff?'烟团移动方向':'烟羽扩散去向';
   const [lab,setLab] = useState(detail.lab);
+  const boardScope=JSON.stringify([user.id,config.eventId,config.id,config.phase,config.version,scenario.id,config.config.model,lab?.id??null]);
+  const [boardRequest,setBoardRequest]=useState<EvidenceBoardRequest|null>(null);
+  const boardSequence=useRef(0);
   const replayContext:ReplayContext = useMemo(()=>({
     studentId:user.id,eventId:config.eventId,configId:config.id,configVersion:config.version,
     scenarioId:scenario.id,phase:config.phase,model:config.config.model,fieldKeys:fields.map(field=>field.key)
@@ -738,11 +743,15 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
       draft={values} readOnly={locked} busy={writingDisabled} onLocate={key=>focusField(`parameter-${key}`)}/>}
     {replayFrames.length>0 && <DiffusionReplay frames={replayFrames} scenario={scenario} landmarks={landmarks} fields={fields}
       pending={changed} canTime={!locked&&fields.some(field=>field.key===replayEngine.timeKey(config.config.model)&&field.editable)}/>}
-    <StudentEvidenceReview key={JSON.stringify([user.id,config.eventId,config.id,config.phase,config.version,scenario.id,config.config.model,lab?.id??null])}
+    <StudentEvidenceReview key={boardScope}
       api={api} scenario={scenario} phaseName={phaseNames[config.phase]} version={config.version} caseVersion={caseVersion} plan={plan}
       records={monitoring} baselines={monitoringBaselines} frames={replayFrames} landmarks={landmarks} pending={changed}
       demo={demoCase} demoPath={demoCase&&canReadCases?`${base}/${encodeURIComponent(config.id)}/demo?${new URLSearchParams({eventId:config.eventId})}`:null}
-      demoLink={demoCase&&canReadCases?classroomBasePath+roleHref('student',{module:'cases',demo:demoCase.id,event:config.eventId,experiment:config.id}):null}/>
+      demoLink={demoCase&&canReadCases?classroomBasePath+roleHref('student',{module:'cases',demo:demoCase.id,event:config.eventId,experiment:config.id}):null}
+      onOrganize={lab?(record,frame)=>{
+        const refs=evidenceBoardEngine.refsForPair(record,frame);
+        if(refs)setBoardRequest({scope:boardScope,sequence:++boardSequence.current,refs});
+      }:undefined}/>
     {mapReady && <Card title={river?'在河道示意图上判读断面':'在地图上判读假设地标'}
       role="region" aria-label="地图判读" id={fieldId('map-section')} tabIndex={-1} className={`${styles.card} ${styles.stepTarget}`}>
       <ResultMaps key={lab!.result!.id} api={api} user={user} detail={{...detail,lab}} onLandmark={pickFromMap}
@@ -796,6 +805,10 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
           }:undefined}/>
       </div>}
     </Card>}
+    {lab&&<StudentEvidenceBoard key={boardScope} scope={boardScope} request={boardRequest} phaseName={phaseNames[config.phase]}
+      version={config.version} caseVersion={caseVersion} plan={plan} fields={fields} readings={readings}
+      records={monitoring} baselines={monitoringBaselines} frames={replayFrames} pending={changed} locked={locked}
+      onLocate={writeupReady&&!writingDisabled?target=>focusField(target):undefined}/>}
     {writeupReady && <Card title="实验结论与提交" role="region" aria-label="实验结论与提交" id={fieldId('submitted')} tabIndex={-1}
       className={`${styles.card} ${styles.stepTarget}`}>
       <div className={styles.writeup}>
@@ -1606,7 +1619,7 @@ Pick<Props,'api'|'user'|'onChange'|'onExitGuardChange'> & {
 }
 
 function OpenStudentExperiment({configId,...props}:StudentExperimentContext & {configId:string}) {
-  const detail = useLoad(props.api,`${base}/${configId}`);
+  const detail = useLoad(props.api,`${base}/${configId}`,0,{keepPreviousData:false});
   return <Loaded state={detail}>{(data:Detail)=><StudentExperiment {...props} detail={data}/>}</Loaded>;
 }
 
@@ -1726,7 +1739,7 @@ export default function StudentDiffusionLab({api,user,e,experimentId,revision,on
     {teacher && eventId && available.data && <TeacherExperiment key={eventId} api={api} user={user} eventId={eventId}
       cases={available.data.cases} configs={configs} eventClosed={events.find(event=>event.id===eventId)?.stage==='closed'}
       onChange={onChange} onChanged={available.reload} onExitGuardChange={onExitGuardChange}/>}
-    {!teacher && configId && <OpenStudentExperiment key={configId} configId={configId} api={api} user={user}
+    {!teacher && configId && <OpenStudentExperiment key={JSON.stringify([user.id,configId])} configId={configId} api={api} user={user}
       entries={configs.filter(item=>item.scenarioId===selectedConfig?.scenarioId)}
       phaseList={available} eventClosed={events.find(event=>event.id===eventId)?.stage==='closed'}
       onStage={(id,focus='navigation')=>{requestedStage.current={id,focus};go(eventId,id);}} takeStageFocus={takeStageFocus}

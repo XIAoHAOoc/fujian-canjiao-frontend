@@ -18,7 +18,7 @@ type Pair={key:string;recordKey:string;frameId:string;recordToken:string;frameTo
 type PlanField={key:string;label:string;value:string;source:string};
 type Props={api:any;scenario:Scenario;phaseName:string;version:number;caseVersion:string;plan:{fields:PlanField[];basis:string};
   records:ObservationEvidence[];baselines:MonitoringBaseline[];frames:ReplayFrame[];landmarks:Landmark[];pending:boolean;
-  demo?:{id:string;version:number;name:string}|null;demoPath?:string|null;demoLink?:string|null};
+  demo?:{id:string;version:number;name:string}|null;demoPath?:string|null;demoLink?:string|null;onOrganize?:(record:Entry,frame:ReplayFrame)=>void};
 const phaseNames={initial:'事故初期',middle:'事故中期',late:'事故后期'};
 const phaseLabel=(record:Entry,phaseName:string,version:number)=>record.kind==='current'
   ? phaseName+' · 配置 v'+version : (record.phase?phaseNames[record.phase]:'较早阶段')+' · 配置 v'+record.configVersion;
@@ -155,6 +155,7 @@ export function EvidenceWorkspace({props,timeline,outline,loading,error,retry}:{
       <div className={s.contextHeader}><strong>本页复盘对照（{pairs.length}/{engine.MAX_PAIRS}）</strong>
         <div className={s.pinActions}><Button type="primary" disabled={!record||!frame||!!pinnedHere}
           onClick={()=>setPinned(previous=>engine.pin(previous,record,frame,timeline.entries,props.frames))}>{pinnedHere?'已暂存此对照':'暂存当前对照'}</Button>
+          {props.onOrganize&&<Button disabled={!record||!frame} onClick={()=>{if(record&&frame)props.onOrganize?.(record,frame);}}>加入证据组织台</Button>}
           <Button disabled={!pairs.length} onClick={()=>setPinned([])}>清空暂存</Button></div></div>
       <p className={s.note}>便于在实验中来回查阅，最多保留六组，自愿暂存、不评分、不写入正式作答或报告。失效记录或淘汰快照会移除对应对照。</p>
       {pairs.length?<ul>{[...pairs].reverse().map(pair=>{
