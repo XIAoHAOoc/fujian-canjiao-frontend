@@ -18,7 +18,7 @@ type Pair={key:string;recordKey:string;frameId:string;recordToken:string;frameTo
 type PlanField={key:string;label:string;value:string;source:string};
 type Props={api:any;scenario:Scenario;phaseName:string;version:number;caseVersion:string;plan:{fields:PlanField[];basis:string};
   records:ObservationEvidence[];baselines:MonitoringBaseline[];frames:ReplayFrame[];landmarks:Landmark[];pending:boolean;
-  demo?:{id:string;version:number;name:string}|null;demoPath?:string|null;demoLink?:string|null;onOrganize?:(record:Entry,frame:ReplayFrame)=>void};
+  embedded?:boolean;demo?:{id:string;version:number;name:string}|null;demoPath?:string|null;demoLink?:string|null;onOrganize?:(record:Entry,frame:ReplayFrame)=>void};
 const phaseNames={initial:'事故初期',middle:'事故中期',late:'事故后期'};
 const phaseLabel=(record:Entry,phaseName:string,version:number)=>record.kind==='current'
   ? phaseName+' · 配置 v'+version : (record.phase?phaseNames[record.phase]:'较早阶段')+' · 配置 v'+record.configVersion;
@@ -171,13 +171,14 @@ export function EvidenceWorkspace({props,timeline,outline,loading,error,retry}:{
 
 export default function StudentEvidenceReview(props:Props){
   const [expanded,setExpanded]=useState(false),[opened,setOpened]=useState(false);
-  const demoState=useLoad(props.api,opened&&props.demoPath?props.demoPath:null,0,{keepPreviousData:false});
+  const demoState=useLoad(props.api,(props.embedded||opened)&&props.demoPath?props.demoPath:null,0,{keepPreviousData:false});
   const outline:Outline|null=props.demoPath&&demoState.data?engine.caseOutline(demoState.data,props.demo):null;
   const timeline:Timeline=useMemo(()=>engine.monitoringTimeline(props.records,props.baselines),[props.records,props.baselines]);
-  return <Card size="small" title="环境事故证据复盘" className={s.card} extra={<Button size="small" aria-expanded={expanded}
-    onClick={()=>{setOpened(true);setExpanded(value=>!value);}}>{expanded?'收起复盘台':'打开复盘台'}</Button>}>
+  const body=<>
     <p className={s.note}>案例资料、{timeline.entries.length} 条已开放监测记录与 {props.frames.length} 次个人已保存计算，按各自时间含义独立浏览和同屏核对。</p>
-    <div hidden={!expanded}>{opened&&<EvidenceWorkspace props={props} timeline={timeline} outline={outline}
+    <div hidden={!(props.embedded||expanded)}>{(props.embedded||opened)&&<EvidenceWorkspace props={props} timeline={timeline} outline={outline}
       loading={demoState.loading} error={demoState.error??null} retry={demoState.reload}/>}</div>
-  </Card>;
+  </>;
+  return props.embedded?<div>{body}</div>:<Card size="small" title="环境事故证据复盘" className={s.card} extra={<Button size="small" aria-expanded={expanded}
+    onClick={()=>{setOpened(true);setExpanded(value=>!value);}}>{expanded?'收起复盘台':'打开复盘台'}</Button>}>{body}</Card>;
 }

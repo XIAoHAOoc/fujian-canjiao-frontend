@@ -92,7 +92,7 @@ function ReplayRiver({river,id}:{river:River|null;id:string}){
   </div>;
 }
 
-function ReplayPlayer({frames,scenario,landmarks,fields,pending,canTime}:{frames:ReplayFrame[];scenario:Scenario;landmarks:Landmark[];fields:Field[];pending:boolean;canTime:boolean}){
+function ReplayPlayer({frames,scenario,landmarks,fields,pending,canTime,active}:{frames:ReplayFrame[];scenario:Scenario;landmarks:Landmark[];fields:Field[];pending:boolean;canTime:boolean;active:boolean}){
   const modes:Modes=useMemo(()=>engine.replayModes(frames),[frames]);
   const [mode,setMode]=useState<'time'|'runs'>(modes.timeFrames.length>=2?'time':'runs');
   const data=mode==='time'?modes.timeFrames:modes.comparisonFrames;
@@ -106,25 +106,26 @@ function ReplayPlayer({frames,scenario,landmarks,fields,pending,canTime}:{frames
   const peak:Peak|null=useMemo(()=>engine.peakPlot(data,timeKey),[data,timeKey]);
   const river:River|null=useMemo(()=>engine.riverProjection(data),[data]);
   useEffect(()=>{
-    if(!playing||data.length<2)return;
+    if(!active||!playing||data.length<2)return;
     const timer=window.setTimeout(()=>{
       const next=engine.nextFrame(index,data.length);
       setIndex(next.index);if(next.done)setPlaying(false);
     },delay);
     return ()=>window.clearTimeout(timer);
-  },[playing,index,data.length,delay]);
+  },[active,playing,index,data.length,delay]);
   useEffect(()=>{
     const pause=()=>{if(document.hidden)setPlaying(false);};
     document.addEventListener('visibilitychange',pause);
     return ()=>document.removeEventListener('visibilitychange',pause);
   },[]);
+  useEffect(()=>{if(!active)setPlaying(false);},[active]);
   const seek=(next:number)=>{setPlaying(false);setIndex(Math.max(0,Math.min(data.length-1,next)));};
   const switchMode=(next:'time'|'runs')=>{
     setPlaying(false);setMode(next);
     const dataset=next==='time'?modes.timeFrames:modes.comparisonFrames;
     setIndex(Math.max(0,dataset.findIndex(f=>f.id===recent.id)));
   };
-  const toggle=()=>{if(playing){setPlaying(false);return;}setIndex(engine.playStart(index,data.length));setPlaying(true);};
+  const toggle=()=>{if(!active)return;if(playing){setPlaying(false);return;}setIndex(engine.playStart(index,data.length));setPlaying(true);};
   const changed=fields.filter(f=>selected.parameters[f.key]!==recent.parameters[f.key]);
   const timeValue=modes.timeKey?selected.parameters[modes.timeKey]:undefined;
   const mixedThreshold=new Set(data.map(f=>f.result.input.mapping?.level)).size>1;
@@ -143,7 +144,7 @@ function ReplayPlayer({frames,scenario,landmarks,fields,pending,canTime}:{frames
     </div>
     <div className={s.controlBar}>
       <Space wrap>
-        <Button type="primary" icon={playing?<PauseOutlined/>:<CaretRightOutlined/>} disabled={data.length<2} onClick={toggle}>{playing?'暂停':'播放'}</Button>
+        <Button type="primary" icon={playing?<PauseOutlined/>:<CaretRightOutlined/>} disabled={!active||data.length<2} onClick={toggle}>{playing?'暂停':'播放'}</Button>
         <Button icon={<StepBackwardOutlined/>} disabled={index===0} onClick={()=>seek(index-1)}>上一帧</Button>
         <Button icon={<StepForwardOutlined/>} disabled={index===data.length-1} onClick={()=>seek(index+1)}>下一帧</Button>
         <Button disabled={index===0&&!playing} onClick={()=>seek(0)}>回到起点</Button>
@@ -175,13 +176,14 @@ function ReplayPlayer({frames,scenario,landmarks,fields,pending,canTime}:{frames
   </div>;
 }
 
-export default function DiffusionReplay({frames,scenario,landmarks,fields,pending,canTime}:{frames:ReplayFrame[];scenario:Scenario;landmarks:Landmark[];fields:Field[];pending:boolean;canTime:boolean}){
+export default function DiffusionReplay({frames,scenario,landmarks,fields,pending,canTime,embedded=false,active=true}:{frames:ReplayFrame[];scenario:Scenario;landmarks:Landmark[];fields:Field[];pending:boolean;canTime:boolean;embedded?:boolean;active?:boolean}){
   if(!frames.length)return null;
-  return <Card className={s.card} title="计算快照回放">
+  const body=<>
     {frames.length===1?<div className={s.first}><strong>已保留当前计算，等待新的计算快照。</strong>
       <p>{engine.timeKey(frames[0].result.input.model)&&canTime?'仅修改教师已开放的时间参数并运行模型，便可观察同条件下的离散时刻。':engine.timeKey(frames[0].result.input.model)?'时间参数未开放或实验已锁定。可浏览已保存结果，不额外生成其他时间快照。':'通过原有实验参数表运行另一组允许的参数后，即可比较快照；稳态计算不视为时间演化。'}</p>
       <p className={s.note}>本页最多保留 {engine.MAX_FRAMES} 个已计算结果（含服务端原有对照），离开阶段或刷新后不保留新增回放历史。</p></div>:
-      <ReplayPlayer key={JSON.stringify(frames.map(f=>f.id))} frames={frames} scenario={scenario} landmarks={landmarks} fields={fields} pending={pending} canTime={canTime}/>}
+      <ReplayPlayer key={JSON.stringify(frames.map(f=>f.id))} frames={frames} scenario={scenario} landmarks={landmarks} fields={fields} pending={pending} canTime={canTime} active={active}/>}
     {frames.length>1&&<p className={s.note}>本页最多保留 {engine.MAX_FRAMES} 个已计算结果；离开阶段或刷新后，新增回放快照不会持久保存。</p>}
-  </Card>;
+  </>;
+  return embedded?<div>{body}</div>:<Card className={s.card} title="计算快照回放">{body}</Card>;
 }

@@ -17,7 +17,9 @@ import MonitoringReader from './monitoring-reader';
 import StudentEvidenceReview from './student-evidence-review';
 import StudentEvidenceBoard, { type EvidenceBoardRequest } from './student-evidence-board';
 import DiffusionReplay, { type ReplayContext, type ReplayHistory } from './diffusion-replay';
-import DiffusionControlledStudy from './diffusion-controlled-study';
+import { ControlledWorkspace } from './diffusion-controlled-study';
+import StudentToolWorkbench, { type ToolId, type WorkbenchState, type ToolAvailability } from './student-tool-workbench';
+const workbenchEngine=require('../../../local/student-tool-workbench.cjs');
 const monitoringAnalysis=require('../../../local/monitoring-explorer.cjs');
 const monitoringLocation=require('../../../local/monitoring-location.cjs');
 const replayEngine=require('../../../local/diffusion-replay.cjs');
@@ -304,7 +306,11 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   const choices = river?riverAnswers:answerOptions;
   const movementLabel = puff?'烟团移动方向':'烟羽扩散去向';
   const [lab,setLab] = useState(detail.lab);
-  const boardScope=JSON.stringify([user.id,config.eventId,config.id,config.phase,config.version,scenario.id,config.config.model,lab?.id??null]);
+  const workbenchScope=JSON.stringify([user.id,config.eventId,config.id,config.phase,config.version,scenario.id,config.config.model]);
+  const boardScope=JSON.stringify([workbenchScope,lab?.id??null]);
+  const [toolState,setToolState]=useState<WorkbenchState>(()=>workbenchEngine.fresh(workbenchScope));
+  const activeTool:ToolId|null=workbenchEngine.current(toolState,workbenchScope).active;
+  const [monitoringAnalysisNeedsReview,setMonitoringAnalysisNeedsReview]=useState(false);
   const [boardRequest,setBoardRequest]=useState<EvidenceBoardRequest|null>(null);
   const boardSequence=useRef(0);
   const replayContext:ReplayContext = useMemo(()=>({
@@ -398,6 +404,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   const canReadCases = pageAllowed(user,'cases') && apiAllowed(user,'cases.read','GET','/ops/cases') &&
     apiAllowed(user,'teaching-diffusion.read','GET',`${base}/${config.id}/demo`);
   const { referencePoints=[],monitoring=[],monitoringBaselines=[],readings=[],resources=[],demoCase } = config.config;
+  const tools:ToolAvailability[]=workbenchEngine.availability({recordCount:monitoring.length,frameCount:replayFrames.length,hasLab:!!lab});
   const labContext = {event:config.eventId,returnLab:config.eventId,experiment:config.id};
   const canReadRecords = pageAllowed(user,'records') && apiAllowed(user,'records.read','GET','/ops/records');
   const canReadResources = pageAllowed(user,'resources') && apiAllowed(user,'teaching-diffusion.read','GET',`${base}/${config.id}/resources`);
@@ -431,6 +438,11 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
     const target = document.getElementById(fieldId(name));
     target?.focus({preventScroll:true});
     target?.scrollIntoView({block});
+  };
+  const openTool = (id:ToolId,scroll=true) => {
+    if(!tools.some(tool=>tool.id===id&&tool.ready))return;
+    setToolState(previous=>workbenchEngine.activate(previous,workbenchScope,id,tools));
+    if(scroll)focusField('tool-workbench','start');
   };
   const locateCheckField = (field:string) => {
     if (field==='map') goToCurrentMap();
@@ -507,6 +519,24 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
     return false;
   };
   const mapReady = !!lab?.result && !changed;
+  const changeMonitoringAnswer=(next:MonitoringAnswer)=>{
+    if(next.analysis!==monitoringAnswer.analysis)setMonitoringAnalysisNeedsReview(false);
+    else if(next.measurementId!==monitoringAnswer.measurementId||next.baselineId!==monitoringAnswer.baselineId)
+      setMonitoringAnalysisNeedsReview(Boolean(monitoringAnswer.analysis.trim()));
+    update({monitoring:next});
+  };
+  const chooseTableRecord=(item:ObservationEvidence)=>{
+    if(!mapReady||writingDisabled)return;
+    changeMonitoringAnswer({...monitoringAnswer,measurementId:item.id,baselineId:undefined});
+    focusField(matchingBaselines(item,monitoringBaselines).length?'monitoring-baseline':'monitoring-analysis');
+  };
+  const applyToolSelection=(measurementId:string,baselineId?:string,recordVersion?:number,preferBaseline=false)=>{
+    if(!mapReady||writingDisabled)return;
+    const selection=workbenchEngine.resolveSelection(monitoring,monitoringBaselines,measurementId,baselineId,recordVersion);
+    if(!selection)return;
+    changeMonitoringAnswer({...monitoringAnswer,measurementId:selection.measurementId,baselineId:selection.baselineId});
+    focusField(preferBaseline&&matchingBaselines(selection.record,monitoringBaselines).length?'monitoring-baseline':'monitoring-analysis');
+  };
   const canSaveBeforeExit = !locked && mapReady && !parametersDirty && observationsDirty && !runRequestId && !unconfirmedSubmission.current;
   const completeExit = () => {
     setExitAction(null);
@@ -556,7 +586,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
     setEvidencePointId(id);
     const table = document.getElementById(fieldId('monitoring-records')) as HTMLDetailsElement|null;
     if (table) table.open=true;
-    focusField('monitoring-records-explorer','start');
+    openTool('monitoring');
   };
   const showMonitoringForm = (id:string) => {
     if (monitoringAnswer.landmarkId!==id) update({monitoring:{...monitoringAnswer,landmarkId:id}});
@@ -636,7 +666,12 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
         </div>;
       })}
     </nav>
-    {!eventClosed && !detail.closed && <Space wrap className={styles.phaseRefresh}>
+    <Space wrap className={styles.phaseRefresh}>
+      <Button size="small" onClick={()=>{
+        const id=workbenchEngine.recommended(toolState,workbenchScope,tools) as ToolId|null;
+        if(id)openTool(id);
+      }}>进入专业实训工具台</Button>
+      {!eventClosed && !detail.closed && <>
       <Button size="small" aria-disabled={phaseList.loading || busy}
         onClick={()=>{
           if (phaseList.loading || busy) return;
@@ -646,7 +681,8 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
       {(phaseRefreshRequested || phaseList.error) && <span className={styles.caption} role="status">
         {phaseList.loading?'正在查询开放阶段…':phaseList.error?'未能查询开放阶段，请重试。':'开放阶段已更新。'}
       </span>}
-    </Space>}
+      </>}
+    </Space>
     {lab?.feedback && <section id={fieldId('feedback')} tabIndex={-1} aria-label="教师反馈" className={styles.stepTarget}>
       <Alert className={styles.notice} type={returned?'warning':'info'} showIcon
       message={returned?'教师已退回，请按反馈修改':lab.status==='submitted'?'上次退回反馈':`教师反馈${lab.score===null?'':` · ${lab.score} 分`}`}
@@ -739,19 +775,6 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
         {changed && <p className={styles.caption}>重新运行会保存已填写的笔记和引用。请依据新地图重做判读，再核对结论。</p>}
       </>}
     </Card>
-    {replayFrames.length>0 && <DiffusionControlledStudy key={replayScope??'empty'} frames={replayFrames} scenario={scenario} landmarks={landmarks} fields={fields}
-      draft={values} readOnly={locked} busy={writingDisabled} onLocate={key=>focusField(`parameter-${key}`)}/>}
-    {replayFrames.length>0 && <DiffusionReplay frames={replayFrames} scenario={scenario} landmarks={landmarks} fields={fields}
-      pending={changed} canTime={!locked&&fields.some(field=>field.key===replayEngine.timeKey(config.config.model)&&field.editable)}/>}
-    <StudentEvidenceReview key={boardScope}
-      api={api} scenario={scenario} phaseName={phaseNames[config.phase]} version={config.version} caseVersion={caseVersion} plan={plan}
-      records={monitoring} baselines={monitoringBaselines} frames={replayFrames} landmarks={landmarks} pending={changed}
-      demo={demoCase} demoPath={demoCase&&canReadCases?`${base}/${encodeURIComponent(config.id)}/demo?${new URLSearchParams({eventId:config.eventId})}`:null}
-      demoLink={demoCase&&canReadCases?classroomBasePath+roleHref('student',{module:'cases',demo:demoCase.id,event:config.eventId,experiment:config.id}):null}
-      onOrganize={lab?(record,frame)=>{
-        const refs=evidenceBoardEngine.refsForPair(record,frame);
-        if(refs)setBoardRequest({scope:boardScope,sequence:++boardSequence.current,refs});
-      }:undefined}/>
     {mapReady && <Card title={river?'在河道示意图上判读断面':'在地图上判读假设地标'}
       role="region" aria-label="地图判读" id={fieldId('map-section')} tabIndex={-1} className={`${styles.card} ${styles.stepTarget}`}>
       <ResultMaps key={lab!.result!.id} api={api} user={user} detail={{...detail,lab}} onLandmark={pickFromMap}
@@ -778,6 +801,47 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
       </div>
     </Card>}
     <PhaseComparison entries={entries} currentId={config.id} lab={lab} busy={busy} onStage={onStage}/>
+    <StudentToolWorkbench key={workbenchScope} id={fieldId('tool-workbench')} scope={workbenchScope} state={toolState} tools={tools}
+      onSelect={id=>openTool(id,false)} onClose={()=>setToolState(previous=>workbenchEngine.close(previous,workbenchScope))}
+      panels={{
+        monitoring:<div>
+          {evidencePoint&&<Space wrap className={styles.notice}><Tag>已筛选：{evidencePoint.properties.name}</Tag>
+            {mapReady&&<Button size="small" onClick={()=>{pick(evidencePoint.id);goToCurrentMap();}}>返回地图查看此点</Button>}
+            <Button size="small" onClick={()=>setEvidencePointId('')}>显示本阶段全部记录</Button>
+          </Space>}
+          <MonitoringExplorer key={JSON.stringify([workbenchScope,evidencePoint?.id??'all'])}
+            records={evidencePoint?recordsAtPoint(evidencePoint):monitoring} baselines={monitoringBaselines} landmarks={landmarks}
+            onLocateLandmark={mapReady?id=>{pick(id);goToCurrentMap();}:undefined}
+            phaseName={phaseNames[config.phase]} version={config.version} referenceRecords={monitoring}
+            onUse={mapReady&&!writingDisabled?(measurementId,baselineId)=>applyToolSelection(measurementId,baselineId):undefined}/>
+        </div>,
+        reader:<MonitoringReader embedded records={monitoring} baselines={monitoringBaselines} points={referencePoints}
+          phaseName={phaseNames[config.phase]} version={config.version}
+          onUse={mapReady&&!writingDisabled?(measurementId,recordVersion)=>applyToolSelection(measurementId,undefined,recordVersion,true):undefined}/>,
+        replay:<DiffusionReplay key={replayScope??'empty'} embedded active={activeTool==='replay'}
+          frames={replayFrames} scenario={scenario} landmarks={landmarks} fields={fields}
+          pending={changed} canTime={!locked&&fields.some(field=>field.key===replayEngine.timeKey(config.config.model)&&field.editable)}/>,
+        controlled:<ControlledWorkspace key={replayScope??'empty'} active={activeTool==='controlled'}
+          frames={replayFrames} scenario={scenario} landmarks={landmarks} fields={fields}
+          draft={values} readOnly={locked} busy={writingDisabled} onLocate={key=>focusField(`parameter-${key}`)}/>,
+        recap:<StudentEvidenceReview key={boardScope} embedded
+          api={api} scenario={scenario} phaseName={phaseNames[config.phase]} version={config.version} caseVersion={caseVersion} plan={plan}
+          records={monitoring} baselines={monitoringBaselines} frames={replayFrames} landmarks={landmarks} pending={changed}
+          demo={demoCase} demoPath={demoCase&&canReadCases?`${base}/${encodeURIComponent(config.id)}/demo?${new URLSearchParams({eventId:config.eventId})}`:null}
+          demoLink={demoCase&&canReadCases?classroomBasePath+roleHref('student',{module:'cases',demo:demoCase.id,event:config.eventId,experiment:config.id}):null}
+          onOrganize={lab?(record,frame)=>{
+            const refs=evidenceBoardEngine.refsForPair(record,frame);
+            if(refs){
+              setBoardRequest({scope:boardScope,sequence:++boardSequence.current,refs});
+              openTool('board',false);
+            }
+          }:undefined}/>,
+        board:<StudentEvidenceBoard key={boardScope} embedded scope={boardScope} request={boardRequest} phaseName={phaseNames[config.phase]}
+          version={config.version} caseVersion={caseVersion} plan={plan} fields={fields} readings={readings}
+          records={monitoring} baselines={monitoringBaselines} frames={replayFrames} pending={changed} locked={locked}
+          onLocate={writeupReady&&!writingDisabled?target=>focusField(target):undefined}/>
+      }}/>
+
     {mapReady && (referencePoints.length>0 || monitoring.length>0) && <Card title="布点建议与监测数据分析" className={styles.card}>
       <ReferencePoints points={referencePoints}/>
       <Space wrap className={styles.notice}>
@@ -792,23 +856,20 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
       </Space>
       {monitoring.length>0 && <div id={fieldId('monitoring')} className={styles.stepTarget} tabIndex={-1}
         role="group" aria-label="布点建议与监测数据分析">
-        <MonitoringAnswerForm points={landmarks} examples={monitoring} baselines={monitoringBaselines} referencePoints={referencePoints}
-          readerScope={JSON.stringify([user.id,config.eventId,config.id,config.phase,config.version])}
+        <MonitoringAnswerForm points={landmarks} examples={monitoring} baselines={monitoringBaselines}
           phase={config.phase} version={config.version} answer={monitoringAnswer} disabled={writingDisabled}
           recordsId={fieldId('monitoring-records')} recordsToggleId={fieldId('monitoring-records-toggle')}
-          filter={evidencePoint && {id:evidencePoint.id,name:evidencePoint.properties.name,records:recordsAtPoint(evidencePoint),
-            clear:()=>{setEvidencePointId('');focusField('monitoring-records-explorer','start');},
-            locate:()=>{pick(evidencePoint.id);goToCurrentMap();}}}
-          onChange={monitoring=>update({monitoring})} onLocateLandmark={id=>{pick(id);goToCurrentMap();}} onLocate={proposedPoint?()=>{
+          analysisId={fieldId('monitoring-analysis')} baselineId={fieldId('monitoring-baseline')}
+          analysisNeedsReview={monitoringAnalysisNeedsReview} onSelectFromTable={chooseTableRecord}
+          onOpenTool={id=>openTool(id)}
+          filter={evidencePoint && {name:evidencePoint.properties.name,records:recordsAtPoint(evidencePoint),
+            clear:()=>setEvidencePointId(''),locate:()=>{pick(evidencePoint.id);goToCurrentMap();}}}
+          onChange={changeMonitoringAnswer} onLocate={proposedPoint?()=>{
             pick(proposedPoint.id);
             goToCurrentMap();
           }:undefined}/>
       </div>}
     </Card>}
-    {lab&&<StudentEvidenceBoard key={boardScope} scope={boardScope} request={boardRequest} phaseName={phaseNames[config.phase]}
-      version={config.version} caseVersion={caseVersion} plan={plan} fields={fields} readings={readings}
-      records={monitoring} baselines={monitoringBaselines} frames={replayFrames} pending={changed} locked={locked}
-      onLocate={writeupReady&&!writingDisabled?target=>focusField(target):undefined}/>}
     {writeupReady && <Card title="实验结论与提交" role="region" aria-label="实验结论与提交" id={fieldId('submitted')} tabIndex={-1}
       className={`${styles.card} ${styles.stepTarget}`}>
       <div className={styles.writeup}>
@@ -874,27 +935,18 @@ function ReferencePoints({points}:{points:ReferencePoint[]}) {
   </details>;
 }
 
-function MonitoringAnswerForm({points,examples,baselines,referencePoints,readerScope,phase,version,answer,disabled,onChange,onLocate,onLocateLandmark,recordsId,recordsToggleId,filter}:{
-  points:Landmark[],examples:ObservationEvidence[],baselines:MonitoringBaseline[],referencePoints:ReferencePoint[],readerScope:string,phase:Phase,version:number,
-  answer:MonitoringAnswer,disabled:boolean,onChange:(answer:MonitoringAnswer)=>void,onLocate?:()=>void,onLocateLandmark?:(id:string)=>void,
-  recordsId:string,recordsToggleId:string,filter?:{id:string,name:string,records:ObservationEvidence[],clear:()=>void,locate:()=>void}
+function MonitoringAnswerForm({points,examples,baselines,phase,version,answer,disabled,onChange,onLocate,
+  recordsId,recordsToggleId,analysisId,baselineId,analysisNeedsReview,onSelectFromTable,onOpenTool,filter}:{
+  points:Landmark[],examples:ObservationEvidence[],baselines:MonitoringBaseline[],phase:Phase,version:number,
+  answer:MonitoringAnswer,disabled:boolean,onChange:(answer:MonitoringAnswer)=>void,onLocate?:()=>void,
+  recordsId:string,recordsToggleId:string,analysisId:string,baselineId:string,analysisNeedsReview:boolean,
+  onSelectFromTable:(item:ObservationEvidence)=>void,onOpenTool:(id:'monitoring'|'reader')=>void,
+  filter?:{name:string,records:ObservationEvidence[],clear:()=>void,locate:()=>void}
 }) {
   const record = examples.find(item=>item.id===answer.measurementId);
   const matches = matchingBaselines(record,baselines);
   const baseline = matches.find(item=>item.id===answer.baselineId);
-  const id = useId();
-  const [analysisNeedsReview,setAnalysisNeedsReview] = useState(false);
-  const chooseRecord = (measurementId:string) => {
-    setAnalysisNeedsReview(Boolean(answer.analysis.trim()));
-    onChange({...answer,measurementId,baselineId:undefined});
-  };
-  const selectFromTable = (item:ObservationEvidence) => {
-    chooseRecord(item.id);
-    const nextField = matchingBaselines(item,baselines).length ? 'baseline' : 'analysis';
-    const target = document.getElementById(`${id}-${nextField}`);
-    target?.focus({preventScroll:true});
-    target?.scrollIntoView({block:'center'});
-  };
+  const chooseRecord = (measurementId:string) => onChange({...answer,measurementId,baselineId:undefined});
   return <div className={styles.writeup}>
     <label className={styles.field}><span>拟布点地标</span>
       <Select aria-label="拟布点地标" value={answer.landmarkId||undefined} disabled={disabled} options={points.map(item=>({value:item.id,label:item.properties.name}))}
@@ -905,58 +957,40 @@ function MonitoringAnswerForm({points,examples,baselines,referencePoints,readerS
       <summary id={recordsToggleId} className={styles.stepTarget}>{filter ? `${filter.name} · 本阶段监测记录`
         : disabled ? '查看本阶段监测记录' : '查看并选用本阶段监测记录'}</summary>
       <MonitoringEvidenceTable records={filter?.records ?? examples} phaseName={phaseNames[phase]} version={version}
-        selection={disabled ? undefined : {id:answer.measurementId,choose:selectFromTable}}/>
+        selection={disabled ? undefined : {id:answer.measurementId,choose:onSelectFromTable}}/>
     </details>
-    <div id={`${recordsId}-explorer`} tabIndex={-1} className={styles.stepTarget} role="group" aria-label="采样点位与时间图">
-      {filter && <Space wrap className={styles.notice}><Tag>已筛选：{filter.name}</Tag>
-        <Button size="small" onClick={filter.locate}>返回地图查看此点</Button>
-        <Button size="small" onClick={filter.clear}>显示本阶段全部记录</Button>
-      </Space>}
-    <MonitoringExplorer key={`${phase}:${version}:${filter?.id??'all'}`} records={filter?.records??examples} baselines={baselines} landmarks={points} onLocateLandmark={onLocateLandmark}
-      phaseName={phaseNames[phase]} version={version} referenceRecords={examples} onUse={disabled?undefined:(measurementId,baselineId)=>{
-        const chosen=examples.find(item=>item.id===measurementId);
-        if(!chosen||examples.filter(item=>item.id===measurementId).length!==1||baselineId&&(!matchingBaselines(chosen,baselines).some(item=>item.id===baselineId)||baselines.filter(item=>item.id===baselineId).length!==1))return;
-        setAnalysisNeedsReview(Boolean(answer.analysis.trim()));
-        onChange({...answer,measurementId,baselineId});
-        const target=document.getElementById(`${id}-analysis`);
-        target?.focus({preventScroll:true});target?.scrollIntoView({block:'center'});
-      }}/>
-    </div>
-    <MonitoringReader key={readerScope} records={examples} baselines={baselines} points={referencePoints}
-      phaseName={phaseNames[phase]} version={version} onUse={disabled?undefined:(measurementId,recordVersion)=>{
-        const matching=examples.filter(item=>item.id===measurementId);
-        if(matching.length===1&&matching[0].version===recordVersion)selectFromTable(matching[0]);
-      }}/>
+    {filter && <Space wrap className={styles.notice}><Tag>已筛选：{filter.name}</Tag>
+      <Button size="small" onClick={filter.locate}>返回地图查看此点</Button>
+      <Button size="small" onClick={filter.clear}>显示本阶段全部记录</Button>
+    </Space>}
+    <Space wrap>
+      <Button size="small" onClick={()=>onOpenTool('monitoring')}>打开采样点位与时间图</Button>
+      <Button size="small" onClick={()=>onOpenTool('reader')}>打开虚拟监测读数练习</Button>
+    </Space>
     <label className={styles.field}><span>选用的监测记录</span>
       <Select aria-label="选用的监测记录" value={answer.measurementId||undefined} disabled={disabled} options={examples.map(item=>({value:item.id,label:evidenceLabel(item)}))}
         onChange={chooseRecord}/>
     </label>
-    {baselines.length>0 && <div id={`${id}-baseline`} tabIndex={-1} role="group" aria-label="选择较早记录" className={styles.stepTarget}>
+    {baselines.length>0 && <div id={baselineId} tabIndex={-1} role="group" aria-label="选择较早记录" className={styles.stepTarget}>
       <label className={styles.field}><span>较早阶段的对照记录</span>
         <Select aria-label="较早阶段的对照记录" allowClear value={baseline?.id} disabled={disabled||!matches.length}
           placeholder={record?'选择本点位较早记录':'先选用一条本阶段记录'}
           notFoundContent="该点位没有同项目同单位的较早记录"
           options={matches.map(item=>({value:item.id,label:baselineLabel(item)}))}
-          onChange={baselineId=>{
-            setAnalysisNeedsReview(Boolean(answer.analysis.trim()));
-            onChange({...answer,baselineId});
-          }}/>
+          onChange={baselineId=>onChange({...answer,baselineId})}/>
         {record && !matches.length && <span className={styles.caption}>此记录无可配对的历史样例，可改选另一条本阶段记录。</span>}
       </label>
     </div>}
     <label className={styles.field}><span>布点理由（至少10字）</span>
       <Input.TextArea aria-label="布点理由" rows={3} maxLength={5000} readOnly={disabled} value={answer.reason} onChange={e=>onChange({...answer,reason:e.target.value})}/>
     </label>
-    {!disabled && analysisNeedsReview && <p className={styles.caption} role="status" id={`${id}-analysis-review`}>
+    {!disabled && analysisNeedsReview && <p className={styles.caption} role="status" id={`${analysisId}-review`}>
       选用的记录已变更，请核对原数据解读是否仍适用。
     </p>}
     <label className={styles.field}><span>监测数据解读（至少10字）</span>
-      <Input.TextArea id={`${id}-analysis`} className={styles.stepTarget} aria-label="监测数据解读" rows={3} maxLength={5000}
-        aria-describedby={!disabled && analysisNeedsReview?`${id}-analysis-review`:undefined}
-        readOnly={disabled} value={answer.analysis} onChange={event=>{
-          setAnalysisNeedsReview(false);
-          onChange({...answer,analysis:event.target.value});
-        }}/>
+      <Input.TextArea id={analysisId} className={styles.stepTarget} aria-label="监测数据解读" rows={3} maxLength={5000}
+        aria-describedby={!disabled && analysisNeedsReview?`${analysisId}-review`:undefined}
+        readOnly={disabled} value={answer.analysis} onChange={event=>onChange({...answer,analysis:event.target.value})}/>
     </label>
     {record && <div>
       <MonitoringEvidenceTable records={baseline?[record,baseline]:[record]} phaseName={phaseNames[phase]} version={version}/>

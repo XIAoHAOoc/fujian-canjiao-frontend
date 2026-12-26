@@ -20,7 +20,7 @@ type Props={scope:string;request?:EvidenceBoardRequest|null;
   fields:{key:string;label:string;unit:string;value:number;source:string;editable:boolean}[];
   readings:{id:string;category:string;title:string;version:number;source:string;url?:string;fields:{key:string;label:string;value:string}[]}[];
   records:ObservationEvidence[];baselines:MonitoringBaseline[];frames:ReplayFrame[];pending:boolean;
-  locked?:boolean;onLocate?:(target:'basis'|'conclusion')=>void};
+  embedded?:boolean;locked?:boolean;onLocate?:(target:'basis'|'conclusion')=>void};
 const kinds:Record<Kind,string>={case:'阶段案例资料',parameter:'发布参数及来源',reading:'指定阅读资料',monitoring:'监测记录',calculation:'个人计算快照'};
 const colors:Record<Kind,string>={case:'default',parameter:'purple',reading:'blue',monitoring:'cyan',calculation:'gold'};
 const roles:Record<Role,string>={unassigned:'待标注',basis:'背景或参数依据',observation:'监测现象',model:'模型结果',limit:'局限或待核对'};
@@ -138,7 +138,7 @@ export function EvidenceBoardPanel({catalog,state,onState,pending,locked,onLocat
           onEdit={(id,patch)=>onState(previous=>engine.edit(previous,id,patch,catalog.entries))}
           onMove={(id,direction)=>onState(previous=>engine.move(previous,id,direction))}
           onRemove={id=>onState(previous=>engine.remove(previous,id))}/>)}
-      </ol>:<div className={s.empty}>尚未组织证据。选择已有资料加入，或者在上方环境事故复盘台中把当前采样与计算对照送入这里。</div>}
+      </ol>:<div className={s.empty}>尚未组织证据。选择已有资料加入，或者在环境事故证据复盘工具中把当前采样与计算对照送入这里。</div>}
     </section>
     <section className={s.selfReview} aria-label="实验结论前自我核对">
       <h4>写结论前，自我核对</h4>
@@ -171,12 +171,13 @@ export default function StudentEvidenceBoard(props:Props){
     const target=section.current;
     target?.focus({preventScroll:true});target?.scrollIntoView({block:'start'});
   },[request,props.scope,catalog.entries]);
-  return <section ref={section} className={s.region} aria-label="实验结论与证据组织台" tabIndex={-1}>
-    <Card size="small" className={s.card} title="实验结论与证据组织台"
-      extra={<Button size="small" aria-expanded={expanded} onClick={()=>{setOpened(true);setExpanded(value=>!value);}}>{expanded?'收起证据板':'打开证据板'}</Button>}>
+  const body=<>
       <p className={s.note}>从 {catalog.entries.length} 条已开放资料与个人已保存计算中组织证据、排列用途，写下自己的解读。{state.items.length?'当前暂存 '+state.items.length+' 条卡片。':''}不代写、不计分；暂存仅在本页，刷新或离开阶段会清空。</p>
-      <div hidden={!expanded}>{opened&&<EvidenceBoardPanel catalog={catalog} state={state} onState={setState} pending={props.pending}
+      <div hidden={!(props.embedded||expanded)}>{(props.embedded||opened)&&<EvidenceBoardPanel catalog={catalog} state={state} onState={setState} pending={props.pending}
         locked={props.locked} onLocate={props.onLocate}/>}</div>
-    </Card>
+  </>;
+  return <section ref={section} className={s.region} aria-label="实验结论与证据组织台" tabIndex={-1}>
+    {props.embedded?body:<Card size="small" className={s.card} title="实验结论与证据组织台"
+      extra={<Button size="small" aria-expanded={expanded} onClick={()=>{setOpened(true);setExpanded(value=>!value);}}>{expanded?'收起证据板':'打开证据板'}</Button>}>{body}</Card>}
   </section>;
 }

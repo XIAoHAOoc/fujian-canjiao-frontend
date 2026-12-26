@@ -8,7 +8,7 @@ import s from '../../styles/monitoring-reader.module.css';
 
 const engine=require('../../../local/monitoring-reader.cjs');
 type Props={records:ObservationEvidence[],baselines:MonitoringBaseline[],points:ReferencePoint[],
-  phaseName:string,version:number,onUse?:(id:string,version:number)=>void};
+  phaseName:string,version:number,embedded?:boolean,onUse?:(id:string,version:number)=>void};
 type State={powered:boolean,selectedKey:string|null,displayToken:string|null};
 type Draft={value:string,unit:string,metadata:boolean};
 type Check={status:string,valueMatch:boolean,unitMatch:boolean,metadata:boolean,complete:boolean};
@@ -128,9 +128,10 @@ export default function MonitoringReader(props:Props) {
   const [expanded,setExpanded]=useState(false);
   const [opened,setOpened]=useState(false);
   const projection:Projection=useMemo(()=>engine.project(props.records,props.baselines),[props.records,props.baselines]);
-  return <Card size="small" title="虚拟监测读数练习" className={s.card} extra={<Button size="small" aria-expanded={expanded} onClick={()=>{setOpened(true);setExpanded(v=>!v);}}>{expanded?'收起读数台':'打开读数台'}</Button>}>
+  const body=<>
     <p className={s.note}>使用本阶段已开放的原始教学记录及兼容的历史对照：{projection.entries.length} 条可读记录。不是实时检测，不模拟具体仪器或校准。</p>
     {projection.excluded>0&&<p className={s.note}>已排除 {projection.excluded} 条无效或冲突记录。</p>}
-    <div hidden={!expanded}>{opened?<ReaderWorkspace {...props} projection={projection}/>:null}</div>
-  </Card>;
+    <div hidden={!(props.embedded||expanded)}>{props.embedded||opened?<ReaderWorkspace {...props} projection={projection}/>:null}</div>
+  </>;
+  return props.embedded?<div>{body}</div>:<Card size="small" title="虚拟监测读数练习" className={s.card} extra={<Button size="small" aria-expanded={expanded} onClick={()=>{setOpened(true);setExpanded(v=>!v);}}>{expanded?'收起读数台':'打开读数台'}</Button>}>{body}</Card>;
 }
