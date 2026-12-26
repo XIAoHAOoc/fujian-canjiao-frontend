@@ -12,6 +12,7 @@ import MapPhotoPlayer,{casePhotoSource} from './map-photo-player';
 import CasePractice from './case-practice';
 import CaseChallenge from './case-challenge';
 import CaseExploration from './case-exploration';
+import CaseStory from './case-story';
 import { attachCoordinateGrid } from './case-coordinate-grid';
 import { caseOrganizations } from './case-organization-data';
 import {placeCasePhotoCards,separateCasePhotoMarkers,PhotoCardPlacement,PhotoMarkerPlacement} from './case-photo-layout';
@@ -31,6 +32,7 @@ const {hasPublicCaseSites}=require('../../../local/public-case-sites.cjs');
 const {publicCaseMaterials}=require('../../../local/public-case-materials.cjs');
 const {buildDeck:challengeDeck}=require('../../../local/case-challenge.cjs');
 const {explorationSites}=require('../../../local/case-exploration.cjs');
+const {buildStory}=require('../../../local/case-story.cjs');
 const verifiedCaseIllustrations: Record<string, Record<string, string[]>> = require('../../../local/verified-case-illustrations.json');
 const quangangMapNote='地图采用QG区本地地理参照。撤离题使用现状道路作课堂比选，公开事故通报未给出历史撤离线路与集合点。';
 type PhotoPoint={key:string;coordinate:[number,number];actions:any[];photos:{path:string;caption:string}[];
@@ -137,6 +139,7 @@ function CasePlayer({ api: request, active, onChange, user, linked, initialCase,
   const [practiceOpen, setPracticeOpen] = useState(false);
   const [challengeOpen,setChallengeOpen]=useState(false);
   const [explorationOpen,setExplorationOpen]=useState(false);
+  const [storyOpen,setStoryOpen]=useState(false);
   const challengeVersion=progress&&progress.caseId===selectedId?progress.caseVersion:selected?.definitionVersion;
   const challengeCount=useMemo(()=>user?.role==='student'&&active==='cases'&&!fromExperiment&&
     selected&&Number.isSafeInteger(challengeVersion)&&challengeVersion>0
@@ -144,7 +147,12 @@ function CasePlayer({ api: request, active, onChange, user, linked, initialCase,
   const exploration=useMemo(()=>user?.role==='student'&&active==='cases'&&!fromExperiment&&
     selected&&Number.isSafeInteger(challengeVersion)&&challengeVersion>0
       ?explorationSites(selected):[],[user?.role,active,fromExperiment,selected,challengeVersion]);
-  useEffect(()=>{setChallengeOpen(false);setExplorationOpen(false);},[selectedId,challengeVersion]);
+  const story=useMemo(()=>user?.role==='student'&&active==='cases'&&!fromExperiment&&
+    selected&&Number.isSafeInteger(challengeVersion)&&challengeVersion>0
+      ?buildStory(selected):null,[user?.role,active,fromExperiment,selected,challengeVersion]);
+  useEffect(()=>{setChallengeOpen(false);setExplorationOpen(false);setStoryOpen(false);},[selectedId,challengeVersion,user?.id]);
+  const storyButton=story&&<Button type="dashed" icon={<ApartmentOutlined/>}
+    onClick={()=>setStoryOpen(true)}>剧情调查室</Button>;
   const explorationButton=exploration.length>0&&<Button type="dashed" icon={<CompassOutlined/>}
     onClick={()=>setExplorationOpen(true)}>地图线索探索</Button>;
   const challengeButton=challengeCount>0&&<Button type="dashed" icon={<TrophyOutlined/>}
@@ -514,7 +522,7 @@ function CasePlayer({ api: request, active, onChange, user, linked, initialCase,
         {progressState.error && <Alert type="error" message={progressState.error} action={<Button onClick={() => refresh(r => r + 1)}>重试</Button>} />}
         {saveError&&<Alert type="error" message={saveError}/>}
         <Space wrap className={s.actions}>{!fromExperiment&&<Button onClick={returnToCases}>返回</Button>}{progressReady&&progress.updatedAt&&<Button onClick={()=>setMode('overview')}>查看六幕目录</Button>}<Button type={hasPractice ? 'default' : 'primary'} disabled={!progressReady} onClick={startPlayback}>{progress?.updatedAt ? progress.caseVersion!==progress.latestVersion&&!fromExperiment?'继续旧版演示':'继续演示' : '开始演示'}</Button>
-          {filmButton}{challengeButton}{explorationButton}{reportButton}
+          {filmButton}{challengeButton}{explorationButton}{storyButton}{reportButton}
           {organizationChart && <Button icon={<ApartmentOutlined aria-hidden="true" />} onClick={openOrganization}>应急组织架构图</Button>}
           {hasPractice && <Button type="primary" onClick={() => setPracticeOpen(true)}>
             {practiceState.data?.status==='returned' ? '修改并重交实训' : practiceState.data?.submittedAt ? '查看实训成果' : practiceState.data?.updatedAt ? '继续实训' : '开始实训'}
@@ -523,7 +531,7 @@ function CasePlayer({ api: request, active, onChange, user, linked, initialCase,
         </section>
       </div>}
       {playbackMode && <div className={`${s.demonstration} ${mode==='scene'?s.stepMode:s.overviewMode}`}>
-        <div className={s.sceneTools}><Space wrap>{mode==='overview'?<Button icon={<LeftOutlined />} onClick={fromExperiment?()=>setMode('detail'):returnToCases} disabled={saving}>{fromExperiment?'返回案例信息':'退出事件'}</Button>:mode==='scene'?<Button icon={<LeftOutlined />} onClick={backToOverview} disabled={saving}>返回六幕目录</Button>:null}{hasPractice && mode === 'overview' && <Button type="primary" onClick={() => setPracticeOpen(true)}>案例自主实训</Button>}{mode==='overview'&&challengeButton}{mode==='overview'&&explorationButton}</Space><span>自学已读 {completed.length}/{totalActions} · {saving ? '正在保存…' : progress?.updatedAt ? '记录已保存' : '尚无学习记录'}</span></div>
+        <div className={s.sceneTools}><Space wrap>{mode==='overview'?<Button icon={<LeftOutlined />} onClick={fromExperiment?()=>setMode('detail'):returnToCases} disabled={saving}>{fromExperiment?'返回案例信息':'退出事件'}</Button>:mode==='scene'?<Button icon={<LeftOutlined />} onClick={backToOverview} disabled={saving}>返回六幕目录</Button>:null}{hasPractice && mode === 'overview' && <Button type="primary" onClick={() => setPracticeOpen(true)}>案例自主实训</Button>}{mode==='overview'&&challengeButton}{mode==='overview'&&explorationButton}{mode==='overview'&&storyButton}</Space><span>自学已读 {completed.length}/{totalActions} · {saving ? '正在保存…' : progress?.updatedAt ? '记录已保存' : '尚无学习记录'}</span></div>
         {(saveError || progressState.error) && <Alert type="error" message={saveError || progressState.error} action={<Button onClick={() => refresh(r => r + 1)}>刷新记录</Button>} />}
         {mode==='overview'&&<section className={s.overviewPanel} aria-label="案例六幕目录">
           <h2 className={s.panelTitle}>选择一幕开始演示</h2>
@@ -616,6 +624,11 @@ function CasePlayer({ api: request, active, onChange, user, linked, initialCase,
     </>}
     {filmMode && film && <CaseFilm src={film} initialModel={filmMode === 'model'} title={detailCase.eventName} onClose={()=>setFilmMode(null)}
       onPractice={hasPractice?()=>{setFilmMode(null);setPracticeOpen(true);}:undefined}/>}
+    {story&&<Modal open={storyOpen} title="分支剧情 · 档案调查室" width={920} footer={null}
+      onCancel={()=>setStoryOpen(false)} maskClosable={false} destroyOnClose>
+      {storyOpen&&<CaseStory key={`${user.id}:${selectedId}:${challengeVersion}`} definition={selected}
+        caseId={selectedId} caseVersion={challengeVersion} userId={user.id}/>}
+    </Modal>}
     {exploration.length>0&&<Modal open={explorationOpen} title="地图线索探索" width={980} footer={null}
       onCancel={()=>setExplorationOpen(false)} maskClosable={false} destroyOnClose>
       {explorationOpen&&<CaseExploration key={`${user.id}:${selectedId}:${challengeVersion}`} sites={exploration} caseName={selected.eventName}

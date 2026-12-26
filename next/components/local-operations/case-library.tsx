@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Empty, Input } from 'antd';
-import { CheckCircleFilled, PlayCircleOutlined, RightOutlined, SearchOutlined, TrophyOutlined, EnvironmentOutlined } from '@ant-design/icons';
+import { CheckCircleFilled, PlayCircleOutlined, RightOutlined, SearchOutlined, TrophyOutlined, EnvironmentOutlined, ApartmentOutlined } from '@ant-design/icons';
 import s from '../../styles/case-library.module.css';
 
 const challenge=require('../../../local/case-challenge.cjs');
 const exploration=require('../../../local/case-exploration.cjs');
+const storyEngine=require('../../../local/case-story.cjs');
 const filters = {all:'全部', learning:'学习中', complete:'已完成', unstarted:'未开始'};
 type Filter = keyof typeof filters;
 type Item = {
@@ -13,7 +14,7 @@ type Item = {
   learning?:{read:number;total:number;status:Exclude<Filter,'all'>;stage:number|null;position:string};
 };
 
-type Collection={studentId:string;records:Record<number,{best:{total:number;firstTry:number}}> ;mapRecords:Record<number,number>;available:boolean;};
+type Collection={studentId:string;records:Record<number,{best:{total:number;firstTry:number}}> ;mapRecords:Record<number,number>;storyRecords:Record<number,{count:number;inProgress:boolean}>;available:boolean;};
 export default function CaseLibrary({cases,selectedId,choose,show,filmSource,studentId}:{
   cases:Item[];selectedId:number;choose:(item:Item)=>void;show:boolean;filmSource:string;studentId?:string;
 }) {
@@ -26,6 +27,10 @@ export default function CaseLibrary({cases,selectedId,choose,show,filmSource,stu
   const mapCases=useMemo(()=>studentId?cases.filter(item=>Number.isSafeInteger(item.definitionVersion)).map(item=>({
     item,deck:exploration.missionDeck(exploration.explorationSites(item))
   })).filter(entry=>entry.deck.length>0):[],[cases,studentId]);
+  const storyCases=useMemo(()=>studentId?cases.filter(item=>Number.isSafeInteger(item.definitionVersion)&&item.definitionVersion>0).map(item=>({
+    item,story:storyEngine.buildStory(item)
+  })).filter(entry=>!!entry.story):[],[cases,studentId]);
+  const storyIds=useMemo(()=>new Set(storyCases.map(entry=>entry.item.eventId)),[storyCases]);
   const mapTotals=useMemo(()=>new Map<number,number>(mapCases.map(({item,deck})=>[item.eventId,deck.length])),[mapCases]);
   const availableIds=useMemo(()=>new Set(challengeCases.map(item=>item.eventId)),[challengeCases]);
   useEffect(()=>{
@@ -33,6 +38,7 @@ export default function CaseLibrary({cases,selectedId,choose,show,filmSource,stu
     const refresh=()=>{
       const records:Collection['records']={};
       const mapRecords:Collection['mapRecords']={};
+      const storyRecords:Collection['storyRecords']={};
       try{
         for(const item of challengeCases){
           const key=challenge.recordKey(studentId,item.eventId,item.definitionVersion);
@@ -44,17 +50,26 @@ export default function CaseLibrary({cases,selectedId,choose,show,filmSource,stu
           const record=key&&exploration.readRecord(window.localStorage.getItem(key),deck);
           if(record)mapRecords[item.eventId]=record.completed;
         }
-        setCollection({studentId,records,mapRecords,available:true});
-      }catch{setCollection({studentId,records:{},mapRecords:{},available:false});}
+        for(const {item,story} of storyCases){
+          const key=storyEngine.recordKey(studentId,item.eventId,item.definitionVersion);
+          const record=key&&storyEngine.readRecord(window.localStorage.getItem(key),story);
+          if(record)storyRecords[item.eventId]={count:Object.keys(record.routes).length,
+            inProgress:record.path.length>0&&!storyEngine.replay(story,record.path)?.ending};
+        }
+        setCollection({studentId,records,mapRecords,storyRecords,available:true});
+      }catch{setCollection({studentId,records:{},mapRecords:{},storyRecords:{},available:false});}
     };
     refresh();
     window.addEventListener('storage',refresh);
     return ()=>window.removeEventListener('storage',refresh);
-  },[show,studentId,challengeCases,mapCases]);
+  },[show,studentId,challengeCases,mapCases,storyCases]);
   useEffect(()=>{setOnlyUnplayed(false);},[studentId]);
   const currentCollection=studentId&&collection?.studentId===studentId?collection:null;
   const collected=currentCollection?.records??{};
   const mapCollected=currentCollection?.mapRecords??{};
+  const stories=currentCollection?.storyRecords??{};
+  const totalEndings=storyCases.length*storyEngine.ENDINGS.length;
+  const collectedEndings=storyCases.reduce((sum,entry)=>sum+(stories[entry.item.eventId]?.count??0),0);
   const totalMaps=mapCases.reduce((sum,entry)=>sum+entry.deck.length,0);
   const completedMaps=mapCases.reduce((sum,entry)=>sum+(mapCollected[entry.item.eventId]??0),0);
   const canFilter=!!currentCollection?.available&&challengeCases.length>0;
@@ -74,15 +89,16 @@ export default function CaseLibrary({cases,selectedId,choose,show,filmSource,stu
       <Input aria-label="事件关键词" placeholder="搜索案例、污染物或年份" prefix={<SearchOutlined/>}
         value={search} onChange={e=>setSearch(e.target.value)} allowClear className={s.search} />
     </header>
-    {(challengeCases.length>0||mapCases.length>0)&&<section className={s.collection} aria-label="我的案例侦探档案">
+    {(challengeCases.length>0||mapCases.length>0||storyCases.length>0)&&<section className={s.collection} aria-label="我的案例探索档案">
       <TrophyOutlined className={s.collectionIcon}/>
       <div>
-        <strong>案例侦探档案</strong>
+        <strong>我的案例探索档案</strong>
         {challengeCases.length>0&&<span>{currentCollection?.available?`已完成 ${completedChallenges}/${challengeCases.length} 个案例挑战 · 本机当前案例版本`:
           `${challengeCases.length} 个案例可挑战 · 点开案例后开始收集线索`}</span>}
         {totalMaps>0&&<span><EnvironmentOutlined/> {currentCollection?.available?`地图档案已收集 ${completedMaps}/${totalMaps} 个地标`:`地图探索 · ${totalMaps} 个地标待调查`}</span>}
+        {totalEndings>0&&<span><ApartmentOutlined/> {currentCollection?.available?`剧情结局已发现 ${collectedEndings}/${totalEndings} 个`:`剧情调查室 · ${storyCases.length} 个案例可体验`}</span>}
       </div>
-      {canFilter&&<button type="button" aria-pressed={onlyUnplayed} onClick={()=>setOnlyUnplayed(value=>!value)}>只看未挑战</button>}
+      {canFilter&&<button type="button" aria-pressed={onlyUnplayed} onClick={()=>setOnlyUnplayed(value=>!value)}>只看未完成侦探挑战</button>}
     </section>}
     <div className={s.filters} role="group" aria-label="我的学习状态">
       {(Object.keys(filters) as Filter[]).map(key=><button type="button" key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>
@@ -107,6 +123,9 @@ export default function CaseLibrary({cases,selectedId,choose,show,filmSource,stu
             </span>}
             {mapTotals.has(item.eventId)&&<span className={s.challengeBadge} data-complete={mapCollected[item.eventId]===mapTotals.get(item.eventId)}>
               <EnvironmentOutlined/> 地图档案 {mapCollected[item.eventId]??0}/{mapTotals.get(item.eventId)}
+            </span>}
+            {storyIds.has(item.eventId)&&<span className={s.challengeBadge} data-complete={stories[item.eventId]?.count===storyEngine.ENDINGS.length}>
+              <ApartmentOutlined/> {stories[item.eventId]?.inProgress?'剧情续玩':'剧情结局'} {stories[item.eventId]?.count??0}/{storyEngine.ENDINGS.length}
             </span>}
             <span className={s.state} data-state={status}>
               {status==='complete'?<><CheckCircleFilled aria-label="已完成学习"/> 已完成</>:status==='learning'&&progress?
