@@ -128,7 +128,7 @@ export function SandboxView({record,playing,persistent,patch,toggle,saveBaseline
   </div>;
 }
 
-function Sandbox({userId,onCount}:{userId?:string;onCount:(count:number)=>void}){
+export function StudentSandbox({userId,onCount}:{userId?:string;onCount:(count:number)=>void}){
   const key:string|null=engine.recordKey(userId);
   const [record,setRecord]=useState<RecordState>(()=>engine.emptyRecord());
   const [hydrated,setHydrated]=useState(false),[persistent,setPersistent]=useState(!!key),[playing,setPlaying]=useState(false);
@@ -189,7 +189,7 @@ export default function SandboxEntry({userId,compact=false}:{userId?:string;comp
         <Space wrap><span className={s.launchCount}>{count}/{tasks.length} 已收藏</span><Button type="primary" onClick={()=>setOpen(true)}>开始实验</Button></Space>
       </section>}
     <Modal open={open} onCancel={()=>setOpen(false)} title="自由实验沙盒" width={1080} footer={null} destroyOnClose maskClosable={false}>
-      {open&&<Sandbox key={key??'guest'} userId={userId} onCount={setCount}/>}
+      {open&&<StudentSandbox key={key??'guest'} userId={userId} onCount={setCount}/>}
     </Modal>
   </>;
 }

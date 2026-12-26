@@ -2,7 +2,7 @@ import { Button, Empty } from 'antd';
 import {
   ArrowRightOutlined, PlaySquareOutlined, GlobalOutlined, RadarChartOutlined,
   EnvironmentOutlined, AlertOutlined, CompassOutlined, DatabaseOutlined,
-  BarChartOutlined, SettingOutlined, AppstoreOutlined,
+  BarChartOutlined, SettingOutlined, AppstoreOutlined, TrophyOutlined,
 } from '@ant-design/icons';
 import { classroomBasePath } from './classroom-config';
 import { sections, Subsystem, visibleItems, subsystemAllowed, apiAllowed } from './subsystems';
@@ -12,6 +12,7 @@ import s from '../../styles/subsystem-portal.module.css';
 
 const cover = '/jiao-xue/F省G市TL公司芳烃PX项目联合装置区爆炸着火事件/02/2-3/二甲苯装置源头排查.jpg';
 const tools: Record<string, {icon: typeof PlaySquareOutlined; title?: string; detail: string; color: string}> = {
+  'student-growth': {icon:TrophyOutlined, detail:'查看探索等级、成就、收藏和下一项挑战', color:'teal'},
   cases: {icon:PlaySquareOutlined, title:'案例演示', detail:'按六幕回顾事故经过与处置', color:'teal'},
   map: {icon:GlobalOutlined, detail:'查看图层、标注点位与测距', color:'blue'},
   models: {icon:RadarChartOutlined, detail:'模拟气体与水体污染扩散', color:'violet'},

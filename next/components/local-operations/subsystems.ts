@@ -8,6 +8,7 @@ export const sections: Subsystem[] = [
   result:'案例阅读记录、地图标注、扩散推演结果与疏散方案。',
   items:[
    ['cases','案例演示','almffzjx'],
+   ['student-growth','探索成长中心','jxxxk'],
    ['lessons','内置课程','jxxxk'],
    ['case-organization','应急组织架构图','almffzjx'],
    ['map','环境应急一张图','yjglyss'],
@@ -36,9 +37,9 @@ export const sections: Subsystem[] = [
  {id:'system',title:'系统管理',shortTitle:'教学管理',icon:'yjxybhgl',goal:'管理本地账号、访问权限和操作审计。',preparation:'使用管理员账号进入。',result:'账号与权限管理、操作审计记录。',items:[['system','本地账号管理与操作审计','yjxybhgl']],exercises:[],teacher:[],student:[]}
 ];
 export const moduleAliases: Record<string,string>={response:'events',history:'monitoring','manual-data':'monitoring',tracks:'monitoring',isolation:'manual','chemical-safety':'manual',warning:'manual',notification:'manual',grading:'manual','emergency-monitoring':'manual',disposal:'manual',termination:'manual','recovery-training':'manual','diffusion-phases':'manual',plans:'monitoring','monitor-data':'monitoring','monitor-reports':'reports'};
-export const lightModules=['chemical-safety','risk-tools','portal','subsystem','info','case-learning-progress','records','history','tracks','manual-data','system','warning','notification','grading','emergency-monitoring','disposal','termination','recovery-training','diffusion-phases','plans','reports','monitor-reports','isolation','boat-platform'];
+export const lightModules=['chemical-safety','risk-tools','portal','subsystem','info','student-growth','case-learning-progress','records','history','tracks','manual-data','system','warning','notification','grading','emergency-monitoring','disposal','termination','recovery-training','diffusion-phases','plans','reports','monitor-reports','isolation','boat-platform'];
 const retiredPages=['teaching','roles','process','tasks','workbook','templates','event-flow'];
-export function pageAllowed(user:any,key:string){if(key==='case-organization')key='cases';if(retiredPages.includes(key))return false;if(['overview','case-learning-progress'].includes(key)&&user.role==='student')return false;if(key==='system'&&user.role!=='admin')return false;return ['portal','subsystem','lessons'].includes(key)||user.role==='admin'||!user.access?.restricted||user.access.pages.includes(key);}
+export function pageAllowed(user:any,key:string){if(key==='student-growth')return user.role==='student'&&pageAllowed(user,'cases')&&apiAllowed(user,'cases.read','GET','/ops/cases');if(key==='case-organization')key='cases';if(retiredPages.includes(key))return false;if(['overview','case-learning-progress'].includes(key)&&user.role==='student')return false;if(key==='system'&&user.role!=='admin')return false;return ['portal','subsystem','lessons'].includes(key)||user.role==='admin'||!user.access?.restricted||user.access.pages.includes(key);}
 export function apiAllowed(user:any,key:string,method?:string,path?:string){
  if(user.role==='admin'||!user.access?.restricted||user.access.apis.includes(key))return true;
  return !!user.access.apiRoutes?.some(route=>{
@@ -52,7 +53,7 @@ export function apiAllowed(user:any,key:string,method?:string,path?:string){
   return new RegExp('^'+pattern+'/?$').test(path.split('?')[0]);
  });
 }
-export function visibleItems(group:Subsystem,role:string,access?:any){return group.items.filter(([key])=>!group.hiddenMenuItems?.includes(key)&&pageAllowed({role,access},key)&&(key==='lessons'||role==='admin'||!access?.restricted||access.menus.includes(key)));}
+export function visibleItems(group:Subsystem,role:string,access?:any){return group.items.filter(([key])=>!group.hiddenMenuItems?.includes(key)&&pageAllowed({role,access},key)&&(key==='lessons'||role==='admin'||!access?.restricted||access.menus.includes(key)||key==='student-growth'&&access.menus.includes('cases')));}
 export function subsystemAllowed(group:Subsystem,user:any){return (group.id!=='system'||user.role!=='student')&&visibleItems(group,user.role,user.access).length>0;}
 export function legacySubsystem(id?:string) {
  if(id==='spatial')return {id:'simulation',landing:'map',items:['map','models']};

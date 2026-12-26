@@ -506,7 +506,8 @@ function CasePlayer({ api: request, active, onChange, user, linked, initialCase,
       <p className={s.sourceNote}>内置信息卡取自原文件；补充资料由本地账号维护，详情中标明来源。自学阅读记录与课程成绩分别保存。</p>
     </section> : <>
       {playbackMode && <div className={s.caseHeading}>{selected.eventName}</div>}
-      <CaseLibrary cases={cases} selectedId={selectedId} choose={choose} show={mode==='list'} filmSource={quangangIncidentSource} studentId={user?.role==='student'&&active==='cases'&&!fromExperiment?user.id:undefined}/>
+      <CaseLibrary cases={cases} selectedId={selectedId} choose={choose} show={mode==='list'} filmSource={quangangIncidentSource} studentId={user?.role==='student'&&active==='cases'&&!fromExperiment?user.id:undefined}
+        onGrowth={!fromExperiment&&pageAllowed(user,'student-growth')?()=>onChange('student-growth'):undefined}/>
       {mode === 'detail' && <div className={s.detailView}>
         <div className={s.caseHeading}>{detailCase.eventName}</div>
         <section className={s.detail} aria-label="案例事件信息">

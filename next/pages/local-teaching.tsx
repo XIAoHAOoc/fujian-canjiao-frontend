@@ -15,6 +15,7 @@ const moduleLoading = ({ error, retry }: any) => error ? <Alert type="error" mes
 const SubsystemPortal = dynamic(() => import('../components/local-operations/subsystem-portal'), { loading: moduleLoading });
 const Operations = dynamic(() => import('../components/local-operations'), { loading: moduleLoading });
 const OriginalCases = dynamic(() => import('../components/local-operations/original-cases'), { loading: moduleLoading });
+const StudentGrowth = dynamic(() => import('../components/local-operations/student-growth'), { loading: moduleLoading });
 const CaseOrganization = dynamic(() => import('../components/local-operations/case-organization'), { loading: moduleLoading });
 const CaseLearningProgress = dynamic(() => import('../components/local-operations/case-learning-progress'), { loading: moduleLoading });
 const ResponseStart = dynamic(() => import('../components/local-operations/response-start'), { loading: moduleLoading });
@@ -116,6 +117,7 @@ function TeachingApp() {
                 <Alert style={{marginBottom:12}} type="info" message="已保存分步实训。完成工具操作后，返回原记录填写结果与依据。"
                   action={<Button onClick={()=>setModule(String(router.query.returnModule),{form:String(router.query.returnForm),returnForm:'',returnModule:''})}>返回分步实训</Button>}/>}
               {module === 'cases' && <OriginalCases user={user} api={api} active={module} onChange={setModule}/>}
+              {module === 'student-growth' && <StudentGrowth key={user.id} user={user} api={api} onChange={setModule}/>}
               {module === 'case-organization' && <CaseOrganization api={api} onChange={setModule}/>}
               {module === 'case-learning-progress' && <CaseLearningProgress api={api} user={user} onChange={setModule}/>}
               {module === 'response-start' && <ResponseStart key={user.id} userId={user.id} isStudent={user.role === 'student'}/>}
@@ -129,7 +131,7 @@ function TeachingApp() {
                 <iframe src={boatPlatformUrl} title="欣思创无人船管理平台" referrerPolicy="no-referrer"
                   sandbox="allow-scripts allow-same-origin allow-forms allow-downloads" />
               </section>}
-              {!['cases','case-organization','info','lessons','case-learning-progress','response-start','boat-platform'].includes(module) && <Operations api={api} user={user} active={workspaceModule} view={module} onChange={setModule}/>}
+              {!['cases','case-organization','info','lessons','case-learning-progress','response-start','boat-platform','student-growth'].includes(module) && <Operations api={api} user={user} active={workspaceModule} view={module} onChange={setModule}/>}
             </>}
     </main>
     <Modal forceRender title="修改密码" open={passwordOpen} onCancel={() => setPasswordOpen(false)} onOk={passwordForm.submit}><Form name="password-change" form={passwordForm} layout="vertical" onFinish={values => safeAction(async () => { await api('/password', { method: 'POST', body: values }); setPasswordOpen(false); localStorage.removeItem(tokenKey); setUser(null); message.success('密码已修改，请重新登录'); })}><Form.Item name="oldPassword" label="原密码" rules={[{ required: true }]}><Input.Password autoComplete="current-password" /></Form.Item><Form.Item name="newPassword" label="新密码" rules={[{ required: true }, { min: 10, max: 128, message: '密码须为10～128个字符' }]}><Input.Password autoComplete="new-password" /></Form.Item></Form></Modal>
