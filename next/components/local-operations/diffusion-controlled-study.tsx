@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Card, Select, Tag } from 'antd';
 import { BarChartOutlined, ExperimentOutlined } from '@ant-design/icons';
-import { ReplayMap, type ReplayFrame } from './diffusion-replay';
+import type { ReplayFrame } from './diffusion-replay';
+import SpatialComparison, {initialSpatialView,type SpatialView} from './diffusion-spatial-comparison';
+import type {ObservationEvidence,MonitoringBaseline} from './lab-monitoring-reference';
 import type { Landmark, Scenario } from './diffusion-lab-map';
 import s from '../../styles/diffusion-controlled-study.module.css';
 import {InvestigationPanel,useInvestigation,type ConfirmedRun} from './diffusion-investigation';
 
 const engine=require('../../../local/diffusion-controlled-study.cjs');
-const replay=require('../../../local/diffusion-replay.cjs');
 type Field={key:string;label:string;unit:string;editable:boolean};
 type Values=Record<string,number|null>;
 type Status='baseline'|'controlled'|'unchanged'|'threshold'|'multiple'|'other'|'incompatible'|'invalid'|'unavailable';
@@ -18,7 +19,8 @@ type Point={id:string;index:number;status:Status;value:number;maximum:number;x:n
 type Plot={unit:string;upper:number;min:number;max:number;points:Point[]};
 type Props={frames:ReplayFrame[];scenario:Scenario;landmarks:Landmark[];fields:Field[];draft:Values;
   readOnly:boolean;busy:boolean;onLocate:(key:string)=>void;investigationScope?:string;confirmedRun?:ConfirmedRun|null;
-  onRunLocate?:()=>void;onOrganize?:(base:ReplayFrame,candidate:ReplayFrame)=>void};
+  onRunLocate?:()=>void;onOrganize?:(base:ReplayFrame,candidate:ReplayFrame)=>void;
+  records?:ObservationEvidence[];baselines?:MonitoringBaseline[];phaseName?:string;version?:number;onLocateLandmark?:(id:string)=>void};
 const labels:Record<Status,string>={baseline:'固定对照组',controlled:'仅目标变量变化',unchanged:'参数相同',threshold:'阈值口径不同',
   multiple:'多项参数变化',other:'改变了其他变量',incompatible:'模型、版本或单位不同',invalid:'参数不完整或字段不同',unavailable:'无法核对'};
 const fmt=(n:number|null|undefined)=>typeof n==='number'&&Number.isFinite(n)?
@@ -51,7 +53,7 @@ function ComparisonPlot({plot,field,selected,onChoose}:{plot:Plot;field:Field;se
   </section>;
 }
 
-export function ControlledWorkspace({frames,scenario,landmarks,fields,draft,readOnly,busy,onLocate,investigationScope,confirmedRun,onRunLocate,onOrganize,active=true}:Props&{active?:boolean}){
+export function ControlledWorkspace({frames,scenario,landmarks,fields,draft,readOnly,busy,onLocate,investigationScope,confirmedRun,onRunLocate,onOrganize,records,baselines,phaseName,version,onLocateLandmark,active=true}:Props&{active?:boolean}){
   const available:Field[]=useMemo(()=>engine.variables(fields),[fields]);
   const [baselineId,setBaselineId]=useState<string>(()=>frames[0]?.id);
   const [target,setTarget]=useState<string>(()=>available[0]?.key);
@@ -66,7 +68,7 @@ export function ControlledWorkspace({frames,scenario,landmarks,fields,draft,read
   const chooseBaseline=(id:string)=>{setBaselineId(id);setCandidateId(undefined);};
   const chooseVariable=(id:string)=>{setTarget(id);setCandidateId(undefined);};
   const compare=study&&selected?engine.pairMetrics(study.baseline,selected.frame,target,fields):null;
-  const projection=useMemo(()=>active&&study&&selected?replay.mapProjection([study.baseline,selected.frame],scenario,landmarks):null,[active,study,selected,scenario,landmarks]);
+  const [spatialView,setSpatialView]=useState<SpatialView>(initialSpatialView);
   const plot:Plot|null=study?engine.plotStudy(study,target):null;
   const draftCheck:Check|null=study&&!readOnly?engine.checkDraft(study.baseline,draft,target,fields):null;
   const investigationData={scope:investigationScope??'',frames,fields,draft,baselineId,target,signal:confirmedRun,readOnly,busy};
@@ -136,8 +138,9 @@ export function ControlledWorkspace({frames,scenario,landmarks,fields,draft,read
           <div><span>图示峰值</span><strong>{value(compare.before,compare.unit)} → {value(compare.after,compare.unit)}</strong></div>
           <div><span>图示峰值差（实验组－基准）</span><strong>{signed(compare.delta,compare.unit)}</strong><small>{compare.percent==null?'基准为零或计算口径不支持百分比':`相对变化 ${signed(compare.percent,'%')}`}</small></div>
         </div>
-        <div className={s.maps}><div><h5>固定对照组</h5><ReplayMap projection={projection} frame={baseline}/></div><div><h5>所选实验组</h5><ReplayMap projection={projection} frame={selected.frame}/></div></div>
-        <p className={s.note}>两幅图共用同一观察范围，仅显示原有模型计算图层。数值变化不能证明实际环境影响、污染成因或风险变化。</p>
+        <SpatialComparison base={baseline} candidate={selected.frame} scenario={scenario} landmarks={landmarks}
+          records={records} baselines={baselines} phaseName={phaseName} version={version}
+          view={spatialView} onChange={setSpatialView} onLocateLandmark={onLocateLandmark}/>
       </section>}
       <p className={s.note}>仅浏览当前课堂、当前阶段已成功保存的快照。浓度单位、模型版本、课堂阈值和所有非目标参数必须一致；本工作台不会修改正式参数、作答、评分或报告。</p>
     </>}

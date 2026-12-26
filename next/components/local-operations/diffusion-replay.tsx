@@ -3,12 +3,16 @@ import { Button, Card, Select, Space, Tag } from 'antd';
 import { CaretRightOutlined, PauseOutlined, StepBackwardOutlined, StepForwardOutlined } from '@ant-design/icons';
 import type { Landmark, MapResult, Scenario } from './diffusion-lab-map';
 import s from '../../styles/diffusion-replay.module.css';
+import SpatialComparison,{initialSpatialView,type SpatialView} from './diffusion-spatial-comparison';
+import type {ObservationEvidence,MonitoringBaseline} from './lab-monitoring-reference';
+const spatial=require('../../../local/diffusion-spatial-comparison.cjs');
 
 const engine=require('../../../local/diffusion-replay.cjs');
 export type ReplayFrame={id:string;parameters:Record<string,number>;result:MapResult};
 export type ReplayHistory={scope:string|null;frames:ReplayFrame[]};
 export type ReplayContext={studentId:string;eventId:string;configId:string;configVersion:number;scenarioId:string;phase:string;model:string;fieldKeys:string[]};
 type Field={key:string;label:string;unit:string;editable:boolean};
+type SpatialProps={records?:ObservationEvidence[];baselines?:MonitoringBaseline[];phaseName?:string;version?:number;onLocateLandmark?:(id:string)=>void};
 type XY=[number,number];
 type MapLayer={kind:'point'|'line'|'area';path?:string;point?:XY;style:{fillColor?:string;lineColor?:string;lineWidth?:number}};
 type FrameMap={id:string;skipped:number;direction:XY[]|null;features:MapLayer[]};
@@ -92,27 +96,39 @@ function ReplayRiver({river,id}:{river:River|null;id:string}){
   </div>;
 }
 
-function ReplayPlayer({frames,scenario,landmarks,fields,pending,canTime,active}:{frames:ReplayFrame[];scenario:Scenario;landmarks:Landmark[];fields:Field[];pending:boolean;canTime:boolean;active:boolean}){
+function ReplayPlayer({frames,scenario,landmarks,fields,pending,canTime,active,records,baselines,phaseName,version,onLocateLandmark}:{frames:ReplayFrame[];scenario:Scenario;landmarks:Landmark[];fields:Field[];pending:boolean;canTime:boolean;active:boolean}&SpatialProps){
   const modes:Modes=useMemo(()=>engine.replayModes(frames),[frames]);
   const [mode,setMode]=useState<'time'|'runs'>(modes.timeFrames.length>=2?'time':'runs');
   const data=mode==='time'?modes.timeFrames:modes.comparisonFrames;
   const [index,setIndex]=useState(()=>Math.max(0,data.findIndex(f=>f.id===frames.at(-1)?.id)));
   const [playing,setPlaying]=useState(false);
   const [delay,setDelay]=useState(1000);
+  const [compareOpen,setCompareOpen]=useState(false);
+  const [spatialBaseId,setSpatialBaseId]=useState<string>();
+  const [spatialView,setSpatialView]=useState<SpatialView>(initialSpatialView);
   const selected=data[Math.min(index,data.length-1)];
   const recent=frames.at(-1)!;
+  const spatialChoices:ReplayFrame[]=useMemo(()=>spatial.choices(frames,selected.id),[frames,selected.id]);
+  const spatialBase=spatialChoices.find(frame=>frame.id===spatialBaseId);
+  const toggleComparison=()=>{
+    if(!compareOpen){
+      setPlaying(false);
+      if(!spatialBaseId)setSpatialBaseId(spatialChoices.at(-1)?.id);
+    }
+    setCompareOpen(open=>!open);
+  };
   const timeKey=mode==='time'?modes.timeKey:null;
   const projection:Projection|null=useMemo(()=>engine.mapProjection(data,scenario,landmarks),[data,scenario,landmarks]);
   const peak:Peak|null=useMemo(()=>engine.peakPlot(data,timeKey),[data,timeKey]);
   const river:River|null=useMemo(()=>engine.riverProjection(data),[data]);
   useEffect(()=>{
-    if(!active||!playing||data.length<2)return;
+    if(!active||compareOpen||!playing||data.length<2)return;
     const timer=window.setTimeout(()=>{
       const next=engine.nextFrame(index,data.length);
       setIndex(next.index);if(next.done)setPlaying(false);
     },delay);
     return ()=>window.clearTimeout(timer);
-  },[active,playing,index,data.length,delay]);
+  },[active,compareOpen,playing,index,data.length,delay]);
   useEffect(()=>{
     const pause=()=>{if(document.hidden)setPlaying(false);};
     document.addEventListener('visibilitychange',pause);
@@ -125,7 +141,7 @@ function ReplayPlayer({frames,scenario,landmarks,fields,pending,canTime,active}:
     const dataset=next==='time'?modes.timeFrames:modes.comparisonFrames;
     setIndex(Math.max(0,dataset.findIndex(f=>f.id===recent.id)));
   };
-  const toggle=()=>{if(!active)return;if(playing){setPlaying(false);return;}setIndex(engine.playStart(index,data.length));setPlaying(true);};
+  const toggle=()=>{if(!active||compareOpen)return;if(playing){setPlaying(false);return;}setIndex(engine.playStart(index,data.length));setPlaying(true);};
   const changed=fields.filter(f=>selected.parameters[f.key]!==recent.parameters[f.key]);
   const timeValue=modes.timeKey?selected.parameters[modes.timeKey]:undefined;
   const mixedThreshold=new Set(data.map(f=>f.result.input.mapping?.level)).size>1;
@@ -144,7 +160,7 @@ function ReplayPlayer({frames,scenario,landmarks,fields,pending,canTime,active}:
     </div>
     <div className={s.controlBar}>
       <Space wrap>
-        <Button type="primary" icon={playing?<PauseOutlined/>:<CaretRightOutlined/>} disabled={!active||data.length<2} onClick={toggle}>{playing?'暂停':'播放'}</Button>
+        <Button type="primary" icon={playing?<PauseOutlined/>:<CaretRightOutlined/>} disabled={!active||compareOpen||data.length<2} onClick={toggle}>{playing?'暂停':'播放'}</Button>
         <Button icon={<StepBackwardOutlined/>} disabled={index===0} onClick={()=>seek(index-1)}>上一帧</Button>
         <Button icon={<StepForwardOutlined/>} disabled={index===data.length-1} onClick={()=>seek(index+1)}>下一帧</Button>
         <Button disabled={index===0&&!playing} onClick={()=>seek(0)}>回到起点</Button>
@@ -168,6 +184,22 @@ function ReplayPlayer({frames,scenario,landmarks,fields,pending,canTime,active}:
       <ReplayMap projection={projection} frame={selected}/>
       <PeakChart frames={data} plot={peak} index={index} onSelect={seek} timeKey={timeKey}/>
     </div>
+    <div className={s.chartCard}>
+      <Space wrap><Button size="small" type={compareOpen?'primary':'default'} aria-expanded={compareOpen}
+        onClick={toggleComparison}>{compareOpen?'收起空间图层对照':'打开空间图层对照'}</Button>
+        {compareOpen&&<span className={s.note}>回放已暂停；可逐帧选择实验组。</span>}</Space>
+      {compareOpen&&active&&<>
+        <label className={s.speed}>固定对照组
+          <Select aria-label="选择空间对照基准快照" value={spatialBase?.id} placeholder="选择同口径已保存快照"
+            options={spatialChoices.map(frame=>({value:frame.id,label:`快照 ${frames.findIndex(f=>f.id===frame.id)+1} · 峰值 ${show(frame.result.maximum,frame.result.unit??'')}`}))}
+            onChange={setSpatialBaseId}/></label>
+        {spatialBase?<SpatialComparison base={spatialBase} candidate={selected} scenario={scenario} landmarks={landmarks}
+          records={records} baselines={baselines} phaseName={phaseName} version={version} view={spatialView} onChange={setSpatialView}
+          onLocateLandmark={onLocateLandmark}/>:<p role="status" className={s.note}>{spatialChoices.length
+            ?'请选择与当前帧不同的同口径基准；不自动替换原选择。':'当前帧没有同模型、版本、单位与阈值的其他已保存快照。'}</p>}
+        <p className={s.note}>回放中的两次空间对照可能修改了多个参数；不应据此归因于某个变量。需要单变量条件核对时请使用控制变量实验。</p>
+      </>}
+    </div>
     {selected.result.river&&<>{river?<ReplayRiver river={river} id={selected.id}/>:<p className={s.note}>当前快照组不具备一致有效的剖面数据，请在原计算图中分别查看。</p>}</>}
     <details className={s.parameters}><summary>核对本帧计算参数</summary>
       <div className={s.paramGrid}>{fields.map(f=><div key={f.key} data-changed={selected.parameters[f.key]!==recent.parameters[f.key]}><span>{f.label}</span><strong>{show(selected.parameters[f.key],f.unit)}</strong></div>)}</div>
@@ -176,13 +208,13 @@ function ReplayPlayer({frames,scenario,landmarks,fields,pending,canTime,active}:
   </div>;
 }
 
-export default function DiffusionReplay({frames,scenario,landmarks,fields,pending,canTime,embedded=false,active=true}:{frames:ReplayFrame[];scenario:Scenario;landmarks:Landmark[];fields:Field[];pending:boolean;canTime:boolean;embedded?:boolean;active?:boolean}){
+export default function DiffusionReplay({frames,scenario,landmarks,fields,pending,canTime,embedded=false,active=true,...spatialProps}:{frames:ReplayFrame[];scenario:Scenario;landmarks:Landmark[];fields:Field[];pending:boolean;canTime:boolean;embedded?:boolean;active?:boolean}&SpatialProps){
   if(!frames.length)return null;
   const body=<>
     {frames.length===1?<div className={s.first}><strong>已保留当前计算，等待新的计算快照。</strong>
       <p>{engine.timeKey(frames[0].result.input.model)&&canTime?'仅修改教师已开放的时间参数并运行模型，便可观察同条件下的离散时刻。':engine.timeKey(frames[0].result.input.model)?'时间参数未开放或实验已锁定。可浏览已保存结果，不额外生成其他时间快照。':'通过原有实验参数表运行另一组允许的参数后，即可比较快照；稳态计算不视为时间演化。'}</p>
       <p className={s.note}>本页最多保留 {engine.MAX_FRAMES} 个已计算结果（含服务端原有对照），离开阶段或刷新后不保留新增回放历史。</p></div>:
-      <ReplayPlayer key={JSON.stringify(frames.map(f=>f.id))} frames={frames} scenario={scenario} landmarks={landmarks} fields={fields} pending={pending} canTime={canTime} active={active}/>}
+      <ReplayPlayer key={JSON.stringify(frames.map(f=>f.id))} frames={frames} scenario={scenario} landmarks={landmarks} fields={fields} pending={pending} canTime={canTime} active={active} {...spatialProps}/>}
     {frames.length>1&&<p className={s.note}>本页最多保留 {engine.MAX_FRAMES} 个已计算结果；离开阶段或刷新后，新增回放快照不会持久保存。</p>}
   </>;
   return embedded?<div>{body}</div>:<Card className={s.card} title="计算快照回放">{body}</Card>;

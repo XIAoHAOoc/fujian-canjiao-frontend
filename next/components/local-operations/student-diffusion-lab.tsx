@@ -828,11 +828,15 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
           onUse={mapReady&&!writingDisabled?(measurementId,recordVersion)=>applyToolSelection(measurementId,undefined,recordVersion,true):undefined}/>,
         replay:<DiffusionReplay key={replayScope??'empty'} embedded active={activeTool==='replay'}
           frames={replayFrames} scenario={scenario} landmarks={landmarks} fields={fields}
-          pending={changed} canTime={!locked&&fields.some(field=>field.key===replayEngine.timeKey(config.config.model)&&field.editable)}/>,
+          pending={changed} canTime={!locked&&fields.some(field=>field.key===replayEngine.timeKey(config.config.model)&&field.editable)}
+          records={monitoring} baselines={monitoringBaselines} phaseName={phaseNames[config.phase]} version={config.version}
+          onLocateLandmark={mapReady?id=>{pick(id);goToCurrentMap();}:undefined}/>,
         controlled:<ControlledWorkspace key={replayScope??'empty'} active={activeTool==='controlled'}
           frames={replayFrames} scenario={scenario} landmarks={landmarks} fields={fields}
           draft={values} readOnly={locked} busy={writingDisabled} onLocate={key=>focusField(`parameter-${key}`)}
           investigationScope={replayScope??undefined} confirmedRun={confirmedRun} onRunLocate={()=>focusField('run','start')}
+          records={monitoring} baselines={monitoringBaselines} phaseName={phaseNames[config.phase]} version={config.version}
+          onLocateLandmark={mapReady?id=>{pick(id);goToCurrentMap();}:undefined}
           onOrganize={lab?(baseline,candidate)=>{
             const refs=evidenceBoardEngine.refsForCalculations(baseline,candidate);
             if(refs){

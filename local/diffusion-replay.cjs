@@ -95,7 +95,7 @@ function mapProjection(frames,scenario,landmarks=[],samples=[]){
   // Optional original sampling coordinates are a distinct layer, never landmarks
   // or model-generated concentrations. All retained frames and points share the view.
   const samplePoints=(Array.isArray(samples)?samples:[]).filter(item=>text(item?.id)&&coordinate(item.coordinate)&&positive(item.count));
-  const parsed=frames.map(f=>({id:f.id,features:f.result.features.map(feature=>({geometry:parseGeometry(feature?.geometry),style:feature?.properties?.style??{}})),
+  const parsed=frames.map(f=>({id:f.id,features:f.result.features.map(feature=>({geometry:parseGeometry(feature?.geometry),style:feature?.properties?.style??{},featureId:text(feature?.id)?feature.id:null})),
     direction:Array.isArray(f.result.windLine)&&f.result.windLine.length===2&&f.result.windLine.every(coordinate)?f.result.windLine:null}));
   let west=source[0],east=source[0],south=source[1],north=source[1];
   const expand=([lon,lat])=>{west=Math.min(west,lon);east=Math.max(east,lon);south=Math.min(south,lat);north=Math.max(north,lat);};
@@ -112,7 +112,7 @@ function mapProjection(frames,scenario,landmarks=[],samples=[]){
   return {w,h,source:project(source),landmarks:points.map(p=>({id:p.id,name:p.name,point:project(p.coordinate)})),
     ...(samplePoints.length?{samples:samplePoints.map(p=>({id:p.id,count:p.count,point:project(p.coordinate)}))}:{}),
     frames:parsed.map(f=>({id:f.id,skipped:f.features.filter(p=>!p.geometry).length,direction:f.direction?.map(project)??null,
-      features:f.features.flatMap(p=>!p.geometry?[]:[{kind:p.geometry.kind,style:p.style,
+      features:f.features.flatMap(p=>!p.geometry?[]:[{kind:p.geometry.kind,style:p.style,...(p.featureId?{featureId:p.featureId}:{}),
         ...(p.geometry.kind==='point'?{point:project(p.geometry.lines[0][0])}:{path:p.geometry.lines.map(line=>path(line)+(p.geometry.kind==='area'?' Z':'')).join(' ')})}])}))};
 }
 function riverProjection(frames){
