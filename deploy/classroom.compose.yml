@@ -1,0 +1,42 @@
+services:
+  database:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: fjcj
+      MARIADB_USER: fjcj
+      MARIADB_PASSWORD: ${FJCJ_DB_PASSWORD:?Set a distinct strong database password}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?Set a distinct strong root password}
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD","healthcheck.sh","--connect","--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/classroom.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      PORT: 8080
+      FJCJ_PUBLIC_ORIGIN: ${FJCJ_PUBLIC_ORIGIN:-http://localhost:8080}
+      FJCJ_DB_HOST: database
+      FJCJ_DB_PORT: 3306
+      FJCJ_DB_NAME: fjcj
+      FJCJ_DB_USER: fjcj
+      FJCJ_DB_PASSWORD: ${FJCJ_DB_PASSWORD:?Set a distinct strong database password}
+      FJCJ_JWT_SECRET: ${FJCJ_JWT_SECRET:?Set a distinct strong session secret}
+      FJCJ_ADMIN_PASSWORD: ${FJCJ_ADMIN_PASSWORD:?Set an independent initial admin password}
+      FJCJ_DATA_DIR: /data
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - app-data:/data
+volumes:
+  db-data:
+  app-data:
