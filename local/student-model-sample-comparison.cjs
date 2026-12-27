@@ -114,7 +114,21 @@ function compare(frame,catalog,landmarks){
       rows.push({entry,reference,number:position.number,...result});
     }
   }
-  return {kind:model?.kind??'unavailable',summary:model?.summary??null,domain:model?.kind==='gas'?model.domain?.coordinates??null:null,rows};
+  // A reliable relationship is not necessarily a complete, drawable map.
+  // In particular, an out-of-grid point can be classified even if tiles were lost.
+  // The cross-run map viewer must not depict incomplete/mismatched geometry.
+  let mapReady=false;
+  if(model?.kind==='gas')mapReady=!!model.domain&&(model.reliable||model.empty);
+  if(model?.kind==='river'){
+    const features=frame.result.features;
+    const axis=features.filter(item=>item?.id==='river-axis');
+    const threshold=features.filter(item=>item?.id==='river-threshold');
+    const validLine=g=>g?.type==='LineString'&&Array.isArray(g.coordinates)&&g.coordinates.length>=2&&g.coordinates.every(coordinate);
+    const validThreshold=g=>model.interval?.[0]===model.interval?.[1]?g?.type==='Point'&&coordinate(g.coordinates):validLine(g);
+    mapReady=axis.length===1&&validLine(axis[0].geometry)&&features.length===axis.length+threshold.length&&
+      (model.interval===null?threshold.length===0:threshold.length===1&&validThreshold(threshold[0].geometry));
+  }
+  return {kind:model?.kind??'unavailable',summary:model?.summary??null,domain:model?.kind==='gas'?model.domain?.coordinates??null:null,rows,mapReady};
 }
 function filter(rows,status,query){
   const q=typeof query==='string'?query.trim().toLocaleLowerCase('zh-CN'):'';

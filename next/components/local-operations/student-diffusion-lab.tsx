@@ -15,6 +15,7 @@ import styles from '../../styles/student-diffusion-lab.module.css';
 import MonitoringExplorer,{type Entry as MonitoringEntry} from './monitoring-explorer';
 import StudentSamplingOverlay,{type SampleCatalog,type SampleState,type SampleRequest,type SampleOverlay} from './student-sampling-overlay';
 import StudentModelSampleComparison,{type ModelSampleComparison} from './student-model-sample-comparison';
+import StudentSampleRunComparison from './student-sample-run-comparison';
 import MonitoringReader from './monitoring-reader';
 import StudentEvidenceReview from './student-evidence-review';
 import StudentEvidenceBoard, { type EvidenceBoardRequest } from './student-evidence-board';
@@ -917,8 +918,10 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
           scope={sampleScope} state={currentSample} phaseName={phaseNames[config.phase]} version={config.version} onPosition={selectSamplePosition}
           onRecord={ref=>setSampleState(prev=>samplingEngine.selectRecord(prev,sampleScope,sampleCatalog,ref))}
           onExplore={openSampleEvidence} onClose={closeSample}
-          comparison={sampleComparison?<StudentModelSampleComparison key={sampleScope} data={sampleComparison} selected={currentSample.record}
-            domainVisible={domainVisible} onDomain={setDomainVisible} onLocate={locateSample}/>:undefined}/>:undefined}/>
+          comparison={sampleComparison?<><StudentModelSampleComparison key={sampleScope} data={sampleComparison} selected={currentSample.record}
+            domainVisible={domainVisible} onDomain={setDomainVisible} onLocate={locateSample}/>
+            <StudentSampleRunComparison key={sampleScope+'-runs'} frames={replayFrames} currentId={lab!.result!.id} catalog={sampleCatalog}
+              selected={currentSample.record} scenario={scenario} landmarks={landmarks} fields={fields} locked={locked}/></>:undefined}/>:undefined}/>
       {placementFrame&&placementCatalog&&placementAvailable&&<MonitoringPlacement
         id={fieldId('placement')} key={placementScope} scope={placementScope} state={placementState} catalog={placementCatalog}
         scenario={scenario} frame={placementFrame} records={monitoring} baselines={monitoringBaselines}

@@ -9,10 +9,10 @@ const engine=require('../../../local/student-model-sample-comparison.cjs');
 export type Relation='in-range'|'in-domain'|'outside-domain'|'no-fill'|'unavailable';
 type Row={entry:Entry;reference:SampleRef;number:number;status:Relation;reason:string;distance?:number};
 type Summary={model:string;version:string;sourceVersion:string;level:number;maximum:number;unit:string;time:{kind:'steady'|'duration';seconds:number|null};clipped:boolean};
-export type ModelSampleComparison={kind:'gas'|'river'|'unavailable';summary:Summary|null;domain:Coordinate[]|null;rows:Row[]};
+export type ModelSampleComparison={kind:'gas'|'river'|'unavailable';summary:Summary|null;domain:Coordinate[]|null;rows:Row[];mapReady:boolean};
 type Props={data:ModelSampleComparison;selected:SampleRef|null;domainVisible:boolean;onDomain:(visible:boolean)=>void;onLocate:(entry:Entry)=>void};
 const statuses:Relation[]=['in-range','in-domain','outside-domain','no-fill','unavailable'];
-function label(status:Relation,kind:ModelSampleComparison['kind']){
+export function relationLabel(status:Relation,kind:ModelSampleComparison['kind']){
   switch(status){
     case 'in-range':return kind==='river'?'匹配断面在阈值河段':'落入已绘制填色';
     case 'in-domain':return kind==='river'?'河段内、阈值段外':'网格内、填色外';
@@ -47,7 +47,7 @@ export default function StudentModelSampleComparison({data,selected,domainVisibl
       <div className={s.filters} role="group" aria-label="按空间关系筛选原采样记录">
         <Button size="small" type={filter==='all'?'primary':'default'} aria-pressed={filter==='all'} onClick={()=>{setFilter('all');setPage(1);}}>全部 {data.rows.length}</Button>
         {statuses.map(status=><Button key={status} size="small" type={filter===status?'primary':'default'} aria-pressed={filter===status}
-          onClick={()=>{setFilter(status);setPage(1);}}>{label(status,data.kind)} · {counts[status]}</Button>)}
+          onClick={()=>{setFilter(status);setPage(1);}}>{relationLabel(status,data.kind)} · {counts[status]}</Button>)}
       </div>
       <Input aria-label="搜索原记录" placeholder="搜索采样点、监测项目或原记录编号" value={query} allowClear onChange={event=>{setQuery(event.target.value);setPage(1);}}/>
       <p className={s.note} role="status">符合条件 {rows.length} 条；同坐标多条记录分别显示，计数不是监测覆盖率。</p>
@@ -57,7 +57,7 @@ export default function StudentModelSampleComparison({data,selected,domainVisibl
           const active=selected?.token===row.reference.token&&selected.position===row.reference.position;
           return <tr key={row.reference.key} data-selected={active}><td><strong>采样 {row.number} · {row.entry.point}</strong><small>{row.entry.parameter} · {row.entry.id} v{row.entry.version}</small><small>{row.entry.lon}°，{row.entry.lat}°</small></td>
             <td><strong>{String(row.entry.value)} {row.entry.unit}</strong><small>{row.entry.measuredAt}</small><small>{row.entry.source}</small></td>
-            <td><Tag color={row.status==='in-range'?'blue':undefined}>{label(row.status,data.kind)}</Tag><small>{row.reason}</small>{row.distance!==undefined&&<small>原课堂断面沿河 {String(row.distance)} m</small>}</td>
+            <td><Tag color={row.status==='in-range'?'blue':undefined}>{relationLabel(row.status,data.kind)}</Tag><small>{row.reason}</small>{row.distance!==undefined&&<small>原课堂断面沿河 {String(row.distance)} m</small>}</td>
             <td><Button size="small" type={active?'primary':'default'} aria-pressed={active} onClick={()=>onLocate(row.entry)}>{active?'当前记录':'选中并定位'}</Button></td></tr>;
         })}</tbody></table></div>:<p className={s.empty}>没有符合条件的原采样记录。可清除搜索或更换空间关系。</p>}
       {pages>1&&<Space wrap><Button size="small" disabled={visiblePage<=1} onClick={()=>setPage(visiblePage-1)}>上一页</Button><span className={s.note}>第 {visiblePage} / {pages} 页</span><Button size="small" disabled={visiblePage>=pages} onClick={()=>setPage(visiblePage+1)}>下一页</Button></Space>}

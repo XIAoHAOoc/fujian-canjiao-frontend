@@ -14,7 +14,7 @@ export type ReplayContext={studentId:string;eventId:string;configId:string;confi
 type Field={key:string;label:string;unit:string;editable:boolean};
 type SpatialProps={records?:ObservationEvidence[];baselines?:MonitoringBaseline[];phaseName?:string;version?:number;onLocateLandmark?:(id:string)=>void};
 type XY=[number,number];
-type MapLayer={kind:'point'|'line'|'area';path?:string;point?:XY;style:{fillColor?:string;lineColor?:string;lineWidth?:number;outline?:boolean;lineOpacity?:number}};
+type MapLayer={kind:'point'|'line'|'area';featureId?:string;path?:string;point?:XY;style:{fillColor?:string;lineColor?:string;lineWidth?:number;outline?:boolean;lineOpacity?:number}};
 type FrameMap={id:string;skipped:number;direction:XY[]|null;features:MapLayer[]};
 type Projection={w:number;h:number;source:XY;landmarks:{id:string;name:string;point:XY}[];frames:FrameMap[];samples?:{id:string;count:number;point:XY}[];resources?:{id:string;name:string;point:XY}[]};
 type Peak={unit:string;upper:number;first:number;last:number;points:{id:string;x:number;y:number}[]};
@@ -39,7 +39,7 @@ export function ReplayMap({projection,frame,selectedSample,showSamples=false,pla
       <defs><pattern id={grid} width="38" height="38" patternUnits="userSpaceOnUse"><path d="M0 38 V0 H38" fill="none" stroke="#314a58" strokeWidth=".7"/></pattern></defs>
       <rect width={w} height={h} fill={`url(#${grid})`}/>
       {layer.features.filter(f=>f.kind==='area').map((f,i)=><path key={i} d={f.path} fill={color(f.style.fillColor,'#f7ac59')} opacity=".5" fillRule="evenodd" stroke={f.style.outline===false||f.style.lineOpacity===0?'none':color(f.style.fillColor,'#f7ac59')} strokeWidth="1"/>)}
-      {layer.features.filter(f=>f.kind==='line').map((f,i)=><path key={i} d={f.path} fill="none" stroke={color(f.style.lineColor,'#77dbe6')} strokeWidth={strokeWidth(f.style.lineWidth)} strokeLinejoin="round" strokeLinecap="round"/>)}
+      {layer.features.filter(f=>f.kind==='line').map((f,i)=><path key={i} d={f.path} fill="none" stroke={color(f.style.lineColor,'#77dbe6')} strokeWidth={strokeWidth(f.style.lineWidth)} strokeDasharray={f.featureId==='student-original-coverage-outline'?'8 5':undefined} strokeLinejoin="round" strokeLinecap="round"/>)}
       {layer.features.filter(f=>f.kind==='point'&&f.point).map((f,i)=><circle key={i} cx={f.point![0]} cy={f.point![1]} r="4" fill={color(f.style.lineColor,'#ffe49b')}/>)}
       {layer.direction&&<polyline points={layer.direction.map(v=>v.join(',')).join(' ')} stroke="#86e3f0" strokeWidth="2" strokeDasharray="6 5" fill="none"/>}
       <circle cx={source[0]} cy={source[1]} r="5" fill="#ff806e" stroke="#fff" strokeWidth="1.4"/>
