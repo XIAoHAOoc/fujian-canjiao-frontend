@@ -1,0 +1,25 @@
+.region { display:grid; gap:11px; min-width:0; padding:12px; background:#f7fbfa; border:1px solid #cbdedb; border-radius:9px; }
+.header,.summary,.groupHead { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:7px; min-width:0; color:#315762; }
+.header h4 { margin:0 0 3px; color:#285f58; font-size:15px; }
+.header strong { font-size:13px; overflow-wrap:anywhere; }
+.note { margin:0; color:#526b74; font-size:12px; line-height:1.55; overflow-wrap:anywhere; }
+.groups { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:8px; min-width:0; }
+.group,.comparison { min-width:0; display:grid; align-content:start; gap:8px; border:1px solid #dbe6e4; border-radius:7px; padding:10px; background:#fff; overflow-wrap:anywhere; }
+.groupHead strong { color:#276760; font-size:15px; }
+.groupHead span { color:#536d73; font-size:11px; }
+.field { display:grid; gap:5px; color:#405b6a; font-size:12px; min-width:0; }
+.field :global(.ant-select) { width:100%; min-width:0; }
+.readout { display:grid; gap:3px; min-width:0; padding:8px; background:#edf5f4; border-radius:5px; }
+.readout span { color:#58716e; font-size:11px; }
+.readout strong { color:#206b60; font-size:16px; font-variant-numeric:tabular-nums; }
+.intervals { display:grid; gap:6px; min-width:0; }
+.interval { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; align-items:center; gap:8px; min-width:0; padding:9px; background:#fff; border:1px solid #dbe6e4; border-radius:7px; overflow-wrap:anywhere; }
+.interval[data-active=true] { border-color:#77b3a7; background:#eaf4ef; }
+.intervalValues,.change { display:grid; align-content:start; gap:4px; min-width:0; }
+.intervalValues strong,.change strong { color:#285f58; font-size:13px; font-variant-numeric:tabular-nums; }
+.intervalValues span { color:#526b74; font-size:12px; }
+.change :global(.ant-tag) { justify-self:start; margin:0; }
+.interval>button { justify-self:end; max-width:100%; white-space:normal; height:auto; min-height:24px; }
+.comparison:focus-visible { outline:2px solid #1d7474; outline-offset:3px; }
+@media(max-width:720px) { .interval { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .interval>button { grid-column:1/-1; justify-self:start; } }
+@media(max-width:475px) { .region { padding:9px; } .interval { grid-template-columns:minmax(0,1fr); } .group { padding:8px; } }

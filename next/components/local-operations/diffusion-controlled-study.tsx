@@ -8,6 +8,7 @@ import type { Landmark, Scenario } from './diffusion-lab-map';
 import s from '../../styles/diffusion-controlled-study.module.css';
 import {InvestigationPanel,useInvestigation,type ConfirmedRun,type PredictionHandoff} from './diffusion-investigation';
 import DiffusionParameterMatrix,{useParameterMatrix} from './diffusion-parameter-matrix';
+import DiffusionParameterSweep,{useParameterSweep} from './diffusion-parameter-sweep';
 import {focusExperimentTarget} from './student-experiment-navigation';
 
 const engine=require('../../../local/diffusion-controlled-study.cjs');
@@ -76,6 +77,7 @@ export function ControlledWorkspace({frames,scenario,landmarks,fields,draft,read
   const investigationData={scope:investigationScope??'',frames,fields,draft,baselineId,target,signal:confirmedRun,readOnly,busy};
   const investigation=useInvestigation(investigationData);
   const matrix=useParameterMatrix({scope:investigationScope??'',frames,baselineId,fields});
+  const sweep=useParameterSweep({scope:investigationScope??'',frames,baselineId,target,fields});
   const pairRef=useRef<HTMLElement>(null);
   const investigationRef=useRef<HTMLDivElement>(null);
   const isPredictionPair=investigation.view.status==='verified'&&investigation.plan?.target===target&&
@@ -137,6 +139,8 @@ export function ControlledWorkspace({frames,scenario,landmarks,fields,draft,read
         {study.eligible.length===0&&<p className={s.note}>尚无符合条件的实验组。{readOnly?'当前为只读状态，只能浏览已经保存的计算。':'使用原有参数表完成另一组允许的计算后，新快照将自动纳入核对。'}</p>}
       </section>
       {plot&&study.eligible.length>0&&<ComparisonPlot plot={plot} field={field} selected={selected?.frame.id} onChoose={setCandidateId}/>}
+      {investigationScope&&<DiffusionParameterSweep controller={sweep} field={field} scenario={scenario} landmarks={landmarks}
+        records={records} baselines={baselines} phaseName={phaseName} version={version} onLocateLandmark={onLocateLandmark} onOrganize={onOrganize}/>}
       {selected&&compare&&<section ref={pairRef} tabIndex={-1} className={s.pair} aria-label="基准与实验组对照">
         <div className={s.chartHeading}><strong>查看所选实验组：快照 {selected.index+1}</strong><span>仅 {field.label} 与基准不同</span></div>
         {investigationScope&&isPredictionPair&&<Button size="small" onClick={()=>focusExperimentTarget(investigationRef.current)}>返回本次预测与观察</Button>}
