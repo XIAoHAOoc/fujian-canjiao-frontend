@@ -22,7 +22,7 @@ import StudentEvidenceBoard, { type EvidenceBoardRequest } from './student-evide
 import type {SourceReference,SourceRequest,SourcePairReference,SourcePairRequest,PairStatus,NoteReturnRequest} from './student-exploration-source-link';
 import DiffusionReplay, { type ReplayContext, type ReplayHistory } from './diffusion-replay';
 import { ControlledWorkspace } from './diffusion-controlled-study';
-import type {ConfirmedRun} from './diffusion-investigation';
+import type {ConfirmedRun,PredictionHandoff} from './diffusion-investigation';
 import StudentToolWorkbench, { type ToolId, type WorkbenchState, type ToolAvailability } from './student-tool-workbench';
 import MonitoringPlacement,{type PlacementCatalog,type PlacementState} from './monitoring-placement';
 import type {StrategyState,StrategyData} from './monitoring-strategy';
@@ -45,6 +45,7 @@ const monitoringAnalysis=require('../../../local/monitoring-explorer.cjs');
 const monitoringLocation=require('../../../local/monitoring-location.cjs');
 const replayEngine=require('../../../local/diffusion-replay.cjs');
 const evidenceBoardEngine=require('../../../local/student-evidence-board.cjs');
+const investigationEngine=require('../../../local/diffusion-investigation.cjs');
 const samplingEngine=require('../../../local/student-sampling-overlay.cjs');
 const modelSampleEngine=require('../../../local/student-model-sample-comparison.cjs');
 
@@ -727,6 +728,14 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
     setNavigation(prev=>navEngine.finishSample(prev,boardScope,sequence,located,routeView));
   },[boardScope,routeView]);
   const returnToRoute=()=>{cancelNavigation();startNavigation('route');};
+  const preparePredictionNote=(payload:PredictionHandoff)=>{
+    if(!replayScope||!routeEngine.resolveAction(routeView,'board'))return false;
+    const handoff:PredictionHandoff|null=investigationEngine.validateHandoff(replayScope,payload,replayFrames,fields);
+    if(!handoff)return false;
+    setBoardRequest({scope:boardScope,sequence:++boardSequence.current,refs:handoff.refs,prediction:handoff.prediction,predictionSource:{scope:handoff.scope,plannedValue:handoff.plannedValue}});
+    openTool('board',false);
+    return true;
+  };
   const organizeRoutePair=()=>{
     const refs=routeEngine.handoff(routeInput);
     if(!refs)return;
@@ -1131,6 +1140,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
           frames={replayFrames} scenario={scenario} landmarks={landmarks} fields={fields}
           draft={values} readOnly={locked} busy={writingDisabled} onLocate={key=>focusField(`parameter-${key}`)}
           investigationScope={replayScope??undefined} confirmedRun={confirmedRun} onRunLocate={()=>focusField('run','start')}
+          onPrepareNote={routeEngine.resolveAction(routeView,'board')?preparePredictionNote:undefined}
           records={monitoring} baselines={monitoringBaselines} phaseName={phaseNames[config.phase]} version={config.version}
           onLocateLandmark={mapReady?id=>{pick(id);goToCurrentMap();}:undefined}
           onOrganize={lab?(baseline,candidate)=>{
@@ -1152,7 +1162,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
               openTool('board',false);
             }
           }:undefined}/>,
-        board:<StudentEvidenceBoard key={boardScope} embedded scope={boardScope} request={boardRequest} phaseName={phaseNames[config.phase]}
+        board:<StudentEvidenceBoard key={boardScope} embedded scope={boardScope} request={boardRequest} predictionScope={replayScope} phaseName={phaseNames[config.phase]}
           version={config.version} caseVersion={caseVersion} plan={plan} fields={fields} readings={readings}
           records={monitoring} baselines={monitoringBaselines} frames={replayFrames} pending={changed} locked={locked}
           onOpenSource={openNoteSource} onOpenPair={openNotePair} describePair={describeNotePair}

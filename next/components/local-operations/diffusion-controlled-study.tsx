@@ -6,8 +6,9 @@ import SpatialComparison, {initialSpatialView,type SpatialView} from './diffusio
 import type {ObservationEvidence,MonitoringBaseline} from './lab-monitoring-reference';
 import type { Landmark, Scenario } from './diffusion-lab-map';
 import s from '../../styles/diffusion-controlled-study.module.css';
-import {InvestigationPanel,useInvestigation,type ConfirmedRun} from './diffusion-investigation';
+import {InvestigationPanel,useInvestigation,type ConfirmedRun,type PredictionHandoff} from './diffusion-investigation';
 import DiffusionParameterMatrix,{useParameterMatrix} from './diffusion-parameter-matrix';
+import {focusExperimentTarget} from './student-experiment-navigation';
 
 const engine=require('../../../local/diffusion-controlled-study.cjs');
 type Field={key:string;label:string;unit:string;editable:boolean};
@@ -20,7 +21,7 @@ type Point={id:string;index:number;status:Status;value:number;maximum:number;x:n
 type Plot={unit:string;upper:number;min:number;max:number;points:Point[]};
 type Props={frames:ReplayFrame[];scenario:Scenario;landmarks:Landmark[];fields:Field[];draft:Values;
   readOnly:boolean;busy:boolean;onLocate:(key:string)=>void;investigationScope?:string;confirmedRun?:ConfirmedRun|null;
-  onRunLocate?:()=>void;onOrganize?:(base:ReplayFrame,candidate:ReplayFrame)=>void;
+  onRunLocate?:()=>void;onOrganize?:(base:ReplayFrame,candidate:ReplayFrame)=>void;onPrepareNote?:(handoff:PredictionHandoff)=>boolean;
   records?:ObservationEvidence[];baselines?:MonitoringBaseline[];phaseName?:string;version?:number;onLocateLandmark?:(id:string)=>void};
 const labels:Record<Status,string>={baseline:'固定对照组',controlled:'仅目标变量变化',unchanged:'参数相同',threshold:'阈值口径不同',
   multiple:'多项参数变化',other:'改变了其他变量',incompatible:'模型、版本或单位不同',invalid:'参数不完整或字段不同',unavailable:'无法核对'};
@@ -54,7 +55,7 @@ function ComparisonPlot({plot,field,selected,onChoose}:{plot:Plot;field:Field;se
   </section>;
 }
 
-export function ControlledWorkspace({frames,scenario,landmarks,fields,draft,readOnly,busy,onLocate,investigationScope,confirmedRun,onRunLocate,onOrganize,records,baselines,phaseName,version,onLocateLandmark,active=true}:Props&{active?:boolean}){
+export function ControlledWorkspace({frames,scenario,landmarks,fields,draft,readOnly,busy,onLocate,investigationScope,confirmedRun,onRunLocate,onOrganize,onPrepareNote,records,baselines,phaseName,version,onLocateLandmark,active=true}:Props&{active?:boolean}){
   const available:Field[]=useMemo(()=>engine.variables(fields),[fields]);
   const [baselineId,setBaselineId]=useState<string>(()=>frames[0]?.id);
   const [target,setTarget]=useState<string>(()=>available[0]?.key);
@@ -76,6 +77,9 @@ export function ControlledWorkspace({frames,scenario,landmarks,fields,draft,read
   const investigation=useInvestigation(investigationData);
   const matrix=useParameterMatrix({scope:investigationScope??'',frames,baselineId,fields});
   const pairRef=useRef<HTMLElement>(null);
+  const investigationRef=useRef<HTMLDivElement>(null);
+  const isPredictionPair=investigation.view.status==='verified'&&investigation.plan?.target===target&&
+    investigation.view.base?.id===baseline?.id&&investigation.view.candidate?.id===selected?.frame.id;
   const [focusPair,setFocusPair]=useState(false);
   useEffect(()=>{
     if(!active||!focusPair)return;
@@ -93,11 +97,11 @@ export function ControlledWorkspace({frames,scenario,landmarks,fields,draft,read
       <label>观察变量<Select aria-label="选择观察变量" value={field?.key} placeholder="选择已开放参数"
         options={available.map(f=>({value:f.key,label:`${f.label}${f.unit?'（'+f.unit+'）':''}`}))} onChange={chooseVariable}/></label>
     </div>
-    {investigationScope&&<InvestigationPanel data={investigationData} controller={investigation}
-      onLocate={onLocate} onRun={onRunLocate} onOrganize={onOrganize}
+    {investigationScope&&<div ref={investigationRef} tabIndex={-1} aria-label="预测与个人观察"><InvestigationPanel data={investigationData} controller={investigation}
+      onLocate={onLocate} onRun={onRunLocate} onOrganize={onOrganize} onPrepareNote={onPrepareNote}
       onCompare={(base,candidate,variable)=>{
         setBaselineId(base.id);setTarget(variable);setCandidateId(candidate.id);setFocusPair(true);
-      }}/>}
+      }}/></div>}
     {!baseline?<Alert type="warning" message="固定基准已不在本页保留的快照中" description="请选择仍可访问的已保存计算作为新的对照组。不会悄悄替换原基准。"/>:!field?<Alert type="info" message="请选择仍在本阶段开放的观察变量"/>:!study?
     <Alert type="warning" message="所选基准或观察变量的记录口径无法核对，请重新选择。"/>:<>
       <div className={s.baseline}>
@@ -135,6 +139,7 @@ export function ControlledWorkspace({frames,scenario,landmarks,fields,draft,read
       {plot&&study.eligible.length>0&&<ComparisonPlot plot={plot} field={field} selected={selected?.frame.id} onChoose={setCandidateId}/>}
       {selected&&compare&&<section ref={pairRef} tabIndex={-1} className={s.pair} aria-label="基准与实验组对照">
         <div className={s.chartHeading}><strong>查看所选实验组：快照 {selected.index+1}</strong><span>仅 {field.label} 与基准不同</span></div>
+        {investigationScope&&isPredictionPair&&<Button size="small" onClick={()=>focusExperimentTarget(investigationRef.current)}>返回本次预测与观察</Button>}
         <div className={s.metrics}>
           <div><span>观察变量</span><strong>{paramValue(baseline.parameters[target],field.unit)} → {paramValue(selected.frame.parameters[target],field.unit)}</strong></div>
           <div><span>图示峰值</span><strong>{value(compare.before,compare.unit)} → {value(compare.after,compare.unit)}</strong></div>

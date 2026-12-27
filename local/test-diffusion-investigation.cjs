@@ -102,3 +102,52 @@ test('明确传送两次计算到证据组织台只创建原始引用，重复�
   const denied=board.addSources(full,refs,entries);
   assert.equal(denied.notice.code,'full');assert.deepEqual(denied.items,full.items);
 });
+
+test('只有真正核对完成的事前预测可交接笔记；以当时固定基准 A 和确切验证 B 为顺序',()=>{
+  const later=make('later',{control:5},{maximum:9}),frames=[base,newRun,later];
+  const p=e.reflect(verify(create()),scope,'本人的实际观察\n还需核对风向');
+  const before=structuredClone({p,frames});
+  const handoff=e.prepareHandoff(p,scope,frames,fields);
+  assert.deepEqual(handoff,{scope,refs:board.refsForCalculations(base,newRun),plannedValue:5,prediction:{
+    target:'control',label:'control',expectation:'increase',reason:'我的事前预期',reflection:'本人的实际观察\n还需核对风向'}});
+  assert.deepEqual({p,frames},before);
+  assert.equal(e.prepareHandoff(create(),scope,frames,fields),null);
+  assert.equal(e.prepareHandoff(p,'other',frames,fields),null);
+  assert.equal(e.prepareHandoff(p,scope,[base,later],fields),null);
+  assert.equal(e.prepareHandoff({...p,result:{...p.result,sequence:p.sequence}},scope,frames,fields),null);
+  assert.equal(e.prepareHandoff({...p,knownIds:[newRun.id]},scope,frames,fields),null);
+});
+test('交接接收前再次核对范围、完整 token、唯一 ID、固定条件和计划值，不能把新近快照当成原验证',()=>{
+  const p=verify(create()),handoff=e.prepareHandoff(p,scope,[base,newRun],fields);
+  assert.ok(handoff);assert.deepEqual(e.validateHandoff(scope,handoff,[base,newRun],fields),handoff);
+  const later=make('later',{control:5},{maximum:8});
+  for(const frames of [[base,later],[newRun],[base,newRun,newRun],[base,make('new',{control:5},{maximum:9})]])
+    assert.equal(e.validateHandoff(scope,handoff,frames,fields),null);
+  for(const payload of [{...handoff,scope:'other'},{...handoff,refs:[...handoff.refs].reverse()},
+    {...handoff,plannedValue:4},{...handoff,refs:[handoff.refs[0],handoff.refs[0]]},
+    {...handoff,prediction:{...handoff.prediction,target:'elapsed'}},
+    {...handoff,prediction:{...handoff.prediction,expectation:'invented'}}])
+    assert.equal(e.validateHandoff(scope,payload,[base,newRun,later],fields),null);
+  assert.equal(e.validateHandoff(scope,handoff,[base,newRun],fields.map(f=>({...f,editable:false}))),null);
+  const relabel=e.validateHandoff(scope,handoff,[base,newRun],fields.map(f=>f.key==='control'?{...f,label:'当前课堂变量'}:f));
+  assert.equal(relabel.prediction.label,'当前课堂变量');
+});
+test('预测交接只携带本人文字和方向，不编造实验问题、结论、结果数值或评分',()=>{
+  const p=verify(create({reason:'',expectation:'unsure'})),handoff=e.prepareHandoff(p,scope,[base,newRun],fields);
+  assert.deepEqual(handoff.prediction,{target:'control',label:'control',reason:'',expectation:'unsure',reflection:''});
+  for(const patch of [{reason:'x'.repeat(e.MAX_REASON+1)},{reflection:'x'.repeat(e.MAX_REFLECTION+1)},{reason:null},{target:''}]){
+    assert.equal(e.validateHandoff(scope,{...handoff,prediction:{...handoff.prediction,...patch}},[base,newRun],fields),null);
+  }
+});
+
+test('证据板接收端在自己的范围内再次校验原回放范围、计划值及当前有效计算',()=>{
+  const plan=verify(create()),handoff=e.prepareHandoff(plan,scope,[base,newRun],fields);
+  const boardScope='student/experiment/board',request={scope:boardScope,sequence:4,refs:handoff.refs,prediction:handoff.prediction,
+    predictionSource:{scope:handoff.scope,plannedValue:handoff.plannedValue}};
+  assert.deepEqual(e.validateBoardHandoff(boardScope,scope,request,[base,newRun],fields),handoff);
+  assert.equal(e.validateBoardHandoff('other-board',scope,request,[base,newRun],fields),null);
+  assert.equal(e.validateBoardHandoff(boardScope,'other-replay',request,[base,newRun],fields),null);
+  assert.equal(e.validateBoardHandoff(boardScope,scope,{...request,predictionSource:undefined},[base,newRun],fields),null);
+  assert.equal(e.validateBoardHandoff(boardScope,scope,request,[base,newRun,newRun],fields),null);
+  assert.equal(e.validateBoardHandoff(boardScope,scope,request,[base,newRun],fields.map(f=>({...f,editable:false}))),null);
+});

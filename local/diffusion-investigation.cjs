@@ -2,6 +2,7 @@
 // Only the existing saved replay frames and original parameter form are used.
 const study=require('./diffusion-controlled-study.cjs');
 const {frameToken}=require('./student-evidence-review.cjs');
+const {refsForCalculations}=require('./student-evidence-board.cjs');
 const EXPECTATIONS=['increase','decrease','same','unsure'];
 const MAX_REASON=300,MAX_REFLECTION=600;
 const text=value=>typeof value==='string'&&value.trim().length>0;
@@ -51,4 +52,42 @@ function inspect(plan,scope,frames,fields){
 function reflect(plan,scope,value){
   return plan&&plan.scope===scope?{...plan,reflection:note(value,MAX_REFLECTION)}:plan;
 }
-module.exports={EXPECTATIONS,MAX_REASON,MAX_REFLECTION,create,confirm,inspect,draftMatches,reflect};
+// Transfer only a student-initiated snapshot of their own prediction and
+// writing. Source calculations remain references, never copied result values.
+function predictionContext(value){
+  if(!value||!text(value.target)||!text(value.label)||!EXPECTATIONS.includes(value.expectation)||
+    typeof value.reason!=='string'||value.reason.length>MAX_REASON||
+    typeof value.reflection!=='string'||value.reflection.length>MAX_REFLECTION)return null;
+  return {target:value.target,label:value.label,expectation:value.expectation,reason:value.reason,reflection:value.reflection};
+}
+function validateHandoff(scope,payload,frames,fields){
+  if(!text(scope)||payload?.scope!==scope||!Array.isArray(frames)||!Array.isArray(payload.refs)||payload.refs.length!==2||typeof payload.plannedValue!=='number'||!Number.isFinite(payload.plannedValue))return null;
+  const context=predictionContext(payload.prediction);
+  if(!context)return null;
+  const targets=study.variables(fields).filter(f=>f.key===context.target);
+  if(targets.length!==1)return null;
+  const selected=payload.refs.map(ref=>{
+    const matches=frames.filter(frame=>JSON.stringify(['calculation',frame?.id])===ref?.key);
+    return matches.length===1&&frameToken(matches[0])&&frameToken(matches[0])===ref.token?matches[0]:null;
+  });
+  const [base,candidate]=selected;
+  const refs=refsForCalculations(base,candidate);
+  if(!refs||candidate.parameters[context.target]!==payload.plannedValue||!study.pairMetrics(base,candidate,context.target,fields))return null;
+  return {scope,refs,plannedValue:payload.plannedValue,prediction:{...context,label:text(targets[0].label)?targets[0].label:context.target}};
+}
+// The evidence board has a different page scope from the replay history.
+function validateBoardHandoff(boardScope,replayScope,request,frames,fields){
+  if(!text(boardScope)||request?.scope!==boardScope||!Number.isSafeInteger(request.sequence)||request.sequence<1)return null;
+  return validateHandoff(replayScope,{scope:request.predictionSource?.scope,plannedValue:request.predictionSource?.plannedValue,
+    refs:request.refs,prediction:request.prediction},frames,fields);
+}
+function prepareHandoff(plan,scope,frames,fields){
+  const view=inspect(plan,scope,frames,fields);
+  if(view.status!=='verified'||!count(plan.sequence)||!count(plan.result.sequence)||plan.result.sequence<=plan.sequence||
+    !Array.isArray(plan.knownIds)||plan.knownIds.includes(plan.result.id))return null;
+  const refs=refsForCalculations(view.base,view.candidate);
+  const field=study.variables(fields).find(f=>f.key===plan.target);
+  return validateHandoff(scope,{scope,refs,plannedValue:plan.plannedValue,prediction:{target:plan.target,label:field?.label||plan.target,
+    expectation:plan.expectation,reason:plan.reason,reflection:plan.reflection}},frames,fields);
+}
+module.exports={EXPECTATIONS,MAX_REASON,MAX_REFLECTION,create,confirm,inspect,draftMatches,reflect,predictionContext,prepareHandoff,validateHandoff,validateBoardHandoff};

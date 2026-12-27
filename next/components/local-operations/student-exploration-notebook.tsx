@@ -3,17 +3,20 @@ import {Alert,Button,Checkbox,Input,Popconfirm,Select,Tag} from 'antd';
 import type {Evidence,Row,EvidenceBoardRequest} from './student-evidence-board';
 import type {DetailNavigation,NoteReturnRequest,OpenNoteSource,OpenNotePair,DescribeNotePair,SourcePairReference,PairStatus} from './student-exploration-source-link';
 import {focusExperimentTarget} from './student-experiment-navigation';
+import {predictionDirections,type PredictionContext} from './diffusion-investigation';
 import s from '../../styles/student-evidence-board.module.css';
 
 const engine=require('../../../local/student-exploration-notebook.cjs');
 const linkEngine=require('../../../local/student-exploration-source-link.cjs');
 type Ref={cardId:number;key:string;token:string;lost?:boolean};
 type Field='question'|'observation'|'nextCheck';
-type Note={id:number;links:[Ref,Ref];question:string;observation:string;nextCheck:string;reviewed:boolean};
-type State={scope:string;nextId:number;notes:Note[]};
+type NotePrediction=Omit<PredictionContext,'reflection'>&{detached:boolean};
+type Note={id:number;links:[Ref,Ref];question:string;observation:string;nextCheck:string;reviewed:boolean;prediction?:NotePrediction};
+type State={scope:string;nextId:number;notes:Note[];lastPredictionSequence?:number};
+type PredictionDraft={links:[Ref,Ref];context:PredictionContext};
 type Choice={ref:Ref;index:number;evidence:Evidence};
 type NoteView={note:Note;sources:[Row|null,Row|null];ready:boolean;canReview:boolean;reviewed:boolean;prompt:string};
-type Props={id:string;scope:string;rows:Row[];request?:EvidenceBoardRequest|null;renderFacts:(evidence:Evidence)=>ReactNode;onLocateCard:(id:number)=>boolean;onOpenSource?:OpenNoteSource;onOpenPair?:OpenNotePair;describePair?:DescribeNotePair;returnNavigation?:DetailNavigation<NoteReturnRequest>};
+type Props={id:string;scope:string;rows:Row[];request?:EvidenceBoardRequest|null;predictionAvailable?:boolean;renderFacts:(evidence:Evidence)=>ReactNode;onLocateCard:(id:number)=>boolean;onOpenSource?:OpenNoteSource;onOpenPair?:OpenNotePair;describePair?:DescribeNotePair;returnNavigation?:DetailNavigation<NoteReturnRequest>};
 const pairMessages:Record<PairStatus['code'],string>={
   ready:'',invalid:'这两项资料不属于同一原对照工具，可分别查看。',
   stale:'至少一项原资料已不可用，请核对原引用。',
@@ -33,7 +36,7 @@ function PickCard({ariaLabel,choices,value,other,onChange}:{ariaLabel:string;cho
     onChange={id=>{const picked=choices.find(choice=>choice.ref.cardId===id);if(picked)onChange(picked.ref);}}/>;
 }
 
-export default function StudentExplorationNotebook({id,scope,rows,request,renderFacts,onLocateCard,onOpenSource,onOpenPair,describePair,returnNavigation}:Props){
+export default function StudentExplorationNotebook({id,scope,rows,request,predictionAvailable,renderFacts,onLocateCard,onOpenSource,onOpenPair,describePair,returnNavigation}:Props){
   const [expanded,setExpanded]=useState(false);
   const [state,setState]=useState<State>(()=>engine.fresh(scope));
   const [activeId,setActiveId]=useState<number|null>(null);
@@ -41,12 +44,20 @@ export default function StudentExplorationNotebook({id,scope,rows,request,render
   const [first,setFirst]=useState<Ref|null>(null),[second,setSecond]=useState<Ref|null>(null);
   const [locateFailed,setLocateFailed]=useState(false),[sourceFailed,setSourceFailed]=useState(false);
   const editorRef=useRef<HTMLElement>(null);
+  const predictionRef=useRef<HTMLElement>(null);
+  const handledPrediction=useRef<{scope:string;sequence:number}|null>(null);
+  const [dismissedPrediction,setDismissedPrediction]=useState<{scope:string;sequence:number}|null>(null);
+  const [pendingPredictionFocus,setPendingPredictionFocus]=useState<{scope:string;sequence:number}|null>(null);
+  const [createdPredictionId,setCreatedPredictionId]=useState<number|null>(null);
   const handledReturn=useRef<{scope:string;sequence:number}|null>(null);
   const [pendingReturn,setPendingReturn]=useState<NoteReturnRequest|null>(null);
   const current:State=engine.current(state,scope);
   const choices:Choice[]=useMemo(()=>engine.choices(rows),[rows]);
   const handoff:[Ref,Ref]|null=engine.handoffChoices(rows,request,scope);
   const notes:NoteView[]=engine.view(current,scope,rows);
+  const showPrediction=!!request?.prediction&&request.scope===scope&&request.sequence>(current.lastPredictionSequence??0)&&
+    !(dismissedPrediction?.scope===scope&&dismissedPrediction.sequence===request.sequence);
+  const predictionDraft:PredictionDraft|null=showPrediction&&predictionAvailable?engine.predictionDraft(current,scope,rows,request):null;
   const active=notes.find(item=>item.note.id===activeId)??notes[0];
   useEffect(()=>{setState(previous=>engine.reconcile(previous,scope,rows));},[scope,rows]);
   useEffect(()=>{
@@ -54,6 +65,33 @@ export default function StudentExplorationNotebook({id,scope,rows,request,render
     setSecond(previous=>engine.resolve(rows,previous)?previous:null);
   },[scope,rows]);
   const showCreator=creating||!notes.length;
+  // Open the preview on a new explicit prediction handoff, without creating a
+  // note, disturbing the active note's text, or overwriting a creator draft.
+  useEffect(()=>{
+    if(!showPrediction||!request)return;
+    if(handledPrediction.current?.scope===scope&&handledPrediction.current.sequence===request.sequence)return;
+    handledPrediction.current={scope,sequence:request.sequence};
+    setExpanded(true);
+    setPendingPredictionFocus({scope,sequence:request.sequence});
+  },[scope,request?.sequence,showPrediction]);
+  useEffect(()=>{
+    if(!pendingPredictionFocus)return;
+    if(!showPrediction||pendingPredictionFocus.scope!==scope||pendingPredictionFocus.sequence!==request?.sequence){setPendingPredictionFocus(null);return;}
+    if(!expanded)return;
+    const handle=requestAnimationFrame(()=>{
+      focusExperimentTarget(predictionRef.current);
+      setPendingPredictionFocus(previous=>linkEngine.clearPending(previous,pendingPredictionFocus));
+    });
+    return ()=>cancelAnimationFrame(handle);
+  },[pendingPredictionFocus,showPrediction,scope,request?.sequence,expanded,!!predictionDraft]);
+  useEffect(()=>{
+    if(!createdPredictionId)return;
+    if(active?.note.id!==createdPredictionId||!expanded||showCreator){setCreatedPredictionId(null);return;}
+    const handle=requestAnimationFrame(()=>{
+      focusExperimentTarget(editorRef.current);setCreatedPredictionId(null);
+    });
+    return ()=>cancelAnimationFrame(handle);
+  },[createdPredictionId,active?.note.id,expanded,showCreator]);
   useEffect(()=>{
     const req=returnNavigation?.request;
     if(!req){setPendingReturn(previous=>previous?null:previous);return;}
@@ -80,6 +118,12 @@ export default function StudentExplorationNotebook({id,scope,rows,request,render
     const nextId=current.nextId;
     setState(previous=>engine.create(previous,scope,rows,first,second));
     setActiveId(nextId);setCreating(false);setFirst(null);setSecond(null);setLocateFailed(false);setSourceFailed(false);
+  };
+  const createPrediction=()=>{
+    if(!request||!predictionAvailable||!engine.predictionDraft(current,scope,rows,request))return;
+    const nextId=current.nextId;
+    setState(previous=>engine.createFromPrediction(previous,scope,rows,request));
+    setActiveId(nextId);setCreatedPredictionId(nextId);setCreating(false);setFirst(null);setSecond(null);setLocateFailed(false);setSourceFailed(false);
   };
   const edit=(field:Field,value:string)=>active&&setState(previous=>engine.edit(previous,scope,rows,active.note.id,field,value));
   const choose=(slot:number,ref:Ref)=>{
@@ -112,13 +156,31 @@ export default function StudentExplorationNotebook({id,scope,rows,request,render
       <div className={s.heading}><p className={s.note}>本页最多保留 {engine.MAX_NOTES} 条笔记。只关联原证据，不增加证据卡、不修改或提交正式报告；刷新或离开阶段会清空。</p>
         {notes.length>0&&<Button size="small" disabled={notes.length>=engine.MAX_NOTES||choices.length<2} onClick={()=>{setCreating(value=>!value);setFirst(null);setSecond(null);}}>{creating?'取消新建':'新建笔记'}</Button>}
       </div>
+      {showPrediction&&<section ref={predictionRef} tabIndex={-1} className={s.preview} aria-label="本次预测交接预览">
+        <div className={s.heading}><strong>把本次预测整理成探索笔记</strong>
+          <Button size="small" onClick={()=>setDismissedPrediction({scope,sequence:request.sequence})}>暂不创建</Button>
+        </div>
+        {predictionDraft?<><p className={s.note}>A 为固定基准，B 为实际用于核对预测的计算。新建后可继续使用原空间图层对照。</p>
+          <div className={s.compareGrid}>{predictionDraft.links.map((ref,index)=>{
+            const source:Row=engine.resolve(rows,ref);
+            const number=source.evidence.details.find(detail=>detail.label==='计算编号')?.value;
+            return <div key={ref.cardId} className={s.compareSource}><strong>{index===0?'A · 固定基准':'B · 核对计算'}</strong>
+              <span>{source.evidence.title} · {source.evidence.version}</span>{number&&<span>计算编号：{number}</span>}</div>;
+          })}</div>
+          <strong>{predictionDraft.context.label} · 本人事前峰值预期：{predictionDirections[predictionDraft.context.expectation]}</strong>
+          {predictionDraft.context.reason&&<p className={s.boundary} style={{whiteSpace:'pre-wrap'}}><strong>本人预测理由：</strong>{predictionDraft.context.reason}</p>}
+          {predictionDraft.context.reflection&&<p className={s.boundary} style={{whiteSpace:'pre-wrap'}}><strong>本人已有观察：</strong>{predictionDraft.context.reflection}</p>}
+          <Button type="primary" onClick={createPrediction}>新建笔记并带入本人预测与观察</Button>
+          <p className={s.note}>仅复制交接时本人填写的文字；问题与待验证条件仍由你填写。已有笔记及正式报告不变。</p>
+        </>:<Alert type="warning" message={!predictionAvailable?'原预测条件或原计算已不可用，请返回预测区重新交接。':notes.length>=engine.MAX_NOTES?'探索笔记已满，请先处理不再需要的笔记。':'两次原计算尚未同时有效加入证据板，请核对容量或原资料。'} description="未建立笔记，不会自动改用其他计算。"/>}
+      </section>}
       {notes.length>0&&<div className={s.noteTabs} role="group" aria-label="选择探索笔记">
         {notes.map(({note,ready,reviewed})=><Button size="small" key={note.id} type={active?.note.id===note.id?'primary':'default'}
           aria-pressed={active?.note.id===note.id} onClick={()=>{setActiveId(note.id);setCreating(false);setLocateFailed(false);setSourceFailed(false);}}>
-          {(note.question.trim()||'未命名问题')+(ready?(reviewed?' · 已复看':''):' · 原引用失效')}
+          {(note.question.trim()||(note.prediction?note.prediction.label+' · 预测复盘':'未命名问题'))+(ready?(reviewed?' · 已复看':''):' · 原引用失效')}
         </Button>)}
       </div>}
-      {showCreator&&<div className={s.preview}>
+      {showCreator&&(!predictionDraft||notes.length>0)&&<div className={s.preview}>
         {choices.length<2?<p className={s.note}>先从上方的资料选择区明确加入至少两条有效证据，也可使用原实验的采样与计算、两次计算交接入口。</p>:<>
           <strong>选择本次对照的两项资料</strong>
           {handoff&&<Button size="small" onClick={()=>{setFirst(handoff[0]);setSecond(handoff[1]);}}>使用最近交接的两项原证据</Button>}
@@ -137,6 +199,13 @@ export default function StudentExplorationNotebook({id,scope,rows,request,render
         </div>
         {!active.ready&&<Alert type="warning" showIcon message="至少一项原证据已不可用或已从板上移除"
           description="失效资料的原值不再显示，个人文字仍保留。明确选择新证据后请重新核对已有文字；不会自动替换。"/>}
+        {active.note.prediction&&<section className={s.preview} aria-label="交接时的本人预测">
+          <strong>本人事前预测 · {active.note.prediction.label}</strong>
+          {active.note.prediction.detached?<Alert type="warning" message="原预测关联已失效或已更换资料" description="以下是交接时的本人记录，不用于解释现在选择的两项资料。"/>:null}
+          <span>峰值预期：{predictionDirections[active.note.prediction.expectation]}</span>
+          {active.note.prediction.reason&&<p className={s.boundary} style={{whiteSpace:'pre-wrap'}}><strong>当时的理由：</strong>{active.note.prediction.reason}</p>}
+          <p className={s.note}>保留交接时的预测快照；下方观察可独立编辑。不是系统判定或评分。</p>
+        </section>}
         <div className={s.compareGrid}>{active.note.links.map((ref,slot)=>{
           const source=active.sources[slot],evidence=source?.evidence;
           return <section className={s.compareSource} key={slot} aria-label={'对照资料 '+(slot===0?'A':'B')}>

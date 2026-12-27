@@ -6,13 +6,15 @@ import s from '../../styles/diffusion-controlled-study.module.css';
 const engine=require('../../../local/diffusion-investigation.cjs');
 type Field={key:string;label:string;unit:string;editable:boolean};
 type Draft=Record<string,number|null>;
-type Direction='increase'|'decrease'|'same'|'unsure';
+export type Direction='increase'|'decrease'|'same'|'unsure';
+export type PredictionContext={target:string;label:string;expectation:Direction;reason:string;reflection:string};
+export type PredictionHandoff={scope:string;plannedValue:number;refs:{key:string;token:string}[];prediction:PredictionContext};
 export type ConfirmedRun={scope:string;sequence:number;id:string};
 type Plan={scope:string;baselineId:string;baselineToken:string;target:string;plannedValue:number;expectation:Direction;
   reason:string;sequence:number;knownIds:string[];result:{id:string;token:string;sequence:number}|null;reflection:string};
 type Result={status:'empty'|'baseline-unavailable'|'result-unavailable'|'waiting'|'verified';base?:ReplayFrame;candidate?:ReplayFrame;
   metrics?:{before:number;after:number;delta:number;percent:number|null;unit:string};direction?:Direction;agreement?:'match'|'different'|'unsure'};
-const directions:Record<Direction,string>={increase:'升高',decrease:'降低',same:'不变',unsure:'暂不判断方向'};
+export const predictionDirections:Record<Direction,string>={increase:'升高',decrease:'降低',same:'不变',unsure:'暂不判断方向'};
 const show=(n:number|undefined,unit:string)=>typeof n==='number'&&Number.isFinite(n)?String(n)+(unit?' '+unit:''):'未记录';
 type Data={scope:string;frames:ReplayFrame[];fields:Field[];draft:Draft;baselineId?:string;target?:string;signal?:ConfirmedRun|null;readOnly:boolean;busy:boolean};
 
@@ -38,11 +40,16 @@ export function useInvestigation(data:Data){
 }
 type Controller=ReturnType<typeof useInvestigation>;
 
-export function InvestigationPanel({data,controller,onLocate,onRun,onCompare,onOrganize}:{
+export function InvestigationPanel({data,controller,onLocate,onRun,onCompare,onOrganize,onPrepareNote}:{
   data:Data;controller:Controller;onLocate:(key:string)=>void;onRun?:()=>void;
-  onCompare:(base:ReplayFrame,candidate:ReplayFrame,target:string)=>void;onOrganize?:(base:ReplayFrame,candidate:ReplayFrame)=>void;
+  onCompare:(base:ReplayFrame,candidate:ReplayFrame,target:string)=>void;onOrganize?:(base:ReplayFrame,candidate:ReplayFrame)=>void;onPrepareNote?:(handoff:PredictionHandoff)=>boolean;
 }){
   const {plan,view,matches,expectation,setExpectation,reason,setReason,canCreate,create,clear,reflect}=controller;
+  const [handoffFailed,setHandoffFailed]=useState(false);
+  const prepareNote=()=>{
+    const handoff:PredictionHandoff|null=engine.prepareHandoff(plan,data.scope,data.frames,data.fields);
+    setHandoffFailed(!handoff||!onPrepareNote?.(handoff));
+  };
   const field=data.fields.find(f=>f.key===(plan?.target??data.target));
   const base=data.frames.find(f=>f.id===data.baselineId);
   const blocked=data.readOnly||data.busy;
@@ -62,7 +69,7 @@ export function InvestigationPanel({data,controller,onLocate,onRun,onCompare,onO
         <fieldset disabled={blocked} className={s.predictionChoices}>
           <legend>与基准计算相比，你预期图示峰值会怎样变化？</legend>
           <Radio.Group disabled={blocked} value={expectation} onChange={event=>setExpectation(event.target.value)}>
-            {Object.entries(directions).map(([key,label])=><Radio key={key} value={key}>{label}</Radio>)}
+            {Object.entries(predictionDirections).map(([key,label])=><Radio key={key} value={key}>{label}</Radio>)}
           </Radio.Group>
         </fieldset>
         <label>为什么这样预期（可选）
@@ -79,7 +86,7 @@ export function InvestigationPanel({data,controller,onLocate,onRun,onCompare,onO
       <div className={s.investigationMetrics}>
         <div><span>观察变量</span><strong>{field?.label??plan.target}</strong></div>
         <div><span>计划值</span><strong>{show(plan.plannedValue,field?.unit??'')}</strong></div>
-        <div><span>事前预期（峰值）</span><strong>{directions[plan.expectation]}</strong></div>
+        <div><span>事前预期（峰值）</span><strong>{predictionDirections[plan.expectation]}</strong></div>
       </div>
       {plan.reason&&<p className={s.studentNote}><strong>我的预测理由：</strong>{plan.reason}</p>}
       {view.status==='baseline-unavailable'||view.status==='result-unavailable'?<Alert type="warning" message={view.status==='baseline-unavailable'?'原固定基准或变量已不可用':'用于核对的计算快照已不可用'}
@@ -94,7 +101,7 @@ export function InvestigationPanel({data,controller,onLocate,onRun,onCompare,onO
         <div className={s.investigationMetrics} aria-label="预测与实际计算对照">
           <div><span>基准图示峰值</span><strong>{show(view.metrics.before,view.metrics.unit)}</strong></div>
           <div><span>新计算图示峰值</span><strong>{show(view.metrics.after,view.metrics.unit)}</strong></div>
-          <div><span>实际峰值变化</span><strong>{directions[view.direction!]}</strong><small>{view.metrics.delta>0?'+':''}{show(view.metrics.delta,view.metrics.unit)}</small></div>
+          <div><span>实际峰值变化</span><strong>{predictionDirections[view.direction!]}</strong><small>{view.metrics.delta>0?'+':''}{show(view.metrics.delta,view.metrics.unit)}</small></div>
         </div>
         <p role="status" className={s.resultNote}>{view.agreement==='match'?'这次计算方向与你的事前预期一致。':view.agreement==='different'?'这次计算方向与你的事前预期不同。可以想一想哪些模型条件影响了结果。':'你没有预设变化方向，现在可以依据这次计算写下观察。'} 仅反映这一组课堂计算，不代表真实污染风险或普遍规律。</p>
         <Space wrap>
@@ -106,9 +113,12 @@ export function InvestigationPanel({data,controller,onLocate,onRun,onCompare,onO
         <Input.TextArea value={plan.reflection} rows={2} maxLength={engine.MAX_REFLECTION} aria-label="我的观察与还需核对的问题"
           onChange={event=>reflect(event.target.value)} placeholder="用自己的话回顾结果、局限或下一次想研究的问题。"/>
       </label>
-      <Space wrap><Popconfirm title="清除本页的本次预测和观察笔记？" okText="清除" cancelText="保留" onConfirm={clear}>
+      <Space wrap>
+      {view.status==='verified'&&onPrepareNote&&<Button type="primary" onClick={prepareNote}>带着本次预测进入对照笔记</Button>}
+      <Popconfirm title="清除本页的本次预测和观察笔记？" okText="清除" cancelText="保留" onConfirm={()=>{clear();setHandoffFailed(false);}}>
         <Button size="small">结束并清除本次观察</Button>
       </Popconfirm></Space>
+      {view.status==='verified'&&handoffFailed&&<Alert type="warning" message="本次预测或原计算暂不可交接，未替换资料。请重新核对。"/>}
     </>}
     <p className={s.note}>仅本页保留一项观察；切换工具可继续，刷新或离开实验会清空。不会写入正式报告，也不会自动运行模型。</p>
   </section>;

@@ -144,3 +144,74 @@ test('个人实验范围改变不沿用旧笔记，过期回调不能修改新�
   assert.equal(nb.remove(next,scope,1),next);
   assert.equal(nb.markReviewed(next,scope,f.rows,1,true),next);
 });
+
+const predictionRequest=(f,sequence=12)=>{
+  const computed=f.choices.filter(item=>item.evidence.kind==='calculation');
+  return {scope,sequence,refs:computed.map(item=>ref(item.evidence)),prediction:{target:'wind',label:'风速',
+    expectation:'decrease',reason:'我认为原固定条件下风速增加可能降低峰值。',reflection:'我的观察文字\n还有条件要检查。'}};
+};
+test('预测交接预览不创建笔记；明确接受后保存原 A/B 与学生自己的预测文字，不写结论',()=>{
+  const f=setup(),req=predictionRequest(f),initial=nb.fresh(scope),before=structuredClone({f,req,initial});
+  const draft=nb.predictionDraft(initial,scope,f.rows,req);
+  assert.equal(draft.links.length,2);assert.deepEqual(initial.notes,[]);
+  const next=nb.createFromPrediction(initial,scope,f.rows,req),note=next.notes[0];
+  assert.deepEqual(note.links,draft.links);
+  assert.deepEqual(note.prediction,{target:'wind',label:'风速',expectation:'decrease',reason:req.prediction.reason,detached:false});
+  assert.equal(note.observation,req.prediction.reflection);assert.equal(note.question,'');assert.equal(note.nextCheck,'');assert.equal(note.reviewed,false);
+  assert.equal(only(next,f.rows).canReview,false);assert.deepEqual({f,req,initial},before);
+  const edited=nb.edit(next,scope,f.rows,note.id,'observation','修改本人观察');
+  assert.equal(edited.notes[0].observation,'修改本人观察');assert.equal(req.prediction.reflection,before.req.prediction.reflection);
+  assert.equal(edited.notes[0].prediction.reason,req.prediction.reason);
+});
+test('新预测笔记只接收本范围已实际加入的两条计算，缺失、篡改、混合及冲突原卡不部分创建',()=>{
+  const f=setup(),req=predictionRequest(f),initial=nb.fresh(scope);
+  const removed=f.rows.filter(row=>row.item.key!==req.refs[0].key);
+  const conflict=[...f.rows,f.rows.find(row=>row.item.key===req.refs[1].key)];
+  for(const rows of [removed,conflict,[]]){
+    assert.equal(nb.predictionDraft(initial,scope,rows,req),null);
+    assert.equal(nb.createFromPrediction(initial,scope,rows,req),initial);
+  }
+  const invalid=[{...req,scope:'other'},{...req,sequence:0},{...req,refs:[req.refs[0],req.refs[0]]},
+    {...req,refs:[req.refs[0],ref(f.record.evidence)]},{...req,refs:[req.refs[0],{...req.refs[1],token:'changed'}]},
+    {...req,prediction:{...req.prediction,expectation:'invalid'}}];
+  for(const bad of invalid)assert.equal(nb.createFromPrediction(initial,scope,f.rows,bad),initial);
+  assert.equal(nb.createFromPrediction(initial,'different',f.rows,req),initial);
+});
+test('同次交接仅可明确接受一次，重复、删除后旧请求及后来的陈旧请求不能重复生成笔记',()=>{
+  const f=setup(),req=predictionRequest(f),initial=nb.fresh(scope);
+  const next=nb.createFromPrediction(initial,scope,f.rows,req);
+  assert.equal(nb.createFromPrediction(next,scope,f.rows,req),next);
+  const removed=nb.remove(next,scope,next.notes[0].id);
+  assert.equal(nb.createFromPrediction(removed,scope,f.rows,req),removed);
+  const newer=nb.createFromPrediction(removed,scope,f.rows,predictionRequest(f,13));
+  assert.equal(newer.notes.length,1);assert.equal(newer.notes[0].id,2);
+  assert.equal(nb.createFromPrediction(newer,scope,f.rows,req),newer);
+});
+test('原笔记和单卡文字不覆盖；六条容量满时不创建预测笔记，也不消费交接',()=>{
+  const f=setup(),req=predictionRequest(f),original=write(create(f),f.rows),copy=structuredClone(original);
+  const next=nb.createFromPrediction(original,scope,f.rows,req);
+  assert.deepEqual(next.notes.find(n=>n.id===1),original.notes[0]);assert.deepEqual(original,copy);
+  let full=original;
+  while(full.notes.length<nb.MAX_NOTES)full=nb.create(full,scope,f.rows,f.record.ref,f.calc.ref);
+  assert.equal(nb.predictionDraft(full,scope,f.rows,req),null);
+  assert.equal(nb.createFromPrediction(full,scope,f.rows,req),full);
+  const freed=nb.remove(full,scope,1);
+  assert.ok(nb.predictionDraft(freed,scope,f.rows,req));
+  assert.equal(nb.createFromPrediction(freed,scope,f.rows,req).notes.length,nb.MAX_NOTES);
+});
+test('原预测两项引用失效或显式更换后，旧个人文字保留，预测上下文永久与新资料分离',()=>{
+  const f=setup(),req=predictionRequest(f),s=nb.createFromPrediction(nb.fresh(scope),scope,f.rows,req),note=s.notes[0];
+  const lostRows=f.rows.filter(row=>row.item.id!==note.links[0].cardId);
+  const lost=nb.reconcile(s,scope,lostRows);
+  assert.equal(lost.notes[0].prediction.detached,true);
+  assert.equal(lost.notes[0].observation,note.observation);
+  assert.equal(lost.notes[0].prediction.reason,note.prediction.reason);
+  assert.equal(only(lost,f.rows).sources[0],null);
+  const restored=nb.changeLink(lost,scope,f.rows,note.id,0,note.links[0]);
+  assert.equal(only(restored,f.rows).ready,true);
+  assert.equal(restored.notes[0].prediction.detached,true);
+  const changed=nb.changeLink(s,scope,f.rows,note.id,0,f.record.ref);
+  assert.equal(changed.notes[0].prediction.detached,true);
+  assert.equal(changed.notes[0].observation,note.observation);
+  assert.equal(s.notes[0].prediction.detached,false);
+});

@@ -1,6 +1,7 @@
 // An optional personal comparison notebook on top of the existing evidence board.
 // Store card identities and the student's own writing only; never copy source
 // values into a saved note, calculate equivalence, or change a formal answer.
+const {predictionContext}=require('./diffusion-investigation.cjs');
 const MAX_NOTES=6;
 const LIMITS=Object.freeze({question:160,observation:800,nextCheck:600});
 const validId=id=>Number.isSafeInteger(id)&&id>0;
@@ -43,7 +44,7 @@ function reconcile(state,scope,rows){
   const notes=s.notes.map(note=>{
     const links=note.links.map(ref=>ref.lost===true||resolve(rows,ref)?ref:{...ref,lost:true});
     if(links.every((ref,index)=>ref===note.links[index]))return note;
-    changed=true;return {...note,links,reviewed:false};
+    changed=true;return {...note,links,reviewed:false,...(note.prediction?{prediction:{...note.prediction,detached:true}}:{})};
   });
   return changed?{...s,notes}:s;
 }
@@ -54,13 +55,33 @@ function create(state,scope,rows,first,second){
   const note={id:s.nextId,links:[reference(a),reference(b)],question:'',observation:'',nextCheck:'',reviewed:false};
   return {...s,nextId:s.nextId+1,notes:[note,...s.notes]};
 }
+// The handoff must be explicitly accepted, with both unchanged source cards
+// actually present. A successful request can seed at most one personal note.
+function predictionDraft(state,scope,rows,request){
+  if(state?.scope!==scope||request?.scope!==scope||!validId(request.sequence)||
+    request.sequence<=(state.lastPredictionSequence??0)||state.notes.length>=MAX_NOTES)return null;
+  const context=predictionContext(request.prediction),links=handoffChoices(rows,request,scope);
+  if(!context||!links||links.some(ref=>resolve(rows,ref)?.evidence.kind!=='calculation'))return null;
+  return {links,context};
+}
+function createFromPrediction(state,scope,rows,request){
+  const draft=predictionDraft(state,scope,rows,request);
+  if(!draft)return state;
+  const next=create(state,scope,rows,...draft.links);
+  if(next.notes.length!==state.notes.length+1)return state;
+  const {reflection,...prediction}=draft.context;
+  // Preserve the original personal expectation and reason as a read-only
+  // context; the student's observation remains editable. No generated text.
+  return {...next,lastPredictionSequence:request.sequence,notes:next.notes.map(note=>note.id===state.nextId?
+    {...note,observation:reflection,prediction:{...prediction,detached:false}}:note)};
+}
 function changeLink(state,scope,rows,id,slot,ref){
   if(state?.scope!==scope)return state;
   const s=reconcile(state,scope,rows),source=resolve(rows,ref),note=s.notes.find(note=>note.id===id);
   if(!note||![0,1].includes(slot)||!source||note.links[1-slot].cardId===source.item.id)return s;
   const next=reference(source);
   if(!note.links[slot].lost&&same(note.links[slot],next))return s;
-  return {...s,notes:s.notes.map(item=>item.id!==id?item:{...item,links:item.links.map((link,i)=>i===slot?next:link),reviewed:false})};
+  return {...s,notes:s.notes.map(item=>item.id!==id?item:{...item,links:item.links.map((link,i)=>i===slot?next:link),reviewed:false,...(item.prediction?{prediction:{...item.prediction,detached:true}}:{})})};
 }
 function edit(state,scope,rows,id,field,value){
   if(state?.scope!==scope)return state;
@@ -97,4 +118,4 @@ function remove(state,scope,id){
   if(state?.scope!==scope||!state.notes.some(note=>note.id===id))return state;
   return {...state,notes:state.notes.filter(note=>note.id!==id)};
 }
-module.exports={MAX_NOTES,LIMITS,fresh,current,reference,resolve,choices,handoffChoices,reconcile,create,changeLink,edit,pairPrompt,view,markReviewed,remove};
+module.exports={MAX_NOTES,LIMITS,fresh,current,reference,resolve,choices,handoffChoices,predictionDraft,createFromPrediction,reconcile,create,changeLink,edit,pairPrompt,view,markReviewed,remove};
