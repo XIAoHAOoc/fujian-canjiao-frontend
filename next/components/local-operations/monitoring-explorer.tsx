@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Alert, Button, Select } from 'antd';
 import { LineChartOutlined } from '@ant-design/icons';
 import type { ObservationEvidence, MonitoringBaseline } from './lab-monitoring-reference';
 import type { Landmark } from './diffusion-lab-map';
 import MonitoringLocationMap from './monitoring-location-map';
+import MonitoringMultipoint from './monitoring-multipoint';
 import { stamp } from './common';
 import s from '../../styles/monitoring-explorer.module.css';
 
@@ -31,6 +32,7 @@ export default function MonitoringExplorer({records,baselines,phaseName,version,
   const projection:Projection=useMemo(()=>engine.buildSeries(records,baselines),[records,baselines]);
   const [seriesId,setSeriesId]=useState<string>(),[currentId,setCurrentId]=useState<string>(),[baselineId,setBaselineId]=useState<string>();
   const [focusId,setFocusId]=useState<string>();
+  const locationRef=useRef<HTMLDivElement>(null);
   const group=projection.series.find(item=>item.id===seriesId)??projection.series[0];
   const current=group?.entries.find(item=>item.kind==='current'&&item.key===currentId)??group?.entries.filter(item=>item.kind==='current').at(-1);
   const matching=group?.entries.filter(item=>engine.comparable(current,item))??[];
@@ -55,8 +57,10 @@ export default function MonitoringExplorer({records,baselines,phaseName,version,
     <div className={s.head}><LineChartOutlined/><div><h3>监测数据交互判读</h3><p>按同一监测点、项目和单位查看已开放记录。在点位图或时间图选择记录，核对采样位置、数值差异与来源。</p></div></div>
     {projection.excluded>0&&<Alert type="warning" message={`${projection.excluded} 条记录存在格式、质控或重复身份冲突，未纳入图表。原始资料仍可在记录表中核查。`}/>}
     {!group||!current||!chart?<p className={s.empty}>本阶段暂无可绘制的有效监测记录。不会补造样例或估计采样值。</p>:<>
-      <MonitoringLocationMap series={projection.series} focusKey={focusKey} currentKey={current.key} baselineKey={baseline?.key}
-        onSelect={chooseMapRecord} landmarks={landmarks} onLocateLandmark={onLocateLandmark}/>
+      <div ref={locationRef} tabIndex={-1} aria-label="原始采样点位图">
+        <MonitoringLocationMap series={projection.series} focusKey={focusKey} currentKey={current.key} baselineKey={baseline?.key}
+          onSelect={chooseMapRecord} landmarks={landmarks} onLocateLandmark={onLocateLandmark}/>
+      </div>
       <label className={s.seriesLabel}>监测序列<Select showSearch optionFilterProp="label" aria-label="选择监测点项目及单位" value={group.id}
         options={projection.series.map(item=>({value:item.id,label:`${item.point} · ${item.parameter}（${item.unit}）${item.pointId?' · 点位 '+item.pointId:' · 未记录点位标识'}`}))} onChange={chooseSeries}/></label>
       <div className={s.workspace}>
@@ -97,6 +101,7 @@ export default function MonitoringExplorer({records,baselines,phaseName,version,
         </div>
       </div>
       <div className={s.details}><RecordDetail entry={current} currentPhase={phaseName} version={version}/>{baseline&&<RecordDetail entry={baseline} currentPhase={phaseName} version={version}/>}</div>
+      <MonitoringMultipoint records={records} onLocate={key=>{chooseMapRecord(key);locationRef.current?.focus({preventScroll:true});locationRef.current?.scrollIntoView({block:'start'});}}/>
       <p className={s.note}>数值变化不等于完整污染趋势、来源认定、风险等级或处置成效；还需核对检测方法、条件和适用依据。本工具只读取实验已开放的教学记录，不判断实际风险。</p>
     </>}
   </section>;
