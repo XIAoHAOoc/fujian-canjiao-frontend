@@ -7,6 +7,7 @@ import type {ObservationEvidence,MonitoringBaseline} from './lab-monitoring-refe
 import type { Landmark, Scenario } from './diffusion-lab-map';
 import s from '../../styles/diffusion-controlled-study.module.css';
 import {InvestigationPanel,useInvestigation,type ConfirmedRun} from './diffusion-investigation';
+import DiffusionParameterMatrix,{useParameterMatrix} from './diffusion-parameter-matrix';
 
 const engine=require('../../../local/diffusion-controlled-study.cjs');
 type Field={key:string;label:string;unit:string;editable:boolean};
@@ -73,6 +74,7 @@ export function ControlledWorkspace({frames,scenario,landmarks,fields,draft,read
   const draftCheck:Check|null=study&&!readOnly?engine.checkDraft(study.baseline,draft,target,fields):null;
   const investigationData={scope:investigationScope??'',frames,fields,draft,baselineId,target,signal:confirmedRun,readOnly,busy};
   const investigation=useInvestigation(investigationData);
+  const matrix=useParameterMatrix({scope:investigationScope??'',frames,baselineId,fields});
   const pairRef=useRef<HTMLElement>(null);
   const [focusPair,setFocusPair]=useState(false);
   useEffect(()=>{
@@ -142,6 +144,8 @@ export function ControlledWorkspace({frames,scenario,landmarks,fields,draft,read
           records={records} baselines={baselines} phaseName={phaseName} version={version}
           view={spatialView} onChange={setSpatialView} onLocateLandmark={onLocateLandmark}/>
       </section>}
+      <DiffusionParameterMatrix controller={matrix} fields={fields} scenario={scenario} landmarks={landmarks} records={records} baselines={baselines}
+        onCompare={(base,candidate,variable)=>{setBaselineId(base.id);setTarget(variable);setCandidateId(candidate.id);setFocusPair(true);}}/>
       <p className={s.note}>仅浏览当前课堂、当前阶段已成功保存的快照。浓度单位、模型版本、课堂阈值和所有非目标参数必须一致；本工作台不会修改正式参数、作答、评分或报告。</p>
     </>}
   </div>;
