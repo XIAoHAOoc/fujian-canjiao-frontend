@@ -20,6 +20,7 @@ const CaseLearningProgress = dynamic(() => import('../components/local-operation
 const ResponseStart = dynamic(() => import('../components/local-operations/response-start'), { loading: moduleLoading });
 const OriginalInformation = dynamic(() => import('../components/local-operations/original-information'), { loading: moduleLoading });
 const BuiltInLessons = dynamic(() => import('../components/local-operations/built-in-lessons'), { loading: moduleLoading });
+const StudentChallenges = dynamic(() => import('../components/local-operations/student-challenges'), { loading: moduleLoading });
 const boatPlatformUrl = 'https://xscboat.cn:8890/#/';
 
 export function getServerSideProps() {
@@ -120,7 +121,7 @@ function TeachingApp() {
               {module === 'case-learning-progress' && <CaseLearningProgress api={api} user={user} onChange={setModule}/>}
               {module === 'response-start' && <ResponseStart key={user.id} userId={user.id} isStudent={user.role === 'student'}/>}
               {module === 'info' && <OriginalInformation user={user} api={api} onChange={setModule}/>}
-              {module === 'lessons' && <BuiltInLessons user={user} onChange={setModule}/>}
+              {module === 'lessons' && <BuiltInLessons user={user} onChange={setModule}/>}\n              {module === 'student-challenges' && <StudentChallenges user={user} onChange={setModule}/>}
               {module === 'boat-platform' && <section className={style.boatPlatform} aria-labelledby="boat-platform-title">
                 <div className={style.boatPlatformHeader}>
                   <h1 id="boat-platform-title">欣思创无人船管理平台</h1>
@@ -129,7 +130,7 @@ function TeachingApp() {
                 <iframe src={boatPlatformUrl} title="欣思创无人船管理平台" referrerPolicy="no-referrer"
                   sandbox="allow-scripts allow-same-origin allow-forms allow-downloads" />
               </section>}
-              {!['cases','case-organization','info','lessons','case-learning-progress','response-start','boat-platform'].includes(module) && <Operations api={api} user={user} active={workspaceModule} view={module} onChange={setModule}/>}
+              {!['cases','case-organization','info','lessons','case-learning-progress','student-challenges','response-start','boat-platform'].includes(module) && <Operations api={api} user={user} active={workspaceModule} view={module} onChange={setModule}/>}
             </>}
     </main>
     <Modal forceRender title="修改密码" open={passwordOpen} onCancel={() => setPasswordOpen(false)} onOk={passwordForm.submit}><Form name="password-change" form={passwordForm} layout="vertical" onFinish={values => safeAction(async () => { await api('/password', { method: 'POST', body: values }); setPasswordOpen(false); localStorage.removeItem(tokenKey); setUser(null); message.success('密码已修改，请重新登录'); })}><Form.Item name="oldPassword" label="原密码" rules={[{ required: true }]}><Input.Password autoComplete="current-password" /></Form.Item><Form.Item name="newPassword" label="新密码" rules={[{ required: true }, { min: 10, max: 128, message: '密码须为10～128个字符' }]}><Input.Password autoComplete="new-password" /></Form.Item></Form></Modal>
