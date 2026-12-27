@@ -41,3 +41,19 @@
 .empty { border:1px dashed #d7e4e8; border-radius:8px; padding:14px; color:#5a727e; font-size:13px; }
 .selfReview ul { margin:0; padding:0 0 0 18px; color:#405b6a; font-size:13px; line-height:1.65; }
 @media(max-width:600px){ .selectors{grid-template-columns:minmax(0,1fr)} .summary{grid-template-columns:repeat(2,minmax(0,1fr))} .picker,.board,.selfReview,.item{padding:10px} .details dl>div{grid-template-columns:minmax(0,1fr);gap:3px} }
+
+.notebook { display:grid; gap:10px; min-width:0; padding:14px; border:1px solid #cbdedb; border-radius:10px; background:#f5faf9; }
+.notebook h4 { margin:0; color:#285f58; font-size:15px; }
+.notebook .heading>div { min-width:0; }
+.notebookBody,.noteEditor,.compareSource { display:grid; gap:10px; min-width:0; }
+.notebookBody[hidden] { display:none; }
+.noteEditor,.compareSource { padding:12px; border:1px solid #dbe6e4; border-radius:8px; background:#fff; overflow-wrap:anywhere; }
+.compareGrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:10px; min-width:0; }
+.compareSource { align-content:start; }
+.compareSource>button { justify-self:start; }
+.noteTabs { display:flex; flex-wrap:wrap; gap:6px; }
+.noteTabs button { max-width:100%; min-height:30px; height:auto; text-align:left; white-space:normal; overflow-wrap:anywhere; }
+.notebook :global(.ant-select) { width:100%; min-width:0; }
+.notebook :global(.ant-select-selection-item) { text-overflow:ellipsis; }
+.item:focus-visible,.notebook:focus-visible { outline:2px solid #1d7474; outline-offset:3px; }
+@media(max-width:680px) { .compareGrid { grid-template-columns:minmax(0,1fr); } .notebook,.noteEditor,.compareSource { padding:10px; } }

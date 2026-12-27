@@ -1,20 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Card, Checkbox, Input, Popconfirm, Select, Tag } from 'antd';
 import { ArrowDownOutlined, ArrowUpOutlined, PlusOutlined } from '@ant-design/icons';
 import type { ObservationEvidence, MonitoringBaseline } from './lab-monitoring-reference';
 import type { ReplayFrame } from './diffusion-replay';
 import s from '../../styles/student-evidence-board.module.css';
+import StudentExplorationNotebook from './student-exploration-notebook';
+import {focusExperimentTarget} from './student-experiment-navigation';
 
 const engine=require('../../../local/student-evidence-board.cjs');
 type Kind='case'|'parameter'|'reading'|'monitoring'|'calculation';
 type Role='unassigned'|'basis'|'observation'|'model'|'limit';
 type Reference={key:string;token:string};
 export type EvidenceBoardRequest={scope:string;sequence:number;refs:Reference[]};
-type Evidence=Reference&{kind:Kind;title:string;source:string;sourceKnown:boolean;version:string;details:{label:string;value:string}[];boundary:string};
+export type Evidence=Reference&{kind:Kind;title:string;source:string;sourceKnown:boolean;version:string;details:{label:string;value:string}[];boundary:string};
 type Catalog={entries:Evidence[];excluded:number};
 type BoardItem=Reference&{id:number;role:Role;note:string;sourceChecked:boolean;boundaryChecked:boolean};
 type BoardState={nextId:number;items:BoardItem[];notice:{code:'added'|'duplicate'|'full'|'stale'|'invalid';added:number}|null};
-type Row={item:BoardItem;evidence:Evidence|null};
+export type Row={item:BoardItem;evidence:Evidence|null};
 type Props={scope:string;request?:EvidenceBoardRequest|null;
   phaseName:string;version:number;caseVersion:string;plan:{fields:{key:string;label:string;value:string;source:string}[]};
   fields:{key:string;label:string;unit:string;value:number;source:string;editable:boolean}[];
@@ -76,11 +78,11 @@ function SourcePicker({catalog,state,onAdd}:{catalog:Catalog;state:BoardState;on
   </section>;
 }
 
-function EvidenceCard({row,index,total,onEdit,onMove,onRemove}:{row:Row;index:number;total:number;
+function EvidenceCard({id,row,index,total,onEdit,onMove,onRemove}:{id:string;row:Row;index:number;total:number;
   onEdit:(id:number,patch:Partial<Pick<BoardItem,'role'|'note'|'sourceChecked'|'boundaryChecked'>>)=>void;
   onMove:(id:number,direction:-1|1)=>void;onRemove:(id:number)=>void}){
   const {item,evidence}=row;
-  return <li className={s.item} data-kind={evidence?.kind??'stale'}>
+  return <li id={id} tabIndex={-1} className={s.item} data-kind={evidence?.kind??'stale'}>
     <div className={s.heading}>
       <div className={s.itemTitle}><span className={s.order}>{index+1}</span>
         <div><strong>{evidence?.title??'原证据已不可用'}</strong>
@@ -89,7 +91,7 @@ function EvidenceCard({row,index,total,onEdit,onMove,onRemove}:{row:Row;index:nu
       <div className={s.itemActions}>
         <Button size="small" icon={<ArrowUpOutlined/>} disabled={index===0} aria-label={'上移第 '+(index+1)+' 条证据'} onClick={()=>onMove(item.id,-1)}>上移</Button>
         <Button size="small" icon={<ArrowDownOutlined/>} disabled={index===total-1} aria-label={'下移第 '+(index+1)+' 条证据'} onClick={()=>onMove(item.id,1)}>下移</Button>
-        <Popconfirm title="移除这条证据及其本页笔记？" okText="移除" cancelText="取消" onConfirm={()=>onRemove(item.id)}>
+        <Popconfirm title="移除这条证据及其单卡笔记？有关对照探索笔记将保留文字并标记引用失效。" okText="移除" cancelText="取消" onConfirm={()=>onRemove(item.id)}>
           <Button size="small" aria-label={'移除第 '+(index+1)+' 条证据'}>移除</Button>
         </Popconfirm>
       </div>
@@ -111,19 +113,25 @@ function EvidenceCard({row,index,total,onEdit,onMove,onRemove}:{row:Row;index:nu
   </li>;
 }
 
-export function EvidenceBoardPanel({catalog,state,onState,pending,locked,onLocate}:{catalog:Catalog;state:BoardState;
+export function EvidenceBoardPanel({scope,catalog,state,onState,pending,locked,onLocate,request}:{scope:string;catalog:Catalog;request?:EvidenceBoardRequest|null;state:BoardState;
   onState:(update:(previous:BoardState)=>BoardState)=>void;pending:boolean;locked?:boolean;onLocate?:Props['onLocate']}){
-  const rows:Row[]=engine.view(state,catalog.entries);
+  const rows:Row[]=useMemo(()=>engine.view(state,catalog.entries),[state,catalog.entries]);
+  const prefix=useId(),notebookId=prefix+'-exploration-notebook';
+  const cardId=(id:number)=>prefix+'-evidence-card-'+id;
   const counts=engine.summary(state,catalog.entries);
   const add=(refs:Reference[])=>onState(previous=>engine.addSources(previous,refs,catalog.entries));
   return <div className={s.workspace}>
     <SourcePicker catalog={catalog} state={state} onAdd={add}/>
     {state.notice&&<Alert type={state.notice.code==='added'?'success':state.notice.code==='duplicate'?'info':'warning'} message={noticeText(state.notice)} banner={false}/>}
+    <StudentExplorationNotebook key={scope} id={notebookId} scope={scope} rows={rows} request={request}
+      renderFacts={evidence=><SourceFacts evidence={evidence} full={evidence.kind==='monitoring'||evidence.kind==='calculation'}/>}
+      onLocateCard={id=>focusExperimentTarget(document.getElementById(cardId(id)))}/>
     <section className={s.board} aria-label="我的证据组织板">
       <div className={s.heading}><h4>我的证据板 ({rows.length}/{engine.MAX_CARDS})</h4>
-        <Popconfirm title="清空本页所有证据卡和笔记？" okText="清空" cancelText="取消" onConfirm={()=>onState(engine.clear)}>
+        <div className={s.itemActions}><Button size="small" onClick={()=>focusExperimentTarget(document.getElementById(notebookId))}>返回探索笔记</Button>
+        <Popconfirm title="清空全部证据卡和单卡笔记？对照探索笔记暂存文字保留，原引用将失效。" okText="清空" cancelText="取消" onConfirm={()=>onState(engine.clear)}>
           <Button size="small" disabled={!rows.length}>清空证据板</Button>
-        </Popconfirm>
+        </Popconfirm></div>
       </div>
       <div className={s.summary}>
         <div><strong>{counts.active}</strong><span>可查阅证据</span></div>
@@ -134,7 +142,7 @@ export function EvidenceBoardPanel({catalog,state,onState,pending,locked,onLocat
       <div className={s.tags}>{Object.entries(kinds).filter(([kind])=>counts.counts[kind]>0).map(([kind,label])=>
         <Tag key={kind} color={colors[kind as Kind]}>{label} {counts.counts[kind]}</Tag>)}</div>
       {rows.length>0?<ol className={s.list}>
-        {rows.map((row,index)=><EvidenceCard key={row.item.id} row={row} index={index} total={rows.length}
+        {rows.map((row,index)=><EvidenceCard key={row.item.id} id={cardId(row.item.id)} row={row} index={index} total={rows.length}
           onEdit={(id,patch)=>onState(previous=>engine.edit(previous,id,patch,catalog.entries))}
           onMove={(id,direction)=>onState(previous=>engine.move(previous,id,direction))}
           onRemove={id=>onState(previous=>engine.remove(previous,id))}/>)}
@@ -173,7 +181,7 @@ export default function StudentEvidenceBoard(props:Props){
   },[request,props.scope,catalog.entries]);
   const body=<>
       <p className={s.note}>从 {catalog.entries.length} 条已开放资料与个人已保存计算中组织证据、排列用途，写下自己的解读。{state.items.length?'当前暂存 '+state.items.length+' 条卡片。':''}不代写、不计分；暂存仅在本页，刷新或离开阶段会清空。</p>
-      <div hidden={!(props.embedded||expanded)}>{(props.embedded||opened)&&<EvidenceBoardPanel catalog={catalog} state={state} onState={setState} pending={props.pending}
+      <div hidden={!(props.embedded||expanded)}>{(props.embedded||opened)&&<EvidenceBoardPanel scope={props.scope} request={request} catalog={catalog} state={state} onState={setState} pending={props.pending}
         locked={props.locked} onLocate={props.onLocate}/>}</div>
   </>;
   return <section ref={section} className={s.region} aria-label="实验结论与证据组织台" tabIndex={-1}>
