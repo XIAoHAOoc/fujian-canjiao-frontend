@@ -80,3 +80,34 @@ test('原路线中的读数练习仅在原工具真正可用时开放',()=>{
   assert.equal(e.actionInfo(route.build(input),'reader').field,'tool-workbench-reader');
   assert.equal(e.actionInfo(route.build({...input,tools:[{id:'reader',ready:false}]}),'reader'),null);
 });
+test('原笔记精确跳转委托给监测/回放/原笔记接收端，拒绝普通入口或重复请求类型',()=>{
+  const s=e.fresh(scope),v=view();
+  for(const id of ['monitoring','replay','board']){
+    const next=e.begin(s,scope,v,id,null,7);
+    assert.equal(next.request.detailSequence,7);
+    assert.equal(next.request.sampleSequence,null);assert.deepEqual(next.recent,[]);
+  }
+  for(const id of ['reader','parameters','route','pair'])assert.equal(e.begin(s,scope,v,id,null,7),s);
+  for(const seq of [0,-1,1.1,'2',NaN])assert.equal(e.begin(s,scope,v,'replay',null,seq),s);
+  assert.equal(e.begin(s,scope,v,'monitoring',2,7),s);
+});
+test('仅精确目标和请求序号的接收端确认成功才能进入最近查看',()=>{
+  const v=view(),old=e.begin(e.fresh(scope),scope,v,'monitoring',null,4),next=e.begin(old,scope,v,'replay',null,5);
+  assert.equal(e.finishDetail(next,scope,'monitoring',4,true,v),next);
+  assert.equal(e.finishDetail(next,scope,'replay',4,true,v),next);
+  assert.equal(e.finishSample(next,scope,5,true,v),next);
+  const finished=e.finishDetail(next,scope,'replay',5,true,v);
+  assert.deepEqual(finished.recent,['replay']);assert.equal(finished.notice.kind,'success');
+  const ret=e.begin(finished,scope,v,'board',null,6),failure=e.finishDetail(ret,scope,'board',6,false,v);
+  assert.deepEqual(failure.recent,['replay']);assert.equal(failure.notice.kind,'failure');assert.match(failure.notice.text,/原资料或原笔记/);
+});
+test('取消、范围改变、超时及普通跳转后，原笔记旧确认不抢新焦点或历史',()=>{
+  const v=view(),old=e.begin(e.fresh(scope),scope,v,'monitoring',null,4),cancelled=e.cancel(old,scope);
+  assert.equal(e.finishDetail(cancelled,scope,'monitoring',4,true,v),cancelled);
+  const other=e.begin(e.fresh('other'),'other',v,'board',null,4);
+  assert.equal(e.finishDetail(other,scope,'monitoring',4,true,v),other);
+  const timeout=e.settle(old,scope,old.request.sequence,false,v);
+  assert.equal(e.finishDetail(timeout,scope,'monitoring',4,true,v),timeout);
+  const normal=e.begin(old,scope,v,'monitoring',null);
+  assert.equal(e.finishDetail(normal,scope,'monitoring',4,true,v),normal);
+});

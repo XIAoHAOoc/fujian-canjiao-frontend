@@ -6,6 +6,7 @@ import type { ReplayFrame } from './diffusion-replay';
 import s from '../../styles/student-evidence-board.module.css';
 import StudentExplorationNotebook from './student-exploration-notebook';
 import {focusExperimentTarget} from './student-experiment-navigation';
+import type {DetailNavigation,NoteReturnRequest,OpenNoteSource} from './student-exploration-source-link';
 
 const engine=require('../../../local/student-evidence-board.cjs');
 type Kind='case'|'parameter'|'reading'|'monitoring'|'calculation';
@@ -17,7 +18,7 @@ type Catalog={entries:Evidence[];excluded:number};
 type BoardItem=Reference&{id:number;role:Role;note:string;sourceChecked:boolean;boundaryChecked:boolean};
 type BoardState={nextId:number;items:BoardItem[];notice:{code:'added'|'duplicate'|'full'|'stale'|'invalid';added:number}|null};
 export type Row={item:BoardItem;evidence:Evidence|null};
-type Props={scope:string;request?:EvidenceBoardRequest|null;
+type Props={scope:string;request?:EvidenceBoardRequest|null;onOpenSource?:OpenNoteSource;returnNavigation?:DetailNavigation<NoteReturnRequest>;
   phaseName:string;version:number;caseVersion:string;plan:{fields:{key:string;label:string;value:string;source:string}[]};
   fields:{key:string;label:string;unit:string;value:number;source:string;editable:boolean}[];
   readings:{id:string;category:string;title:string;version:number;source:string;url?:string;fields:{key:string;label:string;value:string}[]}[];
@@ -113,7 +114,7 @@ function EvidenceCard({id,row,index,total,onEdit,onMove,onRemove}:{id:string;row
   </li>;
 }
 
-export function EvidenceBoardPanel({scope,catalog,state,onState,pending,locked,onLocate,request}:{scope:string;catalog:Catalog;request?:EvidenceBoardRequest|null;state:BoardState;
+export function EvidenceBoardPanel({scope,catalog,state,onState,pending,locked,onLocate,request,onOpenSource,returnNavigation}:{scope:string;catalog:Catalog;request?:EvidenceBoardRequest|null;onOpenSource?:OpenNoteSource;returnNavigation?:DetailNavigation<NoteReturnRequest>;state:BoardState;
   onState:(update:(previous:BoardState)=>BoardState)=>void;pending:boolean;locked?:boolean;onLocate?:Props['onLocate']}){
   const rows:Row[]=useMemo(()=>engine.view(state,catalog.entries),[state,catalog.entries]);
   const prefix=useId(),notebookId=prefix+'-exploration-notebook';
@@ -123,7 +124,7 @@ export function EvidenceBoardPanel({scope,catalog,state,onState,pending,locked,o
   return <div className={s.workspace}>
     <SourcePicker catalog={catalog} state={state} onAdd={add}/>
     {state.notice&&<Alert type={state.notice.code==='added'?'success':state.notice.code==='duplicate'?'info':'warning'} message={noticeText(state.notice)} banner={false}/>}
-    <StudentExplorationNotebook key={scope} id={notebookId} scope={scope} rows={rows} request={request}
+    <StudentExplorationNotebook key={scope} id={notebookId} scope={scope} rows={rows} request={request} onOpenSource={onOpenSource} returnNavigation={returnNavigation}
       renderFacts={evidence=><SourceFacts evidence={evidence} full={evidence.kind==='monitoring'||evidence.kind==='calculation'}/>}
       onLocateCard={id=>focusExperimentTarget(document.getElementById(cardId(id)))}/>
     <section className={s.board} aria-label="我的证据组织板">
@@ -181,7 +182,7 @@ export default function StudentEvidenceBoard(props:Props){
   },[request,props.scope,catalog.entries]);
   const body=<>
       <p className={s.note}>从 {catalog.entries.length} 条已开放资料与个人已保存计算中组织证据、排列用途，写下自己的解读。{state.items.length?'当前暂存 '+state.items.length+' 条卡片。':''}不代写、不计分；暂存仅在本页，刷新或离开阶段会清空。</p>
-      <div hidden={!(props.embedded||expanded)}>{(props.embedded||opened)&&<EvidenceBoardPanel scope={props.scope} request={request} catalog={catalog} state={state} onState={setState} pending={props.pending}
+      <div hidden={!(props.embedded||expanded)}>{(props.embedded||opened)&&<EvidenceBoardPanel scope={props.scope} request={request} onOpenSource={props.onOpenSource} returnNavigation={props.returnNavigation} catalog={catalog} state={state} onState={setState} pending={props.pending}
         locked={props.locked} onLocate={props.onLocate}/>}</div>
   </>;
   return <section ref={section} className={s.region} aria-label="实验结论与证据组织台" tabIndex={-1}>

@@ -19,6 +19,7 @@ import StudentSampleRunComparison from './student-sample-run-comparison';
 import MonitoringReader from './monitoring-reader';
 import StudentEvidenceReview from './student-evidence-review';
 import StudentEvidenceBoard, { type EvidenceBoardRequest } from './student-evidence-board';
+import type {SourceReference,SourceRequest,NoteReturnRequest} from './student-exploration-source-link';
 import DiffusionReplay, { type ReplayContext, type ReplayHistory } from './diffusion-replay';
 import { ControlledWorkspace } from './diffusion-controlled-study';
 import type {ConfirmedRun} from './diffusion-investigation';
@@ -32,6 +33,7 @@ import StudentPhaseReview from './student-phase-review';
 import StudentExplorationRoute,{type ExplorationView,type RouteAction} from './student-exploration-route';
 import StudentExperimentNavigation,{type NavigationState,type NavigationAction,useExperimentNavigationFocus,useExperimentNavOffset} from './student-experiment-navigation';
 const navEngine=require('../../../local/student-exploration-navigation.cjs');
+const linkEngine=require('../../../local/student-exploration-source-link.cjs');
 const routeEngine=require('../../../local/student-exploration-route.cjs');
 const placementEngine=require('../../../local/student-monitoring-placement.cjs');
 const strategyEngine=require('../../../local/student-monitoring-strategy.cjs');
@@ -336,6 +338,11 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   const [domainScope,setDomainScope]=useState<string|null>(null);
   const [sampleRequest,setSampleRequest]=useState<SampleRequest|null>(null);
   const sampleSequence=useRef(0);
+  const detailSequence=useRef(0);
+  const [sourceRequest,setSourceRequest]=useState<SourceRequest|null>(null);
+  const [noteReturnRequest,setNoteReturnRequest]=useState<NoteReturnRequest|null>(null);
+  const [noteOrigin,setNoteOrigin]=useState<{scope:string;noteId:number}|null>(null);
+  useEffect(()=>setNoteOrigin(previous=>previous?.scope===boardScope?previous:null),[boardScope]);
   const [sampleFocus,setSampleFocus]=useState(0);
   const handledSampleFocus=useRef(0);
   const [navigation,setNavigation]=useState<NavigationState>(()=>navEngine.fresh(boardScope));
@@ -485,7 +492,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
     target?.focus({preventScroll:true});
     target?.scrollIntoView({block});
   };
-  const cancelNavigation=()=>{setNavigation(previous=>navEngine.cancel(previous,boardScope));setSampleRequest(null);};
+  const cancelNavigation=()=>{setNavigation(previous=>navEngine.cancel(previous,boardScope));setSampleRequest(null);setSourceRequest(null);setNoteReturnRequest(null);};
   const openTool = (id:ToolId,scroll=true) => {
     if(!tools.some(tool=>tool.id===id&&tool.ready))return;
     cancelNavigation();
@@ -669,9 +676,37 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   const navPage:NavigationState=navEngine.current(navigation,boardScope);
   const recent=navEngine.recent(navigation,boardScope,routeView);
   useEffect(()=>{setSampleRequest(previous=>previous&&navPage.request?.sampleSequence!==previous.sequence?null:previous);},[navPage.request]);
+  useEffect(()=>{
+    setSourceRequest(previous=>previous&&(previous.scope!==boardScope||navPage.request?.detailSequence!==previous.sequence)?null:previous);
+    setNoteReturnRequest(previous=>previous&&(previous.scope!==boardScope||navPage.request?.detailSequence!==previous.sequence)?null:previous);
+  },[navPage.request,boardScope]);
   useExperimentNavigationFocus({state:navigation,scope:boardScope,view:routeView,fieldPrefix,onState:setNavigation});
   useExperimentNavOffset(experimentRef,navRef);
-  const startNavigation=(id:NavigationAction,sequence:number|null=null)=>setNavigation(previous=>navEngine.begin(previous,boardScope,routeView,id,sequence));
+  const startNavigation=(id:NavigationAction,sequence:number|null=null,detail:number|null=null)=>setNavigation(previous=>navEngine.begin(previous,boardScope,routeView,id,sequence,detail));
+  const openNoteSource=(noteId:number,reference:SourceReference)=>{
+    const req:SourceRequest|null=linkEngine.request(boardScope,++detailSequence.current,reference);
+    if(!req||!Number.isSafeInteger(noteId)||noteId<1||!routeEngine.resolveAction(routeView,req.target))return false;
+    const source=req.target==='monitoring'?linkEngine.resolveMonitoring(boardScope,req,monitoringAnalysis.buildSeries(monitoring,monitoringBaselines).series):
+      linkEngine.resolveReplay(boardScope,req,replayFrames);
+    if(!source)return false;
+    openTool(req.target,false);
+    if(req.target==='monitoring')setEvidencePointId('');
+    setNoteOrigin({scope:boardScope,noteId});
+    setSourceRequest(req);startNavigation(req.target,null,req.sequence);
+    return true;
+  };
+  const returnToNote=()=>{
+    if(noteOrigin?.scope!==boardScope||!routeEngine.resolveAction(routeView,'board'))return;
+    const req:NoteReturnRequest|null=linkEngine.returnRequest(boardScope,++detailSequence.current,noteOrigin.noteId);
+    if(!req)return;
+    openTool('board',false);setNoteOrigin(null);setNoteReturnRequest(req);startNavigation('board',null,req.sequence);
+  };
+  const canReturnNote=noteOrigin?.scope===boardScope&&activeTool!=='board'&&!!routeEngine.resolveAction(routeView,'board');
+  const activeSourceRequest=sourceRequest?.scope===boardScope&&navPage.request?.detailSequence===sourceRequest?.sequence&&activeTool===sourceRequest?.target?sourceRequest:null;
+  const activeNoteReturn=noteReturnRequest?.scope===boardScope&&navPage.request?.detailSequence===noteReturnRequest?.sequence&&activeTool==='board'?noteReturnRequest:null;
+  const handleDetailRequest=(id:'monitoring'|'replay'|'board',sequence:number,located:boolean)=>{
+    setNavigation(previous=>navEngine.finishDetail(previous,boardScope,id,sequence,located,routeView));
+  };
   const handleSampleRequest=useCallback((sequence:number,located:boolean)=>{
     setSampleRequest(prev=>prev?.sequence===sequence?null:prev);
     setNavigation(prev=>navEngine.finishSample(prev,boardScope,sequence,located,routeView));
@@ -858,7 +893,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
       {exitSaveFailed && <Alert type="error" showIcon message={error?.message || '草稿保存失败，请重试或继续填写。'}/>}
     </Modal>
     <StudentExperimentNavigation steps={steps} progress={progress} view={routeView} recent={recent} notice={navPage.notice} navRef={navRef}
-      onStep={field=>{cancelNavigation();focusField(field,'start');}} onAction={onRouteAction}/>
+      onStep={field=>{cancelNavigation();focusField(field,'start');}} onAction={onRouteAction} onReturnNote={canReturnNote?returnToNote:undefined}/>
     <nav ref={phaseNavigation} className={`${styles.phaseNavigation} ${styles.stepTarget}`}
       tabIndex={-1} aria-label="同一案例的实验阶段">
       {(Object.entries(phaseNames) as [Phase,string][]).map(([phase,name])=>{
@@ -1060,6 +1095,8 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
             onLocateLandmark={mapReady?id=>{pick(id);goToCurrentMap();}:undefined}
             phaseName={phaseNames[config.phase]} version={config.version} referenceRecords={monitoring}
             sampleNavigation={{scope:sampleScope,request:activeTool==='monitoring'&&sampleAvailable&&sampleRequest?.scope===sampleScope?sampleRequest:null,onHandled:handleSampleRequest,canLocate:canLocateSample,onLocate:locateSample}}
+            sourceNavigation={{scope:boardScope,request:activeSourceRequest?.target==='monitoring'?activeSourceRequest:null,onHandled:(sequence,located)=>handleDetailRequest('monitoring',sequence,located)}}
+            onReturnNote={canReturnNote?returnToNote:undefined}
             onUse={mapReady&&!writingDisabled?(measurementId,baselineId)=>applyToolSelection(measurementId,baselineId):undefined}/>
         </div>,
         reader:<MonitoringReader embedded records={monitoring} baselines={monitoringBaselines} points={referencePoints}
@@ -1068,6 +1105,8 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
         replay:<DiffusionReplay key={replayScope??'empty'} embedded active={activeTool==='replay'}
           frames={replayFrames} scenario={scenario} landmarks={landmarks} fields={fields}
           pending={changed} canTime={!locked&&fields.some(field=>field.key===replayEngine.timeKey(config.config.model)&&field.editable)}
+          sourceNavigation={{scope:boardScope,request:activeSourceRequest?.target==='replay'?activeSourceRequest:null,onHandled:(sequence,located)=>handleDetailRequest('replay',sequence,located)}}
+          onReturnNote={canReturnNote?returnToNote:undefined}
           records={monitoring} baselines={monitoringBaselines} phaseName={phaseNames[config.phase]} version={config.version}
           onLocateLandmark={mapReady?id=>{pick(id);goToCurrentMap();}:undefined}/>,
         controlled:<ControlledWorkspace key={replayScope??'empty'} active={activeTool==='controlled'}
@@ -1098,6 +1137,8 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
         board:<StudentEvidenceBoard key={boardScope} embedded scope={boardScope} request={boardRequest} phaseName={phaseNames[config.phase]}
           version={config.version} caseVersion={caseVersion} plan={plan} fields={fields} readings={readings}
           records={monitoring} baselines={monitoringBaselines} frames={replayFrames} pending={changed} locked={locked}
+          onOpenSource={openNoteSource}
+          returnNavigation={{scope:boardScope,request:activeNoteReturn,onHandled:(sequence,located)=>handleDetailRequest('board',sequence,located)}}
           onLocate={writeupReady&&!writingDisabled?target=>focusField(target):undefined}/>
       }}/>
 

@@ -7,3 +7,5 @@
 @media(max-width:520px){.controlBar{padding:8px;gap:8px}.speed{margin-left:0}.paramGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.modeSwitch button{white-space:normal;height:auto}.chartCard,.mapCard{padding:8px}.mapText{font-size:14px}}
 
 .placementMark{cursor:pointer;outline:none}.placementSelected,.placementFocus{fill:none;stroke:#f8d770;stroke-width:2.4;pointer-events:none}.placementFocus{opacity:0;stroke:#fff;stroke-dasharray:3 2}.placementMark:focus-visible .placementFocus{opacity:1}.placementNumber{fill:#fff;font-size:11px;font-weight:700;pointer-events:none;paint-order:stroke;stroke:#183341;stroke-width:2px}
+.visuals[data-single="true"]{grid-template-columns:minmax(0,1fr)}
+.status:focus-visible{outline:2px solid #267f79;outline-offset:3px}

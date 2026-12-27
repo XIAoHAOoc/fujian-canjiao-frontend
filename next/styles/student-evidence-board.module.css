@@ -57,3 +57,5 @@
 .notebook :global(.ant-select-selection-item) { text-overflow:ellipsis; }
 .item:focus-visible,.notebook:focus-visible { outline:2px solid #1d7474; outline-offset:3px; }
 @media(max-width:680px) { .compareGrid { grid-template-columns:minmax(0,1fr); } .notebook,.noteEditor,.compareSource { padding:10px; } }
+.noteEditor:focus-visible { outline:2px solid #1d7474; outline-offset:3px; }
+.compareSource .itemActions>button { max-width:100%; height:auto; min-height:30px; white-space:normal; overflow-wrap:anywhere; }

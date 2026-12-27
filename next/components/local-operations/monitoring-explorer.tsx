@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {focusExperimentTarget} from './student-experiment-navigation';
 import type {SampleRequest} from './student-sampling-overlay';
+import type {DetailNavigation,SourceRequest} from './student-exploration-source-link';
 import { Alert, Button, Select } from 'antd';
 import { LineChartOutlined } from '@ant-design/icons';
 import type { ObservationEvidence, MonitoringBaseline } from './lab-monitoring-reference';
@@ -13,6 +14,7 @@ import s from '../../styles/monitoring-explorer.module.css';
 const engine=require('../../../local/monitoring-explorer.cjs');
 const spatial=require('../../../local/monitoring-location.cjs');
 const samplingEngine=require('../../../local/student-sampling-overlay.cjs');
+const linkEngine=require('../../../local/student-exploration-source-link.cjs');
 export type Entry={key:string;id:string;version:number;kind:'current'|'baseline';pointId:string|null;point:string;parameter:string;unit:string;value:number;measuredAt:string;time:number;source:string;phase:'initial'|'middle'|'late'|null;configVersion:number|null;lon:number|null;lat:number|null};
 export type Series={id:string;point:string;pointId:string|null;parameter:string;unit:string;entries:Entry[];current:number};
 type Projection={series:Series[];excluded:number};
@@ -21,17 +23,17 @@ type Plot={first:number;last:number;min:number;max:number;points:{key:string;x:n
 const phases={initial:'事故初期',middle:'事故中期',late:'事故后期'};
 const format=(n:number)=>Number(n.toPrecision(7)).toLocaleString('zh-CN',{maximumSignificantDigits:7,useGrouping:false});
 const date=(time:number)=>stamp(new Date(time).toISOString());
-const label=(entry:Entry)=>`${entry.kind==='current'?'本阶段':entry.phase?phases[entry.phase]:'较早阶段'} · ${stamp(entry.measuredAt)} · ${format(entry.value)} ${entry.unit} · v${entry.version}`;
+const label=(entry:Entry)=>`${entry.kind==='current'?'本阶段':entry.phase?phases[entry.phase]:'较早阶段'} · ${stamp(entry.measuredAt)} · ${format(entry.value)} ${entry.unit} · ${entry.id} · v${entry.version}`;
 const elapsed=(ms:number)=>{
   const minutes=ms/60000;
   return minutes>=1440?format(minutes/1440)+' 天':minutes>=60?format(minutes/60)+' 小时':minutes>=1?format(minutes)+' 分钟':format(ms/1000)+' 秒';
 };
 function RecordDetail({entry,currentPhase,version}:{entry:Entry;currentPhase:string;version:number}){
   return <div className={s.record}><div><span>{entry.kind==='current'?currentPhase:entry.phase?phases[entry.phase]:'较早阶段'} · 配置 v{entry.configVersion??version}</span><strong>{format(entry.value)} <small>{entry.unit}</small></strong></div>
-    <dl><dt>采样时间</dt><dd>{stamp(entry.measuredAt)}</dd><dt>记录版本</dt><dd>v{entry.version}</dd><dt>记录坐标</dt><dd>{entry.lon==null||entry.lat==null?'未记录':entry.lon.toFixed(4)+'，'+entry.lat.toFixed(4)}</dd><dt>数据来源</dt><dd>{entry.source}</dd></dl></div>;
+    <dl><dt>记录编号</dt><dd>{entry.id}</dd><dt>采样时间</dt><dd>{stamp(entry.measuredAt)}</dd><dt>记录版本</dt><dd>v{entry.version}</dd><dt>记录坐标</dt><dd>{entry.lon==null||entry.lat==null?'未记录':entry.lon.toFixed(4)+'，'+entry.lat.toFixed(4)}</dd><dt>数据来源</dt><dd>{entry.source}</dd></dl></div>;
 }
 
-export default function MonitoringExplorer({records,baselines,phaseName,version,onUse,landmarks,onLocateLandmark,referenceRecords=records,sampleNavigation}:{records:ObservationEvidence[];baselines:MonitoringBaseline[];phaseName:string;version:number;onUse?:(recordId:string,baselineId?:string)=>void;landmarks?:Landmark[];onLocateLandmark?:(id:string)=>void;referenceRecords?:ObservationEvidence[];sampleNavigation?:{scope:string;request:SampleRequest|null;onHandled:(sequence:number,located:boolean)=>void;canLocate:(entry:Entry)=>boolean;onLocate:(entry:Entry)=>void}}){
+export default function MonitoringExplorer({records,baselines,phaseName,version,onUse,landmarks,onLocateLandmark,referenceRecords=records,sampleNavigation,sourceNavigation,onReturnNote}:{records:ObservationEvidence[];baselines:MonitoringBaseline[];phaseName:string;version:number;onUse?:(recordId:string,baselineId?:string)=>void;landmarks?:Landmark[];onLocateLandmark?:(id:string)=>void;referenceRecords?:ObservationEvidence[];sourceNavigation?:DetailNavigation<SourceRequest>;onReturnNote?:()=>void;sampleNavigation?:{scope:string;request:SampleRequest|null;onHandled:(sequence:number,located:boolean)=>void;canLocate:(entry:Entry)=>boolean;onLocate:(entry:Entry)=>void}}){
   const projection:Projection=useMemo(()=>engine.buildSeries(records,baselines),[records,baselines]);
   const [seriesId,setSeriesId]=useState<string>(),[currentId,setCurrentId]=useState<string>(),[baselineId,setBaselineId]=useState<string>();
   const [focusId,setFocusId]=useState<string>();
@@ -42,6 +44,7 @@ export default function MonitoringExplorer({records,baselines,phaseName,version,
   const baseline=matching.find(item=>item.key===baselineId);
   const difference:Comparison|null=engine.compare(current,baseline);
   const focusKey=group?.entries.some(item=>item.key===focusId)?focusId:current?.key;
+  const unpairedFocus=group?.entries.find(entry=>entry.key===focusKey&&entry.kind==='baseline'&&entry.key!==baseline?.key);
   const positionRelation=baseline?spatial.positionRelation(current,baseline):null;
   const canReference=!!current&&referenceRecords.filter(item=>item.id===current.id).length===1&&(!baseline||!!difference&&baselines.filter(item=>item.id===baseline.id).length===1);
   const chart:Plot|null=group?engine.plot(group.entries):null;
@@ -76,21 +79,53 @@ export default function MonitoringExplorer({records,baselines,phaseName,version,
   useEffect(()=>{
     const req=sampleNavigation?.request;
     if(!pendingLocation)return;
-    if(!req||req.scope!==pendingLocation.scope||req.sequence!==pendingLocation.sequence){setPendingLocation(null);return;}
+    if(!req||req.scope!==pendingLocation.scope||req.sequence!==pendingLocation.sequence){setPendingLocation(previous=>linkEngine.clearPending(previous,pendingLocation));return;}
     const handle=requestAnimationFrame(()=>{
       const entry=samplingEngine.resolveRequest(sampleNavigation.scope,samplingEngine.catalog(referenceRecords),projection.series,req);
       const located=!!entry&&entry.key===pendingLocation.key&&group?.id===pendingLocation.seriesId&&current?.key===pendingLocation.key&&focusKey===pendingLocation.key&&focusExperimentTarget(locationRef.current);
-      setPendingLocation(null);
+      setPendingLocation(previous=>linkEngine.clearPending(previous,pendingLocation));
       setNotice(located?'已定位所选原始采样记录；仅浏览，未更改正式引用。':'未能定位所选原采样记录，请重新选择。');
       sampleNavigation.onHandled(req.sequence,located);
     });
     return ()=>cancelAnimationFrame(handle);
   },[pendingLocation,sampleNavigation,referenceRecords,projection,group?.id,current?.key,focusKey]);
+  const handledSource=useRef<{scope:string;sequence:number}|null>(null);
+  const [pendingSource,setPendingSource]=useState<{scope:string;sequence:number;key:string;seriesId:string;currentKey:string;baselineKey?:string}|null>(null);
+  useEffect(()=>{
+    const req=sourceNavigation?.request;
+    if(!req){setPendingSource(previous=>previous?null:previous);return;}
+    if(handledSource.current?.scope===req.scope&&handledSource.current.sequence===req.sequence)return;
+    handledSource.current={scope:req.scope,sequence:req.sequence};
+    const target=linkEngine.resolveMonitoring(sourceNavigation.scope,req,projection.series,current?.key);
+    if(!target){
+      setPendingSource(null);setNotice('原笔记监测记录已不可用，未替换为其他记录。');sourceNavigation.onHandled(req.sequence,false);return;
+    }
+    const selection=target.selection;
+    setSeriesId(selection.seriesId);setCurrentId(selection.currentKey);setBaselineId(selection.baselineKey);setFocusId(selection.focusKey);
+    setPendingSource({scope:req.scope,sequence:req.sequence,key:target.entry.key,seriesId:selection.seriesId,currentKey:selection.currentKey,baselineKey:selection.baselineKey});
+    setNotice('');
+  },[sourceNavigation?.scope,sourceNavigation?.request,projection]);
+  useEffect(()=>{
+    const req=sourceNavigation?.request;
+    if(!pendingSource)return;
+    if(!req||req.scope!==pendingSource.scope||req.sequence!==pendingSource.sequence){setPendingSource(previous=>linkEngine.clearPending(previous,pendingSource));return;}
+    const handle=requestAnimationFrame(()=>{
+      const target=linkEngine.resolveMonitoring(sourceNavigation.scope,req,projection.series,current?.key);
+      const located=!!target&&target.entry.key===pendingSource.key&&group?.id===pendingSource.seriesId&&focusKey===pendingSource.key&&
+        current?.key===pendingSource.currentKey&&baseline?.key===pendingSource.baselineKey&&focusExperimentTarget(locationRef.current);
+      setPendingSource(previous=>linkEngine.clearPending(previous,pendingSource));
+      setNotice(located?(target.selection.unpaired?'已定位笔记中的较早原记录；无可直接配对的本阶段记录，仅浏览。':'已定位笔记中的原监测记录及时间图；仅浏览，未更改正式引用。'):
+        '原笔记监测记录未能定位，请返回笔记核对。');
+      sourceNavigation.onHandled(req.sequence,located);
+    });
+    return ()=>cancelAnimationFrame(handle);
+  },[pendingSource,sourceNavigation,projection,group?.id,current?.key,baseline?.key,focusKey]);
   return <section className={s.explorer} aria-label="监测数据交互判读">
     <div className={s.head}><LineChartOutlined/><div><h3>监测数据交互判读</h3><p>按同一监测点、项目和单位查看已开放记录。在点位图或时间图选择记录，核对采样位置、数值差异与来源。</p></div></div>
     {projection.excluded>0&&<Alert type="warning" message={`${projection.excluded} 条记录存在格式、质控或重复身份冲突，未纳入图表。原始资料仍可在记录表中核查。`}/>}
     {!group||!current||!chart?<><p className={s.empty}>本阶段暂无可绘制的有效监测记录。不会补造样例或估计采样值。</p>{notice&&<Alert type="info" message={notice}/>}</>:<>
       <div ref={locationRef} tabIndex={-1} aria-label="原始采样点位图">
+        {onReturnNote&&<Button size="small" onClick={onReturnNote}>返回刚才的对照笔记</Button>}
         <MonitoringLocationMap series={projection.series} focusKey={focusKey} currentKey={current.key} baselineKey={baseline?.key}
           onSelect={chooseMapRecord} landmarks={landmarks} onLocateLandmark={onLocateLandmark}
           onLocateSample={sampleNavigation?.onLocate} canLocateSample={sampleNavigation?.canLocate}/>
@@ -134,7 +169,8 @@ export default function MonitoringExplorer({records,baselines,phaseName,version,
           <p className={s.note}>{onUse?"选择、浏览和比较均不修改正式实验。仅点击“用于实验”才会选用相应记录，学生仍需自行撰写解读。":"仅供查看和比较，不修改正式实验。"}</p>
         </div>
       </div>
-      <div className={s.details}><RecordDetail entry={current} currentPhase={phaseName} version={version}/>{baseline&&<RecordDetail entry={baseline} currentPhase={phaseName} version={version}/>}</div>
+      <div className={s.details}><RecordDetail entry={current} currentPhase={phaseName} version={version}/>{baseline&&<RecordDetail entry={baseline} currentPhase={phaseName} version={version}/>}
+        {unpairedFocus&&<div><p className={s.note}>仅查看较早原记录（不参与差值计算）</p><RecordDetail entry={unpairedFocus} currentPhase={phaseName} version={version}/></div>}</div>
       <MonitoringMultipoint records={records} onLocate={key=>{chooseMapRecord(key);locationRef.current?.focus({preventScroll:true});locationRef.current?.scrollIntoView({block:'start'});}}/>
       <p className={s.note}>数值变化不等于完整污染趋势、来源认定、风险等级或处置成效；还需核对检测方法、条件和适用依据。本工具只读取实验已开放的教学记录，不判断实际风险。</p>
     </>}

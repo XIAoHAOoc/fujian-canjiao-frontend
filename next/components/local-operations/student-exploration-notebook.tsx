@@ -1,16 +1,19 @@
-import {useEffect,useMemo,useState,type ReactNode} from 'react';
+import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {Alert,Button,Checkbox,Input,Popconfirm,Select,Tag} from 'antd';
 import type {Evidence,Row,EvidenceBoardRequest} from './student-evidence-board';
+import type {DetailNavigation,NoteReturnRequest,OpenNoteSource} from './student-exploration-source-link';
+import {focusExperimentTarget} from './student-experiment-navigation';
 import s from '../../styles/student-evidence-board.module.css';
 
 const engine=require('../../../local/student-exploration-notebook.cjs');
+const linkEngine=require('../../../local/student-exploration-source-link.cjs');
 type Ref={cardId:number;key:string;token:string;lost?:boolean};
 type Field='question'|'observation'|'nextCheck';
 type Note={id:number;links:[Ref,Ref];question:string;observation:string;nextCheck:string;reviewed:boolean};
 type State={scope:string;nextId:number;notes:Note[]};
 type Choice={ref:Ref;index:number;evidence:Evidence};
 type NoteView={note:Note;sources:[Row|null,Row|null];ready:boolean;canReview:boolean;reviewed:boolean;prompt:string};
-type Props={id:string;scope:string;rows:Row[];request?:EvidenceBoardRequest|null;renderFacts:(evidence:Evidence)=>ReactNode;onLocateCard:(id:number)=>boolean};
+type Props={id:string;scope:string;rows:Row[];request?:EvidenceBoardRequest|null;renderFacts:(evidence:Evidence)=>ReactNode;onLocateCard:(id:number)=>boolean;onOpenSource?:OpenNoteSource;returnNavigation?:DetailNavigation<NoteReturnRequest>};
 const label=(choice:Choice)=>'证据 '+choice.index+' · '+choice.evidence.title+' · '+choice.evidence.version;
 
 function PickCard({ariaLabel,choices,value,other,onChange}:{ariaLabel:string;choices:Choice[];value:Ref|null;other?:Ref|null;onChange:(ref:Ref)=>void}){
@@ -21,13 +24,16 @@ function PickCard({ariaLabel,choices,value,other,onChange}:{ariaLabel:string;cho
     onChange={id=>{const picked=choices.find(choice=>choice.ref.cardId===id);if(picked)onChange(picked.ref);}}/>;
 }
 
-export default function StudentExplorationNotebook({id,scope,rows,request,renderFacts,onLocateCard}:Props){
+export default function StudentExplorationNotebook({id,scope,rows,request,renderFacts,onLocateCard,onOpenSource,returnNavigation}:Props){
   const [expanded,setExpanded]=useState(false);
   const [state,setState]=useState<State>(()=>engine.fresh(scope));
   const [activeId,setActiveId]=useState<number|null>(null);
   const [creating,setCreating]=useState(false);
   const [first,setFirst]=useState<Ref|null>(null),[second,setSecond]=useState<Ref|null>(null);
-  const [locateFailed,setLocateFailed]=useState(false);
+  const [locateFailed,setLocateFailed]=useState(false),[sourceFailed,setSourceFailed]=useState(false);
+  const editorRef=useRef<HTMLElement>(null);
+  const handledReturn=useRef<{scope:string;sequence:number}|null>(null);
+  const [pendingReturn,setPendingReturn]=useState<NoteReturnRequest|null>(null);
   const current:State=engine.current(state,scope);
   const choices:Choice[]=useMemo(()=>engine.choices(rows),[rows]);
   const handoff:[Ref,Ref]|null=engine.handoffChoices(rows,request,scope);
@@ -39,15 +45,44 @@ export default function StudentExplorationNotebook({id,scope,rows,request,render
     setSecond(previous=>engine.resolve(rows,previous)?previous:null);
   },[scope,rows]);
   const showCreator=creating||!notes.length;
+  useEffect(()=>{
+    const req=returnNavigation?.request;
+    if(!req){setPendingReturn(previous=>previous?null:previous);return;}
+    if(handledReturn.current?.scope===req.scope&&handledReturn.current.sequence===req.sequence)return;
+    handledReturn.current={scope:req.scope,sequence:req.sequence};
+    const target=linkEngine.returnTarget(scope,req,current.notes);
+    if(returnNavigation.scope!==scope||!target){setPendingReturn(null);returnNavigation.onHandled(req.sequence,false);return;}
+    setExpanded(true);setActiveId(target.id);setCreating(false);setLocateFailed(false);setSourceFailed(false);setPendingReturn(req);
+  },[returnNavigation?.scope,returnNavigation?.request,scope,current.notes]);
+  useEffect(()=>{
+    const req=returnNavigation?.request;
+    if(!pendingReturn)return;
+    if(!req||req.scope!==pendingReturn.scope||req.sequence!==pendingReturn.sequence){setPendingReturn(previous=>linkEngine.clearPending(previous,pendingReturn));return;}
+    const handle=requestAnimationFrame(()=>{
+      const target=linkEngine.returnTarget(scope,req,current.notes);
+      const located=!!target&&expanded&&!showCreator&&active?.note.id===target.id&&focusExperimentTarget(editorRef.current);
+      setPendingReturn(previous=>linkEngine.clearPending(previous,pendingReturn));returnNavigation.onHandled(req.sequence,located);
+    });
+    return ()=>cancelAnimationFrame(handle);
+  },[pendingReturn,returnNavigation,scope,current.notes,expanded,showCreator,active?.note.id]);
   const canCreate=!!engine.resolve(rows,first)&&!!engine.resolve(rows,second)&&first?.cardId!==second?.cardId&&notes.length<engine.MAX_NOTES;
   const create=()=>{
     if(!canCreate)return;
     const nextId=current.nextId;
     setState(previous=>engine.create(previous,scope,rows,first,second));
-    setActiveId(nextId);setCreating(false);setFirst(null);setSecond(null);setLocateFailed(false);
+    setActiveId(nextId);setCreating(false);setFirst(null);setSecond(null);setLocateFailed(false);setSourceFailed(false);
   };
   const edit=(field:Field,value:string)=>active&&setState(previous=>engine.edit(previous,scope,rows,active.note.id,field,value));
-  const choose=(slot:number,ref:Ref)=>active&&setState(previous=>engine.changeLink(previous,scope,rows,active.note.id,slot,ref));
+  const choose=(slot:number,ref:Ref)=>{
+    if(!active)return;
+    setSourceFailed(false);setState(previous=>engine.changeLink(previous,scope,rows,active.note.id,slot,ref));
+  };
+  const revisit=(ref:Ref)=>{
+    if(!active||!onOpenSource)return;
+    const row:Row|null=engine.resolve(rows,ref),evidence=row?.evidence;
+    if(!evidence||!(evidence.kind==='monitoring'||evidence.kind==='calculation')){setSourceFailed(true);return;}
+    setSourceFailed(!onOpenSource(active.note.id,{kind:evidence.kind,key:evidence.key,token:evidence.token}));
+  };
   const locate=(cardId:number)=>setLocateFailed(!onLocateCard(cardId));
   const closeNote=(noteId:number)=>{setState(previous=>engine.remove(previous,scope,noteId));setLocateFailed(false);};
   return <section className={s.notebook} aria-label="对照探索笔记" id={id} tabIndex={-1}>
@@ -60,7 +95,7 @@ export default function StudentExplorationNotebook({id,scope,rows,request,render
       </div>
       {notes.length>0&&<div className={s.noteTabs} role="group" aria-label="选择探索笔记">
         {notes.map(({note,ready,reviewed})=><Button size="small" key={note.id} type={active?.note.id===note.id?'primary':'default'}
-          aria-pressed={active?.note.id===note.id} onClick={()=>{setActiveId(note.id);setCreating(false);setLocateFailed(false);}}>
+          aria-pressed={active?.note.id===note.id} onClick={()=>{setActiveId(note.id);setCreating(false);setLocateFailed(false);setSourceFailed(false);}}>
           {(note.question.trim()||'未命名问题')+(ready?(reviewed?' · 已复看':''):' · 原引用失效')}
         </Button>)}
       </div>}
@@ -75,7 +110,7 @@ export default function StudentExplorationNotebook({id,scope,rows,request,render
           <Button type="primary" disabled={!canCreate} onClick={create}>开始对照笔记</Button>
         </>}
       </div>}
-      {active&&!showCreator&&<article className={s.noteEditor} aria-label="当前对照笔记">
+      {active&&!showCreator&&<article ref={editorRef} tabIndex={-1} className={s.noteEditor} aria-label="当前对照笔记">
         <div className={s.heading}><strong>原资料并排核对</strong>{active.reviewed&&<Tag color="cyan">本人已复看</Tag>}
           <Popconfirm title="删除这条探索笔记？原证据板不受影响。" okText="删除" cancelText="取消" onConfirm={()=>closeNote(active.note.id)}>
             <Button size="small">删除笔记</Button>
@@ -88,11 +123,14 @@ export default function StudentExplorationNotebook({id,scope,rows,request,render
           return <section className={s.compareSource} key={slot} aria-label={'对照资料 '+(slot===0?'A':'B')}>
             <label className={s.field}><span>资料 {slot===0?'A':'B'}</span><PickCard ariaLabel={'对照资料 '+(slot===0?'A':'B')} choices={choices} value={ref} other={active.note.links[1-slot]} onChange={next=>choose(slot,next)}/></label>
             {evidence?<><strong>{evidence.title}</strong>{renderFacts(evidence)}
-              <Button size="small" onClick={()=>locate(source.item.id)}>定位原证据卡</Button>
+              <div className={s.itemActions}><Button size="small" onClick={()=>locate(source.item.id)}>定位原证据卡</Button>
+              {onOpenSource&&(evidence.kind==='monitoring'||evidence.kind==='calculation')&&<Button size="small" type="primary"
+                onClick={()=>revisit(ref)}>{evidence.kind==='monitoring'?'查看原记录点位与时间图':'查看原计算快照'}</Button>}</div>
             </>:<p className={s.note}>原引用不可用；不显示旧原值或相似资料。</p>}
           </section>;
         })}</div>
         {locateFailed&&<p className={s.note} role="status">原证据卡未能定位，请重新核对引用。</p>}
+        {sourceFailed&&<Alert type="warning" message="原实验资料暂不可用，未切换到其他记录或计算。"/>}
         {active.prompt&&<p className={s.boundary}>{active.prompt}</p>}
         <label className={s.field}><span>我想探索的问题</span><Input aria-label="我想探索的问题" value={active.note.question}
           maxLength={engine.LIMITS.question} placeholder="你想核对什么关系或变化？" onChange={event=>edit('question',event.target.value)}/></label>
