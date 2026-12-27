@@ -23,6 +23,7 @@ import StudentToolWorkbench, { type ToolId, type WorkbenchState, type ToolAvaila
 import MonitoringPlacement,{type PlacementCatalog,type PlacementState} from './monitoring-placement';
 import type {StrategyState,StrategyData} from './monitoring-strategy';
 import ResourceComparison,{type ResourceComparisonState,type ResourceCatalog} from './resource-comparison';
+import StudentPhaseReview from './student-phase-review';
 const placementEngine=require('../../../local/student-monitoring-placement.cjs');
 const strategyEngine=require('../../../local/student-monitoring-strategy.cjs');
 const resourceEngine=require('../../../local/student-resource-comparison.cjs');
@@ -889,6 +890,10 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
       </div>}
     </Card>}
     <PhaseComparison entries={entries} currentId={config.id} lab={lab} busy={busy} onStage={onStage}/>
+    <StudentPhaseReview key={JSON.stringify([user.id,config.eventId,scenario.id])} api={api} user={user}
+      context={{studentId:user.id,eventId:config.eventId,scenarioId:scenario.id}} entries={entries} currentId={config.id}
+      currentDetail={{...detail,lab}} phaseList={phaseList} busy={busy} dirty={!!dirty}
+      onStage={id=>onStage(id,'map')}/>
     <StudentToolWorkbench key={workbenchScope} id={fieldId('tool-workbench')} scope={workbenchScope} state={toolState} tools={tools}
       onSelect={id=>openTool(id,false)} onClose={()=>setToolState(previous=>workbenchEngine.close(previous,workbenchScope))}
       panels={{
