@@ -19,7 +19,8 @@ export const sections: Subsystem[] = [
    ['monitor-data','环境应急监测数据','yjjcbdfajsjjc'],
    ['boat-platform','无人船管理平台','yjjcbdfajsjjc'],
    ['records','教学数据库','jxxxk'],
-   ['case-learning-progress','学生案例演示进度','almffzjx']
+   ['case-learning-progress','学生案例演示进度','almffzjx'],
+   ['student-challenges','今日现场侦察挑战','yjxyqd']
   ],
   hiddenMenuItems:['lessons','case-organization','resources','monitor-data','plans'], exercises:[],
   teacher:[
@@ -36,7 +37,7 @@ export const sections: Subsystem[] = [
  {id:'system',title:'系统管理',shortTitle:'教学管理',icon:'yjxybhgl',goal:'管理本地账号、访问权限和操作审计。',preparation:'使用管理员账号进入。',result:'账号与权限管理、操作审计记录。',items:[['system','本地账号管理与操作审计','yjxybhgl']],exercises:[],teacher:[],student:[]}
 ];
 export const moduleAliases: Record<string,string>={response:'events',history:'monitoring','manual-data':'monitoring',tracks:'monitoring',isolation:'manual','chemical-safety':'manual',warning:'manual',notification:'manual',grading:'manual','emergency-monitoring':'manual',disposal:'manual',termination:'manual','recovery-training':'manual','diffusion-phases':'manual',plans:'monitoring','monitor-data':'monitoring','monitor-reports':'reports'};
-export const lightModules=['chemical-safety','risk-tools','portal','subsystem','info','case-learning-progress','records','history','tracks','manual-data','system','warning','notification','grading','emergency-monitoring','disposal','termination','recovery-training','diffusion-phases','plans','reports','monitor-reports','isolation','boat-platform'];
+export const lightModules=['chemical-safety','risk-tools','portal','subsystem','info','case-learning-progress','records','history','tracks','manual-data','system','warning','notification','grading','emergency-monitoring','disposal','termination','recovery-training','diffusion-phases','plans','reports','monitor-reports','isolation','boat-platform','student-challenges'];
 const retiredPages=['teaching','roles','process','tasks','workbook','templates','event-flow'];
 export function pageAllowed(user:any,key:string){if(key==='case-organization')key='cases';if(retiredPages.includes(key))return false;if(['overview','case-learning-progress'].includes(key)&&user.role==='student')return false;if(key==='system'&&user.role!=='admin')return false;return ['portal','subsystem','lessons'].includes(key)||user.role==='admin'||!user.access?.restricted||user.access.pages.includes(key);}
 export function apiAllowed(user:any,key:string,method?:string,path?:string){
