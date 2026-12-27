@@ -1,11 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Button, Card, Select, Space, Tag } from 'antd';
+import { Alert, Button, Card, Select, Space, Tag } from 'antd';
 import { CaretRightOutlined, PauseOutlined, StepBackwardOutlined, StepForwardOutlined } from '@ant-design/icons';
 import type { Landmark, MapResult, Scenario } from './diffusion-lab-map';
 import s from '../../styles/diffusion-replay.module.css';
 import SpatialComparison,{initialSpatialView,type SpatialView} from './diffusion-spatial-comparison';
 import type {ObservationEvidence,MonitoringBaseline} from './lab-monitoring-reference';
-import type {DetailNavigation,SourceRequest} from './student-exploration-source-link';
+import type {DetailNavigation,SourceRequest,PairNavigation} from './student-exploration-source-link';
 import {focusExperimentTarget} from './student-experiment-navigation';
 const spatial=require('../../../local/diffusion-spatial-comparison.cjs');
 
@@ -15,7 +15,7 @@ export type ReplayFrame={id:string;parameters:Record<string,number>;result:MapRe
 export type ReplayHistory={scope:string|null;frames:ReplayFrame[]};
 export type ReplayContext={studentId:string;eventId:string;configId:string;configVersion:number;scenarioId:string;phase:string;model:string;fieldKeys:string[]};
 type Field={key:string;label:string;unit:string;editable:boolean};
-type LinkProps={sourceNavigation?:DetailNavigation<SourceRequest>;onReturnNote?:()=>void};
+type LinkProps={sourceNavigation?:DetailNavigation<SourceRequest>;pairNavigation?:PairNavigation;onReturnNote?:()=>void};
 type SpatialProps={records?:ObservationEvidence[];baselines?:MonitoringBaseline[];phaseName?:string;version?:number;onLocateLandmark?:(id:string)=>void};
 type XY=[number,number];
 type MapLayer={kind:'point'|'line'|'area';featureId?:string;path?:string;point?:XY;style:{fillColor?:string;lineColor?:string;lineWidth?:number;outline?:boolean;lineOpacity?:number}};
@@ -126,21 +126,29 @@ function ReplayRiver({river,id}:{river:River|null;id:string}){
   </div>;
 }
 
-function ReplayPlayer({frames,scenario,landmarks,fields,pending,canTime,active,records,baselines,phaseName,version,onLocateLandmark,sourceNavigation,onReturnNote}:{frames:ReplayFrame[];scenario:Scenario;landmarks:Landmark[];fields:Field[];pending:boolean;canTime:boolean;active:boolean}&SpatialProps&LinkProps){
+function ReplayPlayer({frames,scenario,landmarks,fields,pending,canTime,active,records,baselines,phaseName,version,onLocateLandmark,sourceNavigation,pairNavigation,onReturnNote}:{frames:ReplayFrame[];scenario:Scenario;landmarks:Landmark[];fields:Field[];pending:boolean;canTime:boolean;active:boolean}&SpatialProps&LinkProps){
   const modes:Modes=useMemo(()=>engine.replayModes(frames),[frames]);
-  const [mode,setMode]=useState<'time'|'runs'>(modes.timeFrames.length>=2?'time':'runs');
+  const pairRequest=pairNavigation?.request;
+  const pair=useMemo(()=>pairRequest?linkEngine.resolveReplayPair(pairNavigation.scope,pairRequest,modes.comparisonFrames,scenario):null,[pairNavigation?.scope,pairRequest,modes.comparisonFrames,scenario]);
+  const [modeState,setMode]=useState<'time'|'runs'>(pair?'runs':modes.timeFrames.length>=2?'time':'runs');
+  const mode=pair?'runs':modeState;
   const data=mode==='time'?modes.timeFrames:modes.comparisonFrames;
-  const [index,setIndex]=useState(()=>Math.max(0,data.findIndex(f=>f.id===frames.at(-1)?.id)));
-  const [playing,setPlaying]=useState(false);
+  const [indexState,setIndex]=useState(()=>pair?.index??Math.max(0,data.findIndex(f=>f.id===frames.at(-1)?.id)));
+  const index=pair?.index??indexState;
+  const [playingState,setPlaying]=useState(false);
+  const playing=!!pairRequest?false:playingState;
   const [delay,setDelay]=useState(1000);
-  const [compareOpen,setCompareOpen]=useState(false);
-  const [spatialBaseId,setSpatialBaseId]=useState<string>();
+  const [compareOpenState,setCompareOpen]=useState(!!pair);
+  const compareOpen=!!pair||compareOpenState;
+  const [spatialBaseIdState,setSpatialBaseId]=useState<string>(pair?.base.id);
+  const spatialBaseId=pair?.base.id??spatialBaseIdState;
   const [spatialView,setSpatialView]=useState<SpatialView>(initialSpatialView);
   const selected=data[Math.min(index,data.length-1)];
   const recent=frames.at(-1)!;
   const spatialChoices:ReplayFrame[]=useMemo(()=>spatial.choices(frames,selected.id),[frames,selected.id]);
   const spatialBase=spatialChoices.find(frame=>frame.id===spatialBaseId);
   const toggleComparison=()=>{
+    if(pairRequest)return;
     setSourceNotice('');
     if(!compareOpen){
       setPlaying(false);
@@ -166,9 +174,9 @@ function ReplayPlayer({frames,scenario,landmarks,fields,pending,canTime,active,r
     return ()=>document.removeEventListener('visibilitychange',pause);
   },[]);
   useEffect(()=>{if(!active)setPlaying(false);},[active]);
-  const seek=(next:number)=>{setSourceNotice('');setPlaying(false);setIndex(Math.max(0,Math.min(data.length-1,next)));};
+  const seek=(next:number)=>{if(pairRequest)return;setSourceNotice('');setPlaying(false);setIndex(Math.max(0,Math.min(data.length-1,next)));};
   const switchMode=(next:'time'|'runs')=>{
-    setSourceNotice('');setPlaying(false);setMode(next);
+    if(pairRequest)return;setSourceNotice('');setPlaying(false);setMode(next);
     const dataset=next==='time'?modes.timeFrames:modes.comparisonFrames;
     setIndex(Math.max(0,dataset.findIndex(f=>f.id===recent.id)));
   };
@@ -177,40 +185,47 @@ function ReplayPlayer({frames,scenario,landmarks,fields,pending,canTime,active,r
   const timeValue=modes.timeKey?selected.parameters[modes.timeKey]:undefined;
   const mixedThreshold=new Set(data.map(f=>f.result.input.mapping?.level)).size>1;
   const snapshotRef=useRef<HTMLDivElement>(null);
+  const comparisonRef=useRef<HTMLDivElement>(null);
   const handledSource=useRef<{scope:string;sequence:number}|null>(null);
-  const [pendingSource,setPendingSource]=useState<{scope:string;sequence:number;id:string}|null>(null);
+  const [pendingSource,setPendingSource]=useState<{scope:string;sequence:number;id:string;baseId?:string}|null>(null);
   const [sourceNotice,setSourceNotice]=useState('');
   useEffect(()=>{
     const req=sourceNavigation?.request;
     if(!active||!req){setPendingSource(previous=>previous?null:previous);return;}
     if(handledSource.current?.scope===req.scope&&handledSource.current.sequence===req.sequence)return;
     handledSource.current={scope:req.scope,sequence:req.sequence};
-    const target=linkEngine.resolveReplay(sourceNavigation.scope,req,modes.comparisonFrames);
+    const target=req.mode==='pair'?linkEngine.resolveReplayPair(sourceNavigation.scope,req,modes.comparisonFrames,scenario):linkEngine.resolveReplay(sourceNavigation.scope,req,modes.comparisonFrames);
     if(!target){
-      setPendingSource(null);setSourceNotice('原笔记计算快照已不可用，未替换为其他计算。');sourceNavigation.onHandled(req.sequence,false);return;
+      setPendingSource(null);setSourceNotice('原笔记计算资料已不可用或不再满足原对照条件，未替换为其他计算。');sourceNavigation.onHandled(req.sequence,false);return;
     }
-    setPlaying(false);setCompareOpen(false);setMode('runs');setIndex(target.index);
-    setPendingSource({scope:req.scope,sequence:req.sequence,id:target.frame.id});setSourceNotice('');
-  },[active,sourceNavigation?.scope,sourceNavigation?.request,modes.comparisonFrames]);
+    setPlaying(false);setCompareOpen(req.mode==='pair');setMode('runs');setIndex(target.index);
+    if(req.mode==='pair')setSpatialBaseId(target.base.id);
+    setPendingSource({scope:req.scope,sequence:req.sequence,id:req.mode==='pair'?target.candidate.id:target.frame.id,baseId:req.mode==='pair'?target.base.id:undefined});setSourceNotice('');
+  },[active,sourceNavigation?.scope,sourceNavigation?.request,modes.comparisonFrames,scenario]);
   useEffect(()=>{
     const req=sourceNavigation?.request;
     if(!pendingSource)return;
     if(!active||!req||req.scope!==pendingSource.scope||req.sequence!==pendingSource.sequence){setPendingSource(previous=>linkEngine.clearPending(previous,pendingSource));return;}
     const handle=requestAnimationFrame(()=>{
-      const target=linkEngine.resolveReplay(sourceNavigation.scope,req,modes.comparisonFrames);
-      const located=!!target&&mode==='runs'&&target.frame.id===pendingSource.id&&selected.id===pendingSource.id&&index===target.index&&
-        !playing&&focusExperimentTarget(snapshotRef.current);
+      const target=req.mode==='pair'?linkEngine.resolveReplayPair(sourceNavigation.scope,req,modes.comparisonFrames,scenario):linkEngine.resolveReplay(sourceNavigation.scope,req,modes.comparisonFrames);
+      const located=!!target&&mode==='runs'&&(req.mode==='pair'?target.candidate.id:target.frame.id)===pendingSource.id&&selected.id===pendingSource.id&&index===target.index&&
+        !playing&&(req.mode==='pair'?compareOpen&&target.base.id===pendingSource.baseId&&spatialBase?.id===target.base.id&&
+          !!comparisonRef.current?.querySelector('[aria-label="空间图层对照"]')&&focusExperimentTarget(comparisonRef.current):focusExperimentTarget(snapshotRef.current));
       setPendingSource(previous=>linkEngine.clearPending(previous,pendingSource));
-      setSourceNotice(located?'已定位笔记中的原保存计算，回放已暂停。':'未能定位笔记中的原计算，请返回核对。');
+      setSourceNotice(located?(req.mode==='pair'?'已载入笔记中的 A/B 原计算图层，回放已暂停。':'已定位笔记中的原保存计算，回放已暂停。'):'未能定位笔记中的原计算，请返回核对。');
       sourceNavigation.onHandled(req.sequence,located);
     });
     return ()=>cancelAnimationFrame(handle);
-  },[pendingSource,active,sourceNavigation,modes.comparisonFrames,mode,index,selected.id,playing]);
+  },[pendingSource,active,sourceNavigation,modes.comparisonFrames,mode,index,selected.id,playing,compareOpen,spatialBase?.id,scenario]);
+  if(pairRequest&&!pair)return <div className={s.player} aria-label="原笔记空间对照不可用">
+    <Alert type="warning" showIcon message="原笔记计算对照已不可用或不再满足空间比较条件，未替换快照。"/>
+    <Space wrap>{onReturnNote&&<Button onClick={onReturnNote}>返回刚才的对照笔记</Button>}<Button onClick={pairNavigation.onDetach}>解除笔记对照，继续浏览</Button></Space>
+  </div>;
   return <div className={s.player}>
     <div className={s.intro}>
       {frames.length>1&&<div className={s.modeSwitch} role="group" aria-label="选择回放方式">
-        <Button type={mode==='runs'?'primary':'default'} aria-pressed={mode==='runs'} onClick={()=>switchMode('runs')}>计算快照对照（{frames.length}）</Button>
-        {modes.timeKey&&<Button type={mode==='time'?'primary':'default'} disabled={modes.timeFrames.length<2}
+        <Button type={mode==='runs'?'primary':'default'} aria-pressed={mode==='runs'} disabled={!!pairRequest} onClick={()=>switchMode('runs')}>计算快照对照（{frames.length}）</Button>
+        {modes.timeKey&&<Button type={mode==='time'?'primary':'default'} disabled={!!pairRequest||modes.timeFrames.length<2}
           aria-pressed={mode==='time'} onClick={()=>switchMode('time')}>同条件时间回放（{modes.timeFrames.length}）</Button>}
       </div>}
       <p className={s.note}>{mode==='time'?'仅回放与最近一次计算其他参数、模型版本、浓度单位和阈值均一致的已计算时刻，按模型时间排序。':
@@ -222,14 +237,14 @@ function ReplayPlayer({frames,scenario,landmarks,fields,pending,canTime,active,r
     {frames.length>1&&<div className={s.controlBar}>
       <Space wrap>
         <Button type="primary" icon={playing?<PauseOutlined/>:<CaretRightOutlined/>} disabled={!active||compareOpen||data.length<2} onClick={toggle}>{playing?'暂停':'播放'}</Button>
-        <Button icon={<StepBackwardOutlined/>} disabled={index===0} onClick={()=>seek(index-1)}>上一帧</Button>
-        <Button icon={<StepForwardOutlined/>} disabled={index===data.length-1} onClick={()=>seek(index+1)}>下一帧</Button>
-        <Button disabled={index===0&&!playing} onClick={()=>seek(0)}>回到起点</Button>
+        <Button icon={<StepBackwardOutlined/>} disabled={!!pairRequest||index===0} onClick={()=>seek(index-1)}>上一帧</Button>
+        <Button icon={<StepForwardOutlined/>} disabled={!!pairRequest||index===data.length-1} onClick={()=>seek(index+1)}>下一帧</Button>
+        <Button disabled={!!pairRequest||index===0&&!playing} onClick={()=>seek(0)}>回到起点</Button>
       </Space>
       <label className={s.speed}>播放间隔<Select size="small" aria-label="播放间隔" value={delay} onChange={setDelay}
         options={[{value:500,label:'0.5 秒/帧'},{value:1000,label:'1 秒/帧'},{value:1800,label:'1.8 秒/帧'}]}/></label>
       <label className={s.scrub}><span>快照 {index+1} / {data.length}</span><input aria-label="选择计算快照" type="range" min={0} max={data.length-1} step={1}
-        value={index} aria-valuetext={timeKey?show(timeValue,'s'):'快照 '+(index+1)+' / '+data.length} disabled={data.length<2} onChange={event=>seek(Number(event.target.value))}/></label>
+        value={index} aria-valuetext={timeKey?show(timeValue,'s'):'快照 '+(index+1)+' / '+data.length} disabled={!!pairRequest||data.length<2} onChange={event=>seek(Number(event.target.value))}/></label>
     </div>}
     {onReturnNote&&<Space wrap><Button size="small" onClick={onReturnNote}>返回刚才的对照笔记</Button></Space>}
     {sourceNotice&&<p role="status" className={s.note}>{sourceNotice}</p>}
@@ -247,13 +262,16 @@ function ReplayPlayer({frames,scenario,landmarks,fields,pending,canTime,active,r
       <ReplayMap projection={projection} frame={selected}/>
       {frames.length>1&&<PeakChart frames={data} plot={peak} index={index} onSelect={seek} timeKey={timeKey}/>}
     </div>
-    {frames.length>1&&<div className={s.chartCard}>
+    {frames.length>1&&<div ref={comparisonRef} tabIndex={-1} aria-label="原空间图层对照工作区" className={s.chartCard}>
       <Space wrap><Button size="small" type={compareOpen?'primary':'default'} aria-expanded={compareOpen}
-        onClick={toggleComparison}>{compareOpen?'收起空间图层对照':'打开空间图层对照'}</Button>
-        {compareOpen&&<span className={s.note}>回放已暂停；可逐帧选择实验组。</span>}</Space>
+        disabled={!!pairRequest} onClick={toggleComparison}>{compareOpen?'收起空间图层对照':'打开空间图层对照'}</Button>
+        {compareOpen&&<span className={s.note}>{pair?'回放已暂停；正在保留笔记中的 A/B 原计算。':'回放已暂停；可逐帧选择实验组。'}</span>}</Space>
+      {pair&&<><p className={s.note}>A · 固定对照组：{pair.base.id}；B · 实验组：{pair.candidate.id}</p>
+        <Space wrap><Button size="small" onClick={pairNavigation.onDetach}>解除笔记对照，继续浏览</Button>
+          {onReturnNote&&<Button size="small" onClick={onReturnNote}>返回刚才的对照笔记</Button>}</Space></>}
       {compareOpen&&active&&<>
         <label className={s.speed}>固定对照组
-          <Select aria-label="选择空间对照基准快照" value={spatialBase?.id} placeholder="选择同口径已保存快照"
+          <Select aria-label="选择空间对照基准快照" value={spatialBase?.id} disabled={!!pairRequest} placeholder="选择同口径已保存快照"
             options={spatialChoices.map(frame=>({value:frame.id,label:`快照 ${frames.findIndex(f=>f.id===frame.id)+1} · 峰值 ${show(frame.result.maximum,frame.result.unit??'')}`}))}
             onChange={setSpatialBaseId}/></label>
         {spatialBase?<SpatialComparison base={spatialBase} candidate={selected} scenario={scenario} landmarks={landmarks}
@@ -272,7 +290,11 @@ function ReplayPlayer({frames,scenario,landmarks,fields,pending,canTime,active,r
 }
 
 export default function DiffusionReplay({frames,scenario,landmarks,fields,pending,canTime,embedded=false,active=true,...spatialProps}:{frames:ReplayFrame[];scenario:Scenario;landmarks:Landmark[];fields:Field[];pending:boolean;canTime:boolean;embedded?:boolean;active?:boolean}&SpatialProps&LinkProps){
-  if(!frames.length)return null;
+  if(!frames.length)return spatialProps.pairNavigation?.request?<div className={s.player}>
+    <Alert type="warning" message="原笔记保存计算已不可用，未替换快照。"/>
+    {spatialProps.onReturnNote&&<Button onClick={spatialProps.onReturnNote}>返回刚才的对照笔记</Button>}
+    <Button onClick={spatialProps.pairNavigation.onDetach}>解除笔记对照，继续浏览</Button>
+  </div>:null;
   const body=<>
     {frames.length===1&&<div className={s.first}><strong>已保留当前计算，等待新的计算快照。</strong>
       <p>{engine.timeKey(frames[0].result.input.model)&&canTime?'仅修改教师已开放的时间参数并运行模型，便可观察同条件下的离散时刻。':engine.timeKey(frames[0].result.input.model)?'时间参数未开放或实验已锁定。可浏览已保存结果，不额外生成其他时间快照。':'通过原有实验参数表运行另一组允许的参数后，即可比较快照；稳态计算不视为时间演化。'}</p>

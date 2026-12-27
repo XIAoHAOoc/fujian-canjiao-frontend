@@ -1,5 +1,11 @@
 export type SourceReference={kind:'monitoring'|'calculation';key:string;token:string};
-export type SourceRequest={scope:string;sequence:number;target:'monitoring'|'replay';reference:SourceReference};
+export type SourcePairReference=[SourceReference,SourceReference];
+export type SourcePairRequest={scope:string;sequence:number;target:'monitoring'|'replay';mode:'pair';references:SourcePairReference};
+export type SourceRequest={scope:string;sequence:number;target:'monitoring'|'replay';mode?:never;reference:SourceReference}|SourcePairRequest;
+export type PairNavigation={scope:string;request:SourcePairRequest|null;onDetach:()=>void};
+export type PairStatus={target:'monitoring'|'replay'|null;code:'ready'|'invalid'|'stale'|'monitoring-stage'|'monitoring-conditions'|'calculation-conditions'|'calculation-map'|'tool-unavailable'};
+export type OpenNotePair=(noteId:number,references:SourcePairReference)=>boolean;
+export type DescribeNotePair=(references:SourcePairReference)=>PairStatus;
 export type NoteReturnRequest={scope:string;sequence:number;noteId:number};
 export type DetailNavigation<Request>={scope:string;request:Request|null;onHandled:(sequence:number,located:boolean)=>void};
 export type OpenNoteSource=(noteId:number,reference:SourceReference)=>boolean;

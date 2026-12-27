@@ -117,3 +117,89 @@ test('旧接收端清理只清除自身范围及请求，不能覆盖同一更�
   assert.equal(link.clearPending(other,prior),other);
   assert.equal(link.clearPending(null,prior),null);
 });
+
+const scenario={lon:119,lat:26};
+const pair=(f,a,b,n=2)=>link.requestPair(scope,n,[f.byId(a),f.byId(b)]);
+test('两项原证据产生同范围、同工具的独立请求，拒绝重复、混合及伪造身份',()=>{
+  const f=fixture(),a=f.byId('r1'),b=f.byId('b1'),p=pair(f,'r1','b1');
+  assert.deepEqual(p,{scope,sequence:2,target:'monitoring',mode:'pair',references:[a,b].map(({kind,key,token})=>({kind,key,token}))});
+  for(const refs of [[a],[a,b,b],[a,a],[a,f.byId('c1')],[a,{...b,token:''}],[a,{...b,key:'bad'}],null])
+    assert.equal(link.requestPair(scope,2,refs),null);
+  assert.equal(link.requestPair('',2,[a,b]),null);
+  assert.equal(link.requestPair(scope,0,[a,b]),null);
+  assert.equal(link.resolveMonitoring(scope,p,f.series),null);
+  assert.equal(link.resolveMonitoringPair(scope,{...p,target:'replay'},f.series),null);
+});
+test('原时间图同时选中两项确切记录，不选最新本阶段记录，无论笔记 A/B 方向',()=>{
+  const f=fixture(),entries=f.series.flatMap(g=>g.entries),current=entries.find(e=>e.id==='r1'),baseline=entries.find(e=>e.id==='b1');
+  for(const [a,b] of [['r1','b1'],['b1','r1']]){
+    const p=pair(f,a,b),result=link.resolveMonitoringPair(scope,p,f.series);
+    assert.equal(result.entry.id,'r1');assert.equal(result.selection.currentKey,current.key);
+    assert.equal(result.selection.baselineKey,baseline.key);assert.equal(result.selection.focusKey,current.key);
+    assert.deepEqual(link.pairStatus(scope,p.references,f.series,f.input.frames,scenario),{target:'monitoring',code:'ready'});
+  }
+});
+test('同阶段记录和较晚的实际采样时间不冒充直接差值',()=>{
+  const f=fixture();
+  for(const [a,b,code] of [['r1','r2','monitoring-stage'],['b1','b2','monitoring-stage'],['r1','b2','monitoring-conditions'],['r3','b1','monitoring-conditions']]){
+    const p=pair(f,a,b);
+    assert.equal(link.resolveMonitoringPair(scope,p,f.series),null);
+    assert.equal(link.pairStatus(scope,p.references,f.series,[],scenario).code,code);
+  }
+});
+test('点位、项目、单位、较早时间及有限差值必须符合原工具条件',()=>{
+  for(const patch of [{pointId:'p2'},{parameter:'COD'},{unit:'μg/L'},{measuredAt:'2026-01-02T10:00:00Z'}]){
+    const f=fixture({records:[record('r1'),record('r2',patch)],baselines:[earlier('b1',patch)]});
+    // r1 remains the intended current; other rows must not substitute.
+    const p=pair(f,'r1','b1');
+    assert.ok(p);assert.equal(link.resolveMonitoringPair(scope,p,f.series),null);
+  }
+  const noPoint=fixture({records:[record('r1',{pointId:null}),record('r2')],baselines:[earlier('b1')]});
+  assert.equal(link.resolveMonitoringPair(scope,pair(noPoint,'r1','b1'),noPoint.series),null);
+  const f=fixture({records:[record('r1',{value:Number.MAX_VALUE})],baselines:[earlier('b1',{value:-Number.MAX_VALUE})]});
+  assert.equal(link.resolveMonitoringPair(scope,pair(f,'r1','b1'),f.series),null);
+});
+test('坐标缺失或变化不推断位置；原时间图仍可核对合法读数',()=>{
+  const f=fixture({records:[record('r1',{lon:null,lat:null})],baselines:[earlier('b1',{lon:118,lat:25})]});
+  const r=link.resolveMonitoringPair(scope,pair(f,'r1','b1'),f.series);
+  assert.equal(r.entry.lon,null);assert.equal(r.entry.lat,null);assert.ok(r.selection.baselineKey);
+});
+test('原记录被撤回、冲突或同身份内容改变后整组失效，不另选合法比较对象',()=>{
+  const f=fixture(),p=pair(f,'r1','b1');
+  for(const baselines of [[earlier('b3')],[earlier('b1',{value:0.9})],[earlier('b1'),earlier('b1',{value:0.9})]]){
+    const series=monitoring.buildSeries(f.input.records,baselines).series;
+    assert.equal(link.resolveMonitoringPair(scope,p,series),null);
+  }
+  assert.equal(link.resolveMonitoringPair('different',p,f.series),null);
+  assert.equal(link.pairStatus(scope,[p.references[0],{...p.references[1],token:'changed'}],f.series,[],scenario).code,'stale');
+});
+test('空间图层按 A 固定对照组、B 实验组，不按保存顺序或回放时间重排',()=>{
+  const f=fixture(),before=structuredClone(f.input),p=pair(f,'c2','c1'),frames=replay.replayModes(f.input.frames).comparisonFrames;
+  const result=link.resolveReplayPair(scope,p,frames,scenario);
+  assert.equal(result.base.id,'c2');assert.equal(result.candidate.id,'c1');assert.equal(result.index,0);
+  assert.equal(link.pairStatus(scope,p.references,f.series,frames,scenario).code,'ready');
+  const moved=link.resolveReplayPair(scope,p,[...frames].reverse(),scenario);
+  assert.equal(moved.index,1);assert.equal(moved.base.id,'c2');assert.deepEqual(f.input,before);
+});
+test('空间图层遵循原模型、计算版本、来源、单位、课堂阈值和场景规则',()=>{
+  for(const patch of [{unit:'mg/L'},{version:'different'},{source:{model:'原计算模型',version:'different'}},
+    {source:{model:'another',version:'v1'}},{parameters:{level:2}},{input:{model:'本地高斯烟羽',mode:'calculation',mapping:{level:1}}}]){
+    const f=fixture({frames:[frame('c1'),frame('c2',patch)]}),p=pair(f,'c1','c2');
+    assert.ok(p);assert.equal(link.resolveReplayPair(scope,p,f.input.frames,scenario),null);
+    assert.equal(link.pairStatus(scope,p.references,f.series,f.input.frames,scenario).code,'calculation-conditions');
+  }
+  const f=fixture(),p=pair(f,'c1','c2');
+  for(const bad of [null,{lon:181,lat:26},{lon:119,lat:NaN}]){
+    assert.equal(link.resolveReplayPair(scope,p,f.input.frames,bad),null);
+    assert.equal(link.pairStatus(scope,p.references,f.series,f.input.frames,bad).code,'calculation-map');
+  }
+});
+test('任一原计算移出、重复编号、内容 token 变化或范围变化都拒绝整组',()=>{
+  const f=fixture(),p=pair(f,'c1','c2');
+  for(const frames of [[frame('c1'),frame('c3')],[...f.input.frames,f.input.frames[1]],[f.input.frames[0],frame('c2',{parameters:{wind:9}})]]){
+    assert.equal(link.resolveReplayPair(scope,p,frames,scenario),null);
+    assert.equal(link.pairStatus(scope,p.references,[],frames,scenario).code,'stale');
+  }
+  assert.equal(link.resolveReplayPair('other',p,f.input.frames,scenario),null);
+  assert.equal(link.resolveReplayPair(scope,{...p,mode:undefined},f.input.frames,scenario),null);
+});

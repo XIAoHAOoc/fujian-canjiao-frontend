@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {Alert,Button,Checkbox,Input,Popconfirm,Select,Tag} from 'antd';
 import type {Evidence,Row,EvidenceBoardRequest} from './student-evidence-board';
-import type {DetailNavigation,NoteReturnRequest,OpenNoteSource} from './student-exploration-source-link';
+import type {DetailNavigation,NoteReturnRequest,OpenNoteSource,OpenNotePair,DescribeNotePair,SourcePairReference,PairStatus} from './student-exploration-source-link';
 import {focusExperimentTarget} from './student-experiment-navigation';
 import s from '../../styles/student-evidence-board.module.css';
 
@@ -13,7 +13,16 @@ type Note={id:number;links:[Ref,Ref];question:string;observation:string;nextChec
 type State={scope:string;nextId:number;notes:Note[]};
 type Choice={ref:Ref;index:number;evidence:Evidence};
 type NoteView={note:Note;sources:[Row|null,Row|null];ready:boolean;canReview:boolean;reviewed:boolean;prompt:string};
-type Props={id:string;scope:string;rows:Row[];request?:EvidenceBoardRequest|null;renderFacts:(evidence:Evidence)=>ReactNode;onLocateCard:(id:number)=>boolean;onOpenSource?:OpenNoteSource;returnNavigation?:DetailNavigation<NoteReturnRequest>};
+type Props={id:string;scope:string;rows:Row[];request?:EvidenceBoardRequest|null;renderFacts:(evidence:Evidence)=>ReactNode;onLocateCard:(id:number)=>boolean;onOpenSource?:OpenNoteSource;onOpenPair?:OpenNotePair;describePair?:DescribeNotePair;returnNavigation?:DetailNavigation<NoteReturnRequest>};
+const pairMessages:Record<PairStatus['code'],string>={
+  ready:'',invalid:'这两项资料不属于同一原对照工具，可分别查看。',
+  stale:'至少一项原资料已不可用，请核对原引用。',
+  'monitoring-stage':'时间图直接对照需要一条本阶段记录与一条较早阶段记录。',
+  'monitoring-conditions':'直接对照须同一点位标识、同项目、同原单位且基准实际采样时间更早，差值有效。',
+  'calculation-conditions':'空间图层对照须同模型、版本、浓度单位及课堂阈值。',
+  'calculation-map':'原空间图层无法在当前场景中投影，请分别查看。',
+  'tool-unavailable':'原对照工具目前不可用，可分别核对证据。'
+};
 const label=(choice:Choice)=>'证据 '+choice.index+' · '+choice.evidence.title+' · '+choice.evidence.version;
 
 function PickCard({ariaLabel,choices,value,other,onChange}:{ariaLabel:string;choices:Choice[];value:Ref|null;other?:Ref|null;onChange:(ref:Ref)=>void}){
@@ -24,7 +33,7 @@ function PickCard({ariaLabel,choices,value,other,onChange}:{ariaLabel:string;cho
     onChange={id=>{const picked=choices.find(choice=>choice.ref.cardId===id);if(picked)onChange(picked.ref);}}/>;
 }
 
-export default function StudentExplorationNotebook({id,scope,rows,request,renderFacts,onLocateCard,onOpenSource,returnNavigation}:Props){
+export default function StudentExplorationNotebook({id,scope,rows,request,renderFacts,onLocateCard,onOpenSource,onOpenPair,describePair,returnNavigation}:Props){
   const [expanded,setExpanded]=useState(false);
   const [state,setState]=useState<State>(()=>engine.fresh(scope));
   const [activeId,setActiveId]=useState<number|null>(null);
@@ -83,6 +92,16 @@ export default function StudentExplorationNotebook({id,scope,rows,request,render
     if(!evidence||!(evidence.kind==='monitoring'||evidence.kind==='calculation')){setSourceFailed(true);return;}
     setSourceFailed(!onOpenSource(active.note.id,{kind:evidence.kind,key:evidence.key,token:evidence.token}));
   };
+  const pairRefs=():SourcePairReference|null=>{
+    const sources=active?.note.links.map(ref=>engine.resolve(rows,ref)?.evidence);
+    if(!sources||sources.length!==2||sources.some(e=>!e||!['monitoring','calculation'].includes(e.kind))||sources[0].kind!==sources[1].kind)return null;
+    return sources.map(e=>({kind:e.kind,key:e.key,token:e.token})) as SourcePairReference;
+  };
+  const refs=pairRefs(),pairStatus=refs&&describePair?describePair(refs):null;
+  const revisitPair=()=>{
+    const exact=pairRefs();
+    if(active&&onOpenPair)setSourceFailed(!exact||!onOpenPair(active.note.id,exact));
+  };
   const locate=(cardId:number)=>setLocateFailed(!onLocateCard(cardId));
   const closeNote=(noteId:number)=>{setState(previous=>engine.remove(previous,scope,noteId));setLocateFailed(false);};
   return <section className={s.notebook} aria-label="对照探索笔记" id={id} tabIndex={-1}>
@@ -129,6 +148,12 @@ export default function StudentExplorationNotebook({id,scope,rows,request,render
             </>:<p className={s.note}>原引用不可用；不显示旧原值或相似资料。</p>}
           </section>;
         })}</div>
+        {pairStatus&&onOpenPair&&<div className={s.preview}>
+          <Button type="primary" disabled={pairStatus.code!=='ready'} onClick={revisitPair}>
+            {pairStatus.target==='monitoring'?'在时间图同时核对两条记录':'将 A/B 送入空间图层对照'}
+          </Button>
+          <p className={s.note}>{pairStatus.code==='ready'?(pairStatus.target==='monitoring'?'按本阶段 − 较早记录，不按 A/B 顺序计算。':'A 为固定对照组，B 为实验组；不按保存顺序重排。'):pairMessages[pairStatus.code]}</p>
+        </div>}
         {locateFailed&&<p className={s.note} role="status">原证据卡未能定位，请重新核对引用。</p>}
         {sourceFailed&&<Alert type="warning" message="原实验资料暂不可用，未切换到其他记录或计算。"/>}
         {active.prompt&&<p className={s.boundary}>{active.prompt}</p>}
