@@ -1,4 +1,4 @@
-import {useMemo} from 'react';
+import {useMemo,type ReactNode} from 'react';
 import {Alert,Button,Input,Popconfirm,Select,Space,Tag} from 'antd';
 import {ReplayMap,type ReplayFrame} from './diffusion-replay';
 import type {Landmark,Scenario} from './diffusion-lab-map';
@@ -56,12 +56,13 @@ function PlacementFacts({point,phaseName,version,river}:{point:Point;phaseName:s
 }
 
 export default function MonitoringPlacement({id,scope,state,catalog,scenario,frame,records,baselines,phaseName,version,
-  selectedId,formalId,onSelect,onState,onLocate,onEvidence,onAdopt,strategyData,strategyState,onStrategyState,canRunStrategy=false}:{
+  selectedId,formalId,onSelect,onState,onLocate,onEvidence,onAdopt,strategyData,strategyState,onStrategyState,canRunStrategy=false,planComparison}:{
   id:string;scope:string;state:PlacementState;catalog:PlacementCatalog;scenario:Scenario;frame:ReplayFrame;
   records:ObservationEvidence[];baselines:MonitoringBaseline[];phaseName:string;version:number;
   selectedId:string;formalId:string;onSelect:(id:string)=>void;onState:(update:(previous:PlacementState)=>PlacementState)=>void;
   onLocate:(id:string)=>void;onEvidence?:(id:string)=>void;onAdopt?:(id:string)=>void;
   strategyData?:StrategyData|null;strategyState?:StrategyState;canRunStrategy?:boolean;onStrategyState?:(update:(previous:StrategyState)=>StrategyState)=>void;
+  planComparison?:ReactNode;
 }){
   const page:PlacementState=engine.current(state,scope),rows:Row[]=engine.view(page,scope,catalog);
   const selected=catalog.items.find(item=>item.id===selectedId);
@@ -130,6 +131,7 @@ export default function MonitoringPlacement({id,scope,state,catalog,scenario,fra
       </details>}
       {strategyData&&strategyState&&onStrategyState&&<MonitoringStrategy scope={scope} state={strategyState} data={strategyData}
         scenario={scenario} samples={timeline?.locations??[]} onState={onStrategyState} canRun={canRunStrategy}/>}
+      {planComparison}
       {!onAdopt&&<p className={s.note}>当前没有可写的正式监测作答。可在本页观察和整理个人笔记，不修改已提交结果。</p>}
       <p className={s.note}>位置距离、夹角、样例数据数量及图层重叠只用于课堂观察，不代表点位优劣、实际浓度、污染风险或现场布点方案。参考布点与实测记录分别显示。</p>
     </>}

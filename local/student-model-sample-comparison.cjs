@@ -74,26 +74,48 @@ function exactSection(entry,landmarks){
   const distance=matches[0].properties.riverDistance;
   return finite(distance)&&distance>=0?{id:matches[0].id,distance}:null;
 }
+function riverRelation(model,distance){
+  if(distance>model.range)return {status:'outside-domain',reason:'匹配的课堂断面超出原图示河段',distance};
+  if(!model.interval)return {status:'no-fill',reason:'原计算没有达到课堂阈值的河段',distance};
+  return distance>=model.interval[0]&&distance<=model.interval[1]?
+    {status:'in-range',reason:'匹配的课堂断面位于原阈值河段',distance}:
+    {status:'in-domain',reason:'匹配的课堂断面在图示河段内，未落入原阈值河段',distance};
+}
+function gasRelation(model,point,label){
+  if(!model.domain)return {status:'unavailable',reason:'缺少有效、未跨反经线的原计算网格边界'};
+  if(!contains(model.domain,point))return {status:'outside-domain',reason:label+'位于已计算网格边界之外'};
+  if(model.empty)return {status:'no-fill',reason:'原网格峰值低于课堂阈值，未绘出填色区域'};
+  if(!model.reliable)return {status:'unavailable',reason:'原阈值填色缺失、口径不一致或几何无效'};
+  return model.areas.some(shape=>contains(shape,point))?
+    {status:'in-range',reason:label+'落入已绘制的阈值填色（含填色边缘）'}:
+    {status:'in-domain',reason:'在原计算网格内，但未落入已绘制的阈值填色'};
+}
 function relation(model,entry,landmarks){
   if(!model)return {status:'unavailable',reason:'原计算口径或资料无法核对'};
   if(model.kind==='river'){
     const section=exactSection(entry,landmarks);
-    if(!section)return {status:'unavailable',reason:'没有同名、原坐标完全一致且唯一的课堂断面'};
-    const {distance}=section;
-    if(distance>model.range)return {status:'outside-domain',reason:'匹配的课堂断面超出原图示河段',distance};
-    if(!model.interval)return {status:'no-fill',reason:'原计算没有达到课堂阈值的河段',distance};
-    return distance>=model.interval[0]&&distance<=model.interval[1]?
-      {status:'in-range',reason:'匹配的课堂断面位于原阈值河段',distance}:
-      {status:'in-domain',reason:'匹配的课堂断面在图示河段内，未落入原阈值河段',distance};
+    return section?riverRelation(model,section.distance):{status:'unavailable',reason:'没有同名、原坐标完全一致且唯一的课堂断面'};
   }
-  if(!model.domain)return {status:'unavailable',reason:'缺少有效、未跨反经线的原计算网格边界'};
-  const point=[entry.lon,entry.lat];
-  if(!contains(model.domain,point))return {status:'outside-domain',reason:'原采样坐标位于已计算网格边界之外'};
-  if(model.empty)return {status:'no-fill',reason:'原网格峰值低于课堂阈值，未绘出填色区域'};
-  if(!model.reliable)return {status:'unavailable',reason:'原阈值填色缺失、口径不一致或几何无效'};
-  return model.areas.some(shape=>contains(shape,point))?
-    {status:'in-range',reason:'原采样坐标落入已绘制的阈值填色（含填色边缘）'}:
-    {status:'in-domain',reason:'在原计算网格内，但未落入已绘制的阈值填色'};
+  return gasRelation(model,[entry.lon,entry.lat],'原采样坐标');
+}
+// Separate hypothetical classroom landmark checks from actual sampling
+// evidence. No dummy reading, point ID, concentration, or sampling time.
+function compareLandmarks(frame,landmarks){
+  const model=prepare(frame),list=Array.isArray(landmarks)?landmarks:[];
+  const rows=[];
+  for(const point of list){
+    const id=point?.id,coordinatePoint=point?.geometry?.coordinates;
+    if(typeof id!=='string'||!id.trim()||list.filter(item=>item?.id===id).length!==1||
+      point.geometry?.type!=='Point'||!coordinate(coordinatePoint)||typeof point.properties?.name!=='string'||!point.properties.name.trim())continue;
+    let result={status:'unavailable',reason:'原计算口径或资料无法核对'};
+    if(model?.kind==='gas')result=gasRelation(model,coordinatePoint,'原课堂参照坐标');
+    if(model?.kind==='river'){
+      const distance=point.properties.riverDistance;
+      result=finite(distance)&&distance>=0?riverRelation(model,distance):{status:'unavailable',reason:'该原课堂参照未提供有效沿河断面距离'};
+    }
+    rows.push({id,...result});
+  }
+  return {kind:model?.kind??'unavailable',summary:model?.summary??null,rows};
 }
 function compare(frame,catalog,landmarks){
   const model=prepare(frame);
@@ -135,4 +157,4 @@ function filter(rows,status,query){
   return rows.filter(row=>(status==='all'||row.status===status)&&(!q||
     [row.entry.point,row.entry.parameter,row.entry.id,row.entry.pointId??'',String(row.number)].some(value=>value.toLocaleLowerCase('zh-CN').includes(q))));
 }
-module.exports={compare,filter};
+module.exports={compare,filter,compareLandmarks};

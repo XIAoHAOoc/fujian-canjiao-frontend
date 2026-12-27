@@ -65,6 +65,11 @@ function select(data,refs,id,enabled){
   if(!choice||valid.some(row=>row.reference.id===id)||valid.length>=MAX_PRIOR)return valid.map(row=>row.reference);
   return [...valid,choice].sort((a,b)=>a.index-b.index).map(row=>row.reference);
 }
+// Recheck all selected original snapshots immediately before read-only use.
+function confirmed(data,refs){
+  if(!data?.current||!sameRef(data.current.reference,reference(data.current.frame)))return [];
+  return [...resolved(data,refs).filter(row=>sameRef(row.reference,reference(row.frame))),data.current];
+}
 function exactSample(data,ref){
   const entry=samples.resolve(data,ref);
   if(!entry||!ref?.position)return null;
@@ -105,11 +110,11 @@ function fixedProjection(rows,scenario,selection){
 }
 function build(data,refs,sampleCatalog,sampleRef,landmarks,scenario){
   const selection=exactSample(sampleCatalog,sampleRef);
-  if(!data?.current||!selection||!sameRef(data.current.reference,reference(data.current.frame)))return null;
-  const prior=resolved(data,refs).filter(row=>sameRef(row.reference,reference(row.frame)));
-  if(!prior.length)return null;
+  if(!selection)return null;
+  const selected=confirmed(data,refs);
+  if(selected.length<2)return null;
   const subset={entries:[selection.entry],positions:[{...selection.position,entries:[selection.entry]}]};
-  const rows=[...prior,data.current].map(row=>{
+  const rows=selected.map(row=>{
     const result=spatial.compare(row.frame,subset,landmarks);
     const relation=result.rows[0];
     return {frame:row.frame,index:row.index,current:row===data.current,changes:row.changes,
@@ -122,4 +127,4 @@ function build(data,refs,sampleCatalog,sampleRef,landmarks,scenario){
   return {entry:selection.entry,reference:sampleRef,number:selection.position.number,rows,
     projection:fixedProjection(rows,scenario,selection)};
 }
-module.exports={MAX_PRIOR,DOMAIN_FEATURE,catalog,defaultSelection,resolved,select,build};
+module.exports={MAX_PRIOR,DOMAIN_FEATURE,catalog,defaultSelection,resolved,select,confirmed,build};
