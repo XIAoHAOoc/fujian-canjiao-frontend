@@ -117,6 +117,30 @@ function compareLandmarks(frame,landmarks){
   }
   return {kind:model?.kind??'unavailable',summary:model?.summary??null,rows};
 }
+// Published resources are not sampling stations. The original resource's own
+// coordinate is required; for a river, only an explicit unique linked classroom
+// Point with the exact same coordinates and a published along-river distance.
+function compareResourceLocations(frame,resources,landmarks){
+  const model=prepare(frame),items=Array.isArray(resources)?resources:[],points=Array.isArray(landmarks)?landmarks:[];
+  const rows=[];
+  for(const resource of items){
+    const id=resource?.id,position=[resource?.lon,resource?.lat];
+    if(typeof id!=='string'||!id.trim()||items.filter(item=>item?.id===id).length!==1)continue;
+    let result={status:'unavailable',reason:'原计算口径或资料无法核对'};
+    if(!coordinate(position))result={status:'unavailable',reason:'资源原发布记录没有有效经纬度'};
+    else if(model?.kind==='gas')result=gasRelation(model,position,'原发布资源坐标');
+    else if(model?.kind==='river'){
+      const linked=typeof resource.landmarkId==='string'&&resource.landmarkId.trim()?points.filter(point=>point?.id===resource.landmarkId):[];
+      const section=linked.length===1&&linked[0].geometry?.type==='Point'&&equal(linked[0].geometry.coordinates,position)&&
+        typeof linked[0].properties?.name==='string'&&linked[0].properties.name.trim()?linked[0]:null;
+      const distance=section?.properties.riverDistance;
+      result=finite(distance)&&distance>=0?riverRelation(model,distance):
+        {status:'unavailable',reason:'资源未明确关联同原坐标的唯一课堂断面，或原沿河距离缺失'};
+    }
+    rows.push({id,...result});
+  }
+  return {...mapInfo(frame,model),rows};
+}
 function compare(frame,catalog,landmarks){
   const model=prepare(frame);
   const rows=[],original=new Map(),seen=new Set();
@@ -136,6 +160,9 @@ function compare(frame,catalog,landmarks){
       rows.push({entry,reference,number:position.number,...result});
     }
   }
+  return {...mapInfo(frame,model),rows};
+}
+function mapInfo(frame,model){
   // A reliable relationship is not necessarily a complete, drawable map.
   // In particular, an out-of-grid point can be classified even if tiles were lost.
   // The cross-run map viewer must not depict incomplete/mismatched geometry.
@@ -150,11 +177,12 @@ function compare(frame,catalog,landmarks){
     mapReady=axis.length===1&&validLine(axis[0].geometry)&&features.length===axis.length+threshold.length&&
       (model.interval===null?threshold.length===0:threshold.length===1&&validThreshold(threshold[0].geometry));
   }
-  return {kind:model?.kind??'unavailable',summary:model?.summary??null,domain:model?.kind==='gas'?model.domain?.coordinates??null:null,rows,mapReady};
+  return {kind:model?.kind??'unavailable',summary:model?.summary??null,domain:model?.kind==='gas'?model.domain?.coordinates??null:null,mapReady};
 }
+
 function filter(rows,status,query){
   const q=typeof query==='string'?query.trim().toLocaleLowerCase('zh-CN'):'';
   return rows.filter(row=>(status==='all'||row.status===status)&&(!q||
     [row.entry.point,row.entry.parameter,row.entry.id,row.entry.pointId??'',String(row.number)].some(value=>value.toLocaleLowerCase('zh-CN').includes(q))));
 }
-module.exports={compare,filter,compareLandmarks};
+module.exports={compare,filter,compareLandmarks,compareResourceLocations};

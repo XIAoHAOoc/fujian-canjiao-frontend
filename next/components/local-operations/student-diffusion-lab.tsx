@@ -27,10 +27,12 @@ import MonitoringPlacement,{type PlacementCatalog,type PlacementState} from './m
 import type {StrategyState,StrategyData} from './monitoring-strategy';
 import StudentSamplingPlanComparison,{type SamplingPlanData,type SamplingPlanState} from './student-sampling-plan-comparison';
 import ResourceComparison,{type ResourceComparisonState,type ResourceCatalog} from './resource-comparison';
+import StudentResourceRunComparison,{type ResourceRunData,type ResourceRunState} from './student-resource-run-comparison';
 import StudentPhaseReview from './student-phase-review';
 const placementEngine=require('../../../local/student-monitoring-placement.cjs');
 const strategyEngine=require('../../../local/student-monitoring-strategy.cjs');
 const planEngine=require('../../../local/student-sampling-plan-comparison.cjs');
+const resourceRunEngine=require('../../../local/student-resource-run-comparison.cjs');
 const resourceEngine=require('../../../local/student-resource-comparison.cjs');
 const workbenchEngine=require('../../../local/student-tool-workbench.cjs');
 const monitoringAnalysis=require('../../../local/monitoring-explorer.cjs');
@@ -351,6 +353,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   const [placementState,setPlacementState]=useState<PlacementState>(()=>placementEngine.fresh(placementScope));
   const [strategyState,setStrategyState]=useState<StrategyState>(()=>strategyEngine.fresh(placementScope));
   const [planState,setPlanState]=useState<SamplingPlanState>(()=>planEngine.fresh(placementScope));
+  const [resourceRunState,setResourceRunState]=useState<ResourceRunState>(()=>resourceRunEngine.fresh(placementScope));
   const [resourceState,setResourceState]=useState<ResourceComparisonState>(()=>resourceEngine.fresh(placementScope));
   // The owner/config/version gate also applies at render time, before effects.
   const replayFrames = replayScope && replayHistory.scope===replayScope && replayHistory.frames.at(-1)?.id===lab?.result?.id ? replayHistory.frames : [];
@@ -619,6 +622,11 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
       .flatMap((row:{point:{id:string}|null})=>row.point?[row.point.id]:[])]}):null,
     [placementFrame,scenario,resources,landmarks,placementCatalog,placementState,placementScope,monitoringAnswer.landmarkId]);
   useEffect(()=>setResourceState(previous=>resourceEngine.reconcile(previous,placementScope,resourceCatalog)),[placementScope,resourceCatalog]);
+  const resourceRunActive=resourceRunEngine.hasDraft(resourceRunState,placementScope);
+  const resourceRunData:ResourceRunData|null=useMemo(()=>resourceRunActive&&placementFrame&&resourceCatalog?
+    resourceRunEngine.catalog(replayFrames,placementFrame.id,resourceCatalog):null,
+    [resourceRunActive,placementFrame,resourceCatalog,replayFrames]);
+  useEffect(()=>setResourceRunState(previous=>resourceRunEngine.reconcile(previous,placementScope,resourceRunData)),[placementScope,resourceRunData]);
   const resourceComparisonAvailable=!!resourceCatalog&&(resources.length>0||resourceEngine.hasDraft(resourceState,placementScope));
   const openResourceComparison=()=>{
     if(!resourceComparisonAvailable)return;
@@ -955,6 +963,9 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
         scenario={scenario} frame={placementFrame} records={monitoring} baselines={monitoringBaselines} formalId={resourceAnswer.id}
         onState={setResourceState} onLocate={id=>{pick(id);goToCurrentMap();}}
         onEvidence={monitoring.length?openPointEvidence:undefined}
+        runComparison={<StudentResourceRunComparison scope={placementScope} state={resourceRunState} data={resourceRunData} catalog={resourceCatalog}
+          resourceState={resourceState} scenario={scenario} fields={fields} onState={setResourceRunState}
+          onPick={token=>setResourceState(previous=>resourceEngine.selectResource(previous,placementScope,resourceCatalog,token))}/>}
         onAdopt={!writingDisabled&&resources.length>0?adoptResource:undefined}/>}
       {resources.length>0&&<div className={`${styles.writeup} ${styles.stepTarget}`} id={fieldId('resource')} tabIndex={-1} role="group" aria-label="资源建议">
         <label className={styles.field}><span>建议使用的资源</span>

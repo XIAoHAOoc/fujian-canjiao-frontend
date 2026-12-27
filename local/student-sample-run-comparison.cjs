@@ -87,12 +87,14 @@ function displayedFrame(frame,domain){
     id:DOMAIN_FEATURE,geometry:{type:'LineString',coordinates:domain},properties:{style:{lineColor:'#63e5c6',lineWidth:2.5}}
   }]}};
 }
-function fixedProjection(rows,scenario,selection){
+function projectRows(rows,scenario,landmarks=[],samples=[],resources=[]){
   const visual=rows.filter(row=>row.mapReady).map(row=>displayedFrame(row.frame,row.domain));
   if(!visual.length||!coord([scenario?.lon,scenario?.lat]))return null;
-  const sample=[selection.entry.lon,selection.entry.lat];
-  let west=Math.min(scenario.lon,sample[0]),east=Math.max(scenario.lon,sample[0]);
+  let west=scenario.lon,east=scenario.lon;
   const extend=point=>{if(coord(point)){west=Math.min(west,point[0]);east=Math.max(east,point[0]);}};
+  landmarks.forEach(point=>extend(point?.geometry?.coordinates));
+  samples.forEach(point=>extend(point?.coordinate));
+  resources.forEach(point=>extend(point?.coordinate));
   for(const frame of visual){
     for(const feature of frame.result.features){
       const g=feature.geometry;
@@ -105,8 +107,11 @@ function fixedProjection(rows,scenario,selection){
   // The existing local classroom projection does not unwrap the antimeridian.
   // Keep the table, but don't present misleading worldwide wrapped maps.
   if(east-west>180)return null;
-  const projection=replay.mapProjection(visual,scenario,[],[{id:selection.position.id,coordinate:sample,count:1}]);
+  const projection=replay.mapProjection(visual,scenario,landmarks,samples,resources);
   return projection&&projection.frames.every(layer=>layer.skipped===0)?projection:null;
+}
+function fixedProjection(rows,scenario,selection){
+  return projectRows(rows,scenario,[],[{id:selection.position.id,coordinate:[selection.entry.lon,selection.entry.lat],count:1}]);
 }
 function build(data,refs,sampleCatalog,sampleRef,landmarks,scenario){
   const selection=exactSample(sampleCatalog,sampleRef);
@@ -127,4 +132,4 @@ function build(data,refs,sampleCatalog,sampleRef,landmarks,scenario){
   return {entry:selection.entry,reference:sampleRef,number:selection.position.number,rows,
     projection:fixedProjection(rows,scenario,selection)};
 }
-module.exports={MAX_PRIOR,DOMAIN_FEATURE,catalog,defaultSelection,resolved,select,confirmed,build};
+module.exports={MAX_PRIOR,DOMAIN_FEATURE,catalog,defaultSelection,resolved,select,confirmed,projectRows,build};

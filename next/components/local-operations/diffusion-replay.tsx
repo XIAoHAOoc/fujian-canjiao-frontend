@@ -27,7 +27,7 @@ const strokeWidth=(v:number|undefined)=>typeof v==='number'&&Number.isFinite(v)?
 const percent=(n:number)=>`${Math.max(0,Math.min(1,n))*100}%`;
 
 type PlacementMarks={marked:{id:string;number:number}[];selectedId:string;onSelect:(id:string)=>void;history?:boolean};
-type ResourceMarks={selectedId:string;included:string[];targetId:string|null;onSelect:(id:string)=>void};
+type ResourceMarks={selectedId:string;included:string[];targetId:string|null;onSelect:(id:string)=>void;history?:boolean};
 export function ReplayMap({projection,frame,selectedSample,showSamples=false,placement,resourceMarks,stageContext}:{projection:Projection|null;frame:ReplayFrame;selectedSample?:string|null;showSamples?:boolean;placement?:PlacementMarks;resourceMarks?:ResourceMarks;stageContext?:{label:string;shared:boolean}}){
   const grid=useId();
   const layer=projection?.frames.find(item=>item.id===frame.id);
@@ -35,7 +35,7 @@ export function ReplayMap({projection,frame,selectedSample,showSamples=false,pla
   const {w,h,source,landmarks}=projection;
   return <div className={s.mapCard}>
     <div className={s.chartTitle}><strong>{stageContext?stageContext.label+' · 原计算图层':'计算图层 · 固定观察视野'}</strong><span>{frame.result.river?'河道模型':'气体模型'}</span></div>
-    <svg viewBox={`0 0 ${w} ${h}`} className={s.map} role={placement||resourceMarks?'group':'img'} aria-label={stageContext?stageContext.label+'的已保存计算图层':resourceMarks?'当前计算图层与发布时资源坐标':placement?(placement.history?'所选保存计算图层与备选课堂参照点':'当前计算图层与备选课堂参照点'):showSamples?'原计算图层与原始采样坐标并列示意，不代表时空对应':'当前回放快照的原计算图层，所有保留快照共用同一观察范围'}>
+    <svg viewBox={`0 0 ${w} ${h}`} className={s.map} role={placement||resourceMarks?'group':'img'} aria-label={stageContext?stageContext.label+'的已保存计算图层':resourceMarks?(resourceMarks.history?'所选保存计算图层与当前阶段发布资源坐标':'当前计算图层与发布时资源坐标'):placement?(placement.history?'所选保存计算图层与备选课堂参照点':'当前计算图层与备选课堂参照点'):showSamples?'原计算图层与原始采样坐标并列示意，不代表时空对应':'当前回放快照的原计算图层，所有保留快照共用同一观察范围'}>
       <defs><pattern id={grid} width="38" height="38" patternUnits="userSpaceOnUse"><path d="M0 38 V0 H38" fill="none" stroke="#314a58" strokeWidth=".7"/></pattern></defs>
       <rect width={w} height={h} fill={`url(#${grid})`}/>
       {layer.features.filter(f=>f.kind==='area').map((f,i)=><path key={i} d={f.path} fill={color(f.style.fillColor,'#f7ac59')} opacity=".5" fillRule="evenodd" stroke={f.style.outline===false||f.style.lineOpacity===0?'none':color(f.style.fillColor,'#f7ac59')} strokeWidth="1"/>)}
@@ -81,7 +81,7 @@ export function ReplayMap({projection,frame,selectedSample,showSamples=false,pla
     </svg>
     {showSamples&&<p className={s.note}>青色方形：原始采样坐标。{!placement&&!resourceMarks&&'黄色方形与白环：所选记录坐标。'}同坐标合并显示；经纬度离线示意不是测距图。采样时刻与模型计算秒数独立，不据图层重合判定采样点的模拟浓度或污染风险。</p>}
     {layer.skipped>0&&<p className={s.note}>{layer.skipped} 个不完整图形未能投影；请核对原计算结果。</p>}
-    <p className={s.note}>{stageContext?(stageContext.shared?'两阶段原计算图层共用观察视野；仅显示本阶段所选采样坐标。':'本阶段独立观察视野；不与另一阶段按图幅比较范围。') :resourceMarks?'显示本次已保存图层与原发布资源坐标；资源位置不代表实际运输路线或设施覆盖。':placement?(placement.history?'显示所选已保存计算的图层与备选课堂参照点；各时刻共用视野，不延展轮廓。':'显示本次已保存计算的图层与课堂参照点，不延展轮廓。'):'显示原计算快照的图层与假设地标；所有帧共用视野，不延展轮廓、不推断两帧之间的范围。'}{frame.result.clipped?'本帧绘制范围有限（结果已裁剪）。':''}</p>
+    <p className={s.note}>{stageContext?(stageContext.shared?'两阶段原计算图层共用观察视野；仅显示本阶段所选采样坐标。':'本阶段独立观察视野；不与另一阶段按图幅比较范围。') :resourceMarks?(resourceMarks.history?'显示所选已保存图层与当前阶段发布资源坐标；各可绘制快照共用视野，不代表历史资源库存或运输路线。':'显示本次已保存图层与原发布资源坐标；资源位置不代表实际运输路线或设施覆盖。'):placement?(placement.history?'显示所选已保存计算的图层与备选课堂参照点；各时刻共用视野，不延展轮廓。':'显示本次已保存计算的图层与课堂参照点，不延展轮廓。'):'显示原计算快照的图层与假设地标；所有帧共用视野，不延展轮廓、不推断两帧之间的范围。'}{frame.result.clipped?'本帧绘制范围有限（结果已裁剪）。':''}</p>
   </div>;
 }
 

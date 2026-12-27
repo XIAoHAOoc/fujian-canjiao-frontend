@@ -1,4 +1,4 @@
-import {useMemo} from 'react';
+import {useMemo,type ReactNode} from 'react';
 import {Alert,Button,Input,Popconfirm,Radio,Select,Space,Tag} from 'antd';
 import {ReplayMap,type ReplayFrame} from './diffusion-replay';
 import type {Landmark,Scenario} from './diffusion-lab-map';
@@ -31,11 +31,12 @@ const distance=(relation:Relation|null)=>relation?(relation.distance/1000).toLoc
 const relative=(row:Row)=>row.status==='invalid'?'请输入非负数，最多三位小数。':row.status==='excess'?'超过发布时可用量。':
   row.status==='blank'?'未填写':row.milli===0?'明确不选用':'假设剩余 '+quantity(row.remaining)+' '+row.resource.unit;
 
-export default function ResourceComparison({id,scope,state,catalog,scenario,frame,records,baselines,formalId,onState,onLocate,onEvidence,onAdopt}:{
+export default function ResourceComparison({id,scope,state,catalog,scenario,frame,records,baselines,formalId,onState,onLocate,onEvidence,onAdopt,runComparison}:{
   id:string;scope:string;state:ResourceComparisonState;catalog:ResourceCatalog;scenario:Scenario;frame:ReplayFrame;
   records:ObservationEvidence[];baselines:MonitoringBaseline[];formalId:string;
   onState:(update:(previous:ResourceComparisonState)=>ResourceComparisonState)=>void;
   onLocate:(id:string)=>void;onEvidence?:(id:string)=>void;onAdopt?:(plan:PlanKey,token:string)=>void;
+  runComparison?:ReactNode;
 }){
   const page:ResourceComparisonState=engine.current(state,scope),v:View=engine.view(page,scope,catalog);
   const active=v.plans[page.active],selected=v.selected;
@@ -108,6 +109,7 @@ export default function ResourceComparison({id,scope,state,catalog,scenario,fram
         </div>
         <p className={s.note}>输入 0 表示明确不选用，空白表示暂未填写；最多三位小数，不能超过该资源发布时可用量。仅当两方案均填写有效用量时计算同一资源差值，不将不同资源或单位相加，也不把距离当成运输时间或安全距离。</p>
       </>}
+      {runComparison}
       <div className={s.plans}>{keys.map(key=>{
         const plan=v.plans[key];
         return <article className={s.plan} data-active={key===page.active} key={key}>
