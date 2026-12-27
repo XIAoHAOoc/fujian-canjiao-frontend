@@ -50,3 +50,27 @@ const switched=r.switchAudienceReturn('student',{next:'/teacher/systems/spatial/
 assert.equal(switched,'/student/systems/simulation/models?event=e1&modelTab=aftox-native&returnForm=f1&returnModule=map');
 assert.equal(r.switchAudienceReturn('student',{next:'https://evil.test/teacher'}),'/student');
 console.log('PASS 切换登录身份保留合法功能深链及工具上下文，拒绝外部回跳');
+
+// Growth is a local student-only projection, inheriting both the case page and
+// its existing GET permission. It never grants a new server permission.
+const growthModule='student-growth';
+const simulation=subs.sections.find(group=>group.id==='simulation');
+const restricted=(pages,menus,apis=[],apiRoutes=[])=>({role:'student',access:{restricted:true,pages,menus,apis,apiRoutes}});
+const hasGrowth=user=>subs.visibleItems(simulation,user.role,user.access).some(([key])=>key===growthModule);
+const allowed=restricted(['cases'],['cases'],['cases.read']);
+assert.equal(r.roleHref('student',{module:growthModule}),'/student/systems/simulation/student-growth');
+assert.equal(r.parseRoleRoute('/student/[[...path]]',{path:['systems','simulation',growthModule]}).module,growthModule);
+assert.equal(r.safeReturnTo('student','/student/systems/simulation/student-growth'),'/student/systems/simulation/student-growth');
+assert.equal(subs.lightModules.includes(growthModule),true);
+assert.equal(subs.pageAllowed(allowed,growthModule),true);
+assert.equal(hasGrowth(allowed),true);
+assert.equal(subs.pageAllowed(restricted(['cases'],['cases'],[],[{scope:'cases.read',method:'GET',path:'/ops/cases'}]),growthModule),true);
+for(const denied of [restricted([],['cases'],['cases.read']),restricted(['cases'],['cases'],[]),
+ restricted(['cases'],['cases'],[],[{scope:'cases.read',method:'GET',path:'/ops/cases/:id'}]),
+ restricted(['cases'],['cases'],[],[{scope:'cases.read',method:'POST',path:'/ops/cases'}]),
+ {role:'teacher'},{role:'admin'}]){
+ assert.equal(subs.pageAllowed(denied,growthModule),false);
+ assert.equal(hasGrowth(denied),false);
+}
+assert.equal(hasGrowth(restricted(['cases'],[],['cases.read'])),false);
+console.log('PASS 学生成长中心独立路由、菜单及案例读取权限继承，教师和管理员无入口');

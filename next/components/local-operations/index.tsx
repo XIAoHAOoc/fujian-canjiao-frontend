@@ -53,7 +53,7 @@ export default function Operations({ api, user, active, view = active, onChange 
   const planTab=router.query.planTab==='points'?'points':'manual';
   const labExperiment=typeof router.query.experiment==='string'?router.query.experiment:'';
   const labResourceView = active==='resources' && user.role==='student' && !!labEvent && !!labExperiment;
-  const labMonitoringView = active==='monitoring' && view==='plans' && user.role==='student' && !!labEvent && !!labExperiment;
+  const labMonitoringView = active==='monitoring' && (view==='plans'||view==='history') && user.role==='student' && !!labEvent && !!labExperiment;
   const needsEvent = eventModules.includes(active) && !labResourceView && !labMonitoringView;
   const supportsTeachingEvent = active==='map'||active==='models';
   const teachingEvent = supportsTeachingEvent ? teachingEvents.find(item=>item.id===router.query.teachingCase) : undefined;
@@ -122,8 +122,8 @@ export default function Operations({ api, user, active, view = active, onChange 
     ]}/>}
     {active === 'events' && <Events view={view} key={eventId} {...shared} chatGroupId={requestedChat} chatRequest={chatRequest} events={eventList.data || []} eventState={eventState} setEventId={setEventId} people={people.data || []} />}
     {labMonitoringView
-      ? <LabMonitoringReference key={labExperiment} api={api} eventId={labEvent} experiment={labExperiment}
-          revision={revision} view="plans"/>
+      ? <LabMonitoringReference key={JSON.stringify([user.id,labEvent,labExperiment,view])} api={api} eventId={labEvent} experiment={labExperiment}
+          revision={revision} view={view==='history'?'history':'plans'}/>
       : active === 'monitoring' && view==='plans' ? <Tabs key={planTab} defaultActiveKey={planTab} items={[{key:'manual',label:'五步方案编制',children:<ManualWorkspace {...shared} module={view}/>},{key:'points',label:'业务点位与数据',children:eventId?<Loaded state={eventState}>{()=> <Monitoring key={eventId} {...shared} view={view}/>}</Loaded>:<NeedEvent/>}]}/> : active === 'monitoring' && (eventId ? <Loaded state={eventState}>{() => view === 'tracks' ? <ShipTracks key={eventId} {...shared} /> : <Monitoring key={eventId} {...shared} view={view} />}</Loaded> : <div className={s.stack}><Typography.Title level={3}>{active === 'reports' ? '事故列表' : '选择监测事件'}</Typography.Title><Loaded state={eventList}>{list => <Grid data={list} columns={[{title:'序号',render:(_,__,i)=>i+1},{title:'事故类型',dataIndex:'category'},{title:'事故名称',dataIndex:'name'},{title:'事故时间',render:(_,r)=>stamp(r.occurred_at)},{title:'操作',render:(_,r)=><Button onClick={()=>setEventId(r.id)}>查看</Button>}]} />}</Loaded></div>)}
     {active === 'resources' && (labResourceView
       ? <LabResourceReference key={labExperiment} api={api} eventId={labEvent} experiment={labExperiment} revision={revision}/>

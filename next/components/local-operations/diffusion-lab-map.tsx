@@ -3,6 +3,7 @@ import dynamic from 'next/dynamic';
 import { Alert, Button, Checkbox, Space, Tag } from 'antd';
 import { useLoad } from './common';
 import type { DiffusionMapCamera } from './diffusion-map-viewport';
+import {SamplingMarks,type SampleOverlay} from './student-sampling-overlay';
 import styles from '../../styles/student-diffusion-lab.module.css';
 
 const SatelliteMap = dynamic(() => import('./satellite-map'), { ssr:false });
@@ -21,7 +22,7 @@ export type MapResult = {
 };
 type MapProps = {api:any,user:any,scenario:Scenario,result:MapResult,landmarks:Landmark[],onLandmark:(id:string)=>void,
   companion?:MapResult,compareProfile?:boolean,selectedId?:string,afterMap?:ReactNode,onProfileLandmark?:(id:string)=>void,
-  frameRef?:Ref<HTMLDivElement>,camera?:DiffusionMapCamera,cameraActive?:boolean};
+  frameRef?:Ref<HTMLDivElement>,camera?:DiffusionMapCamera,cameraActive?:boolean,sampling?:SampleOverlay,samplingPanel?:ReactNode};
 
 function vertices(geometry:Geometry):Coordinate[] {
   switch (geometry.type) {
@@ -32,12 +33,13 @@ function vertices(geometry:Geometry):Coordinate[] {
   }
 }
 
-function OfflineLabMap({ scenario, result, landmarks, onLandmark, companion, selectedId }:MapProps) {
+function OfflineLabMap({ scenario, result, landmarks, onLandmark, companion, selectedId, sampling }:MapProps) {
   const gridId = useId();
   const source:Coordinate = [scenario.lon,scenario.lat];
   const { point, paths } = useMemo(() => {
     const w = 900, h = 450, lonScale = Math.cos(scenario.lat * Math.PI / 180);
     const all = [source, ...landmarks.map(p=>p.geometry.coordinates),
+      ...(sampling?.enabled?[...sampling.positions.map(p=>p.coordinate),...(sampling.domain??[])]:[]),
       ...[result,companion].flatMap(run=>run?[...run.features.flatMap(f=>vertices(f.geometry)), ...(run.windLine || [])]:[])];
     const xs = all.map(p=>p[0]), ys = all.map(p=>p[1]);
     const west = Math.min(...xs), east = Math.max(...xs), south = Math.min(...ys), north = Math.max(...ys);
@@ -52,7 +54,7 @@ function OfflineLabMap({ scenario, result, landmarks, onLandmark, companion, sel
       return { area:polygons.flatMap(polygon=>polygon.map(ring=>segment(ring)+' Z')).join(' '), color:properties.style?.fillColor };
     });
     return {point,paths};
-  }, [scenario.lon,scenario.lat,result,landmarks,companion]);
+  }, [scenario.lon,scenario.lat,result,landmarks,companion,sampling?.enabled,sampling?.positions,sampling?.domain]);
   const [x,y] = point(source);
   return <svg className={styles.coordinateMap} viewBox="0 0 900 450" aria-label={result.river?'青湾河沿河判读图':'扩散实验离线坐标图'}>
     <defs>
@@ -63,6 +65,8 @@ function OfflineLabMap({ scenario, result, landmarks, onLandmark, companion, sel
     {paths.map((path,i) => path.line ? <path key={i} d={path.line} fill="none" stroke={path.lineColor||'#ffd866'}
       strokeWidth={path.lineWidth||2} strokeLinejoin="round"/> :
       path.dot && <circle key={i} cx={path.dot[0]} cy={path.dot[1]} r="5" fill={path.lineColor||'#ffd866'}/>)}
+    {sampling?.enabled&&sampling.showDomain&&sampling.domain&&<polyline points={sampling.domain.map(p=>point(p).join(',')).join(' ')}
+      stroke="#62e5c7" strokeWidth="2.5" strokeDasharray="9 6" fill="none" aria-label="原计算网格边界"/>}
     {result.windLine?.length===2 && <><polyline points={result.windLine.map(p=>point(p).join(',')).join(' ')} stroke="#63eafa" strokeWidth="2.5" strokeDasharray="7 5" fill="none"/>
       <text x={point(result.windLine[1])[0]} y={point(result.windLine[1])[1]-10} className={styles.mapLabel}>下风向</text></>}
     <circle cx={x} cy={y} r="8" fill="#ff6556" stroke="#fff" strokeWidth="2"/>
@@ -77,6 +81,7 @@ function OfflineLabMap({ scenario, result, landmarks, onLandmark, companion, sel
           {item.properties.riverDistance!==undefined&&` · ${item.properties.riverDistance} m`}</text>
       </g>;
     })}
+    {sampling?.enabled&&<SamplingMarks positions={sampling.positions} selectedId={sampling.selectedId} project={point} onSelect={sampling.onMarker}/>}
     <path d="M 865 61 V 27 m -5 8 l 5 -8 l 5 8" fill="none" stroke="#fff" strokeWidth="2"/>
     <text x="865" y="22" textAnchor="middle" className={styles.mapLabel}>北</text>
   </svg>;
@@ -151,12 +156,12 @@ function RiverProfile({result,companion,compareProfile,landmarks,selectedId,onLa
 }
 
 export default function DiffusionLabMap(props:MapProps) {
-  const {api,user,scenario,result,landmarks,onLandmark,companion,compareProfile,selectedId,afterMap,onProfileLandmark,frameRef,camera,cameraActive} = props;
+  const {api,user,scenario,result,landmarks,onLandmark,companion,compareProfile,selectedId,afterMap,onProfileLandmark,frameRef,camera,cameraActive,sampling,samplingPanel} = props;
   const river = result.river;
   const presentation = useLoad(api,river?null:'/ops/presentation');
   const hasImagery = Boolean(presentation.data?.mapTileUrl) && !presentation.error;
   const [useCoordinates,setUseCoordinates] = useState(false);
-  const offline = !!river || !hasImagery || useCoordinates;
+  const offline = !!river || !hasImagery || useCoordinates || !!sampling?.enabled;
   const fallback = useCallback(()=>setUseCoordinates(true),[]);
   const threshold = result.input.mapping?.level;
   const unit = result.unit || 'mg/m³';
@@ -169,7 +174,8 @@ export default function DiffusionLabMap(props:MapProps) {
         {river && <Tag>理论峰位 {displayNumber(river.centreDistance)} m{river.centreDistance>river.range?'（图示河段外）':''}</Tag>}
         {result.maximum!==undefined && <Tag>{river?'图示河段峰值':'网格峰值'} {result.maximum.toPrecision(4)} {unit}</Tag>}
       </Space>
-      {hasImagery && <Button size="small" onClick={()=>setUseCoordinates(value=>!value)}>{offline?'切换卫星底图':'切换离线坐标图'}</Button>}
+      <Space wrap>{hasImagery && !sampling?.enabled && <Button size="small" onClick={()=>setUseCoordinates(value=>!value)}>{offline?'切换卫星底图':'切换离线坐标图'}</Button>}
+        {!!sampling?.positions.length&&<Button size="small" aria-pressed={sampling.enabled} onClick={sampling.onToggle}>{sampling.enabled?'关闭采样坐标观察':'开启原始采样坐标观察（离线图）'}</Button>}</Space>
     </div>
     <div className={frameRef?`${styles.mapFrame} ${styles.stepTarget}`:styles.mapFrame} ref={frameRef}
       role={frameRef?'region':undefined} aria-label={frameRef?'提交计算地图':undefined} tabIndex={frameRef?-1:undefined}>
@@ -178,6 +184,7 @@ export default function DiffusionLabMap(props:MapProps) {
         labCamera={camera} labCameraActive={cameraActive}
         onLabLandmark={onLandmark} labSelectedLandmarkId={selectedId} onBasemapUnavailable={fallback}/>}
     </div>
+    {sampling?.enabled&&samplingPanel}
     {afterMap}
     {offline && <p className={styles.caption}>{river?'青色为假设河道，橙色为达到课堂阈值的河段。可点击断面判读。':'当前显示离线坐标图，可继续查看图层并点击地标。'}</p>}
     {river ? <>

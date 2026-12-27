@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { useRouter } from 'next/router';
 import { Alert, Button, Card, Checkbox, Descriptions, Empty, Input, InputNumber, Modal, Select, Space, Tabs, Tag, Typography } from 'antd';
 import { ActionDialog, attempt, download, f, Loaded, stamp, useLoad } from './common';
@@ -12,6 +12,30 @@ import ClassroomStudentRoster, { studentRosterPath } from './classroom-student-r
 import { MonitoringDifference, MonitoringEvidenceTable, baselineLabel, evidenceLabel, matchingBaselines,
   type MonitoringBaseline, type ObservationEvidence, type ReferencePoint } from './lab-monitoring-reference';
 import styles from '../../styles/student-diffusion-lab.module.css';
+import MonitoringExplorer,{type Entry as MonitoringEntry} from './monitoring-explorer';
+import StudentSamplingOverlay,{type SampleCatalog,type SampleState,type SampleRequest,type SampleOverlay} from './student-sampling-overlay';
+import StudentModelSampleComparison,{type ModelSampleComparison} from './student-model-sample-comparison';
+import MonitoringReader from './monitoring-reader';
+import StudentEvidenceReview from './student-evidence-review';
+import StudentEvidenceBoard, { type EvidenceBoardRequest } from './student-evidence-board';
+import DiffusionReplay, { type ReplayContext, type ReplayHistory } from './diffusion-replay';
+import { ControlledWorkspace } from './diffusion-controlled-study';
+import type {ConfirmedRun} from './diffusion-investigation';
+import StudentToolWorkbench, { type ToolId, type WorkbenchState, type ToolAvailability } from './student-tool-workbench';
+import MonitoringPlacement,{type PlacementCatalog,type PlacementState} from './monitoring-placement';
+import type {StrategyState,StrategyData} from './monitoring-strategy';
+import ResourceComparison,{type ResourceComparisonState,type ResourceCatalog} from './resource-comparison';
+import StudentPhaseReview from './student-phase-review';
+const placementEngine=require('../../../local/student-monitoring-placement.cjs');
+const strategyEngine=require('../../../local/student-monitoring-strategy.cjs');
+const resourceEngine=require('../../../local/student-resource-comparison.cjs');
+const workbenchEngine=require('../../../local/student-tool-workbench.cjs');
+const monitoringAnalysis=require('../../../local/monitoring-explorer.cjs');
+const monitoringLocation=require('../../../local/monitoring-location.cjs');
+const replayEngine=require('../../../local/diffusion-replay.cjs');
+const evidenceBoardEngine=require('../../../local/student-evidence-board.cjs');
+const samplingEngine=require('../../../local/student-sampling-overlay.cjs');
+const modelSampleEngine=require('../../../local/student-model-sample-comparison.cjs');
 
 const base = '/ops/teaching/diffusion';
 const phaseNames = {initial:'事故初期',middle:'事故中期',late:'事故后期'};
@@ -56,6 +80,7 @@ type Settings = {
 type Field = {key:string,label:string,unit:string,min:number,max:number,step:number,value:number,source:string,editable:boolean};
 type Lab = {
   id:string, version:number, status:Status, score:number|null, feedback:string|null, input:{parameters:Values,legacy:boolean},
+  studentId?:string,eventId?:string,configId?:string,scenarioId?:string,phase?:Phase,
   observations:Observations, checks:Check[], result:MapResult|null, configVersion:number|null, submittedAt:string|null,
   revisionTarget?:RevisionTarget|null,
   previousRun?:{parameters:Values,result:MapResult}|null
@@ -161,6 +186,7 @@ function RunComparison({lab,result,previous,fields}:{
   lab:Lab,result:MapResult,previous:NonNullable<Lab['previousRun']>,fields:Field[]
 }) {
   const runs = [previous,{parameters:lab.input.parameters,result}];
+  const interpretation=monitoringAnalysis.compareRuns(previous,{parameters:lab.input.parameters,result},fields);
   const value = (number:number|null|undefined, unit:string) => number==null ? '—' : `${number} ${unit}`;
   const concentrationUnit = (run:MapResult) => run.unit || (run.river?'mg/L':'mg/m³');
   const thresholds = runs.map(({result:run})=>run.input.mapping?.level==null
@@ -181,15 +207,25 @@ function RunComparison({lab,result,previous,fields}:{
       <tbody>{rows.map(({key,label,cells})=><tr key={key}><th scope="row">{label}</th>
         <td>{cells[0]}</td><td>{cells[1]}</td></tr>)}</tbody>
     </table>
+    {interpretation&&<div className={styles.pendingParameters} aria-label="模型结果变化判读">
+      <strong>模型结果变化判读</strong>
+      <p className={styles.caption}>{interpretation.controlled
+        ? `两次计算只修改了「${interpretation.changed[0].label}」，模型、单位和阈值一致，适合开展单变量对照。`
+        : interpretation.changed.length===0?'没有记录到参数差异，不能据此归因。'
+        : `共修改 ${interpretation.changed.length} 项参数；${interpretation.sameModel&&interpretation.sameUnit&&interpretation.sameThreshold?'多项条件变化时不宜归因于单一参数。':'模型、浓度单位或阈值口径存在差异/缺失，请分别判读。'}`}</p>
+      {interpretation.difference!==null&&<p>图示计算峰值变化（本次 − 上次）：<strong>{interpretation.difference>0?'+':''}{interpretation.difference} {interpretation.unit}</strong>。</p>}
+      <small>这是已运行模型的结果对照，不是实测数据或实际污染范围判断；仍需说明模型假设与计算覆盖范围。</small>
+    </div>}
     {thresholds.every(level=>level!=='—') && thresholds[0]!==thresholds[1] && <p className={styles.caption}>
       两次浓度阈值不同。若要比较其他参数的影响，请统一阈值后再运行。
     </p>}
   </>;
 }
 
-function ResultMaps({ api,user,detail,onLandmark,onLayer,selectedId,activeLayer,afterMap,onProfileLandmark,frameRef,camera }:Pick<Props,'api'|'user'> & {
+function ResultMaps({ api,user,detail,onLandmark,onLayer,selectedId,activeLayer,afterMap,onProfileLandmark,frameRef,camera,sampling,samplingPanel }:Pick<Props,'api'|'user'> & {
   detail:Detail,onLandmark:(id:string)=>void,onLayer?:(id:string)=>void,selectedId:string,activeLayer?:string,afterMap?:ReactNode,
-  onProfileLandmark?:(id:string)=>void,frameRef?:Ref<HTMLDivElement>,camera?:DiffusionMapCamera
+  onProfileLandmark?:(id:string)=>void,frameRef?:Ref<HTMLDivElement>,camera?:DiffusionMapCamera,
+  sampling?:SampleOverlay,samplingPanel?:ReactNode
 }) {
   const {lab,config,landmarks} = detail;
   if (!lab?.result) return null;
@@ -209,7 +245,8 @@ function ResultMaps({ api,user,detail,onLandmark,onLayer,selectedId,activeLayer,
           companion={'companion' in item?item.companion:undefined} selectedId={selectedId}
           compareProfile={item.key==='gas'} afterMap={item.key===activeLayer?afterMap:undefined} onProfileLandmark={onProfileLandmark}
           camera={item.key==='gas'||item.key==='previous'?camera:undefined} cameraActive={item.key===activeLayer}
-          frameRef={item.key===activeLayer?frameRef:undefined}/>
+          frameRef={item.key===activeLayer?frameRef:undefined}
+          sampling={item.key==='gas'?sampling:undefined} samplingPanel={item.key==='gas'?samplingPanel:undefined}/>
       </>
     }))}/>
   </>;
@@ -283,6 +320,37 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   const choices = river?riverAnswers:answerOptions;
   const movementLabel = puff?'烟团移动方向':'烟羽扩散去向';
   const [lab,setLab] = useState(detail.lab);
+  const workbenchScope=JSON.stringify([user.id,config.eventId,config.id,config.phase,config.version,scenario.id,config.config.model]);
+  const boardScope=JSON.stringify([workbenchScope,lab?.id??null]);
+  const sampleScope=JSON.stringify([boardScope,lab?.result?.id??null]);
+  const [sampleState,setSampleState]=useState<SampleState>(()=>samplingEngine.fresh(sampleScope));
+  const [domainScope,setDomainScope]=useState<string|null>(null);
+  const [sampleRequest,setSampleRequest]=useState<SampleRequest|null>(null);
+  const sampleSequence=useRef(0);
+  const [sampleFocus,setSampleFocus]=useState(0);
+  const handledSampleFocus=useRef(0);
+  const [toolState,setToolState]=useState<WorkbenchState>(()=>workbenchEngine.fresh(workbenchScope));
+  const activeTool:ToolId|null=workbenchEngine.current(toolState,workbenchScope).active;
+  const [monitoringAnalysisNeedsReview,setMonitoringAnalysisNeedsReview]=useState(false);
+  const [monitoringReasonNeedsReview,setMonitoringReasonNeedsReview]=useState(false);
+  const [resourceReasonNeedsReview,setResourceReasonNeedsReview]=useState(false);
+  const [boardRequest,setBoardRequest]=useState<EvidenceBoardRequest|null>(null);
+  const boardSequence=useRef(0);
+  const runSequence=useRef(0);
+  const [confirmedRun,setConfirmedRun]=useState<ConfirmedRun|null>(null);
+  const replayContext:ReplayContext = useMemo(()=>({
+    studentId:user.id,eventId:config.eventId,configId:config.id,configVersion:config.version,
+    scenarioId:scenario.id,phase:config.phase,model:config.config.model,fieldKeys:fields.map(field=>field.key)
+  }),[user.id,config.eventId,config.id,config.version,scenario.id,config.phase,config.config.model,fields]);
+  const [replayHistory,setReplayHistory] = useState<ReplayHistory>(()=>replayEngine.capture(null,detail.lab,replayContext));
+  const replayScope = replayEngine.identity(replayContext,lab);
+  const placementScope=replayScope??boardScope;
+  const [placementState,setPlacementState]=useState<PlacementState>(()=>placementEngine.fresh(placementScope));
+  const [strategyState,setStrategyState]=useState<StrategyState>(()=>strategyEngine.fresh(placementScope));
+  const [resourceState,setResourceState]=useState<ResourceComparisonState>(()=>resourceEngine.fresh(placementScope));
+  // The owner/config/version gate also applies at render time, before effects.
+  const replayFrames = replayScope && replayHistory.scope===replayScope && replayHistory.frames.at(-1)?.id===lab?.result?.id ? replayHistory.frames : [];
+  useEffect(()=>setReplayHistory(previous=>replayEngine.capture(previous,lab,replayContext)),[lab,replayContext]);
   const [observations,setObservations] = useState<Observations>(()=>({...blank(),...detail.lab?.observations}));
   const savedObservations = useRef(observations);
   const [values,setValues] = useState<Values>(()=>Object.fromEntries(fields.map(field=>[field.key,
@@ -365,6 +433,10 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   const canReadCases = pageAllowed(user,'cases') && apiAllowed(user,'cases.read','GET','/ops/cases') &&
     apiAllowed(user,'teaching-diffusion.read','GET',`${base}/${config.id}/demo`);
   const { referencePoints=[],monitoring=[],monitoringBaselines=[],readings=[],resources=[],demoCase } = config.config;
+  const sampleCatalog:SampleCatalog=useMemo(()=>samplingEngine.catalog(monitoring),[monitoring]);
+  const currentSample:SampleState=samplingEngine.current(sampleState,sampleScope,sampleCatalog);
+  useEffect(()=>setSampleState(prev=>samplingEngine.current(prev,sampleScope,sampleCatalog)),[sampleScope,sampleCatalog]);
+  const tools:ToolAvailability[]=workbenchEngine.availability({recordCount:monitoring.length,frameCount:replayFrames.length,hasLab:!!lab});
   const labContext = {event:config.eventId,returnLab:config.eventId,experiment:config.id};
   const canReadRecords = pageAllowed(user,'records') && apiAllowed(user,'records.read','GET','/ops/records');
   const canReadResources = pageAllowed(user,'resources') && apiAllowed(user,'teaching-diffusion.read','GET',`${base}/${config.id}/resources`);
@@ -398,6 +470,11 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
     const target = document.getElementById(fieldId(name));
     target?.focus({preventScroll:true});
     target?.scrollIntoView({block});
+  };
+  const openTool = (id:ToolId,scroll=true) => {
+    if(!tools.some(tool=>tool.id===id&&tool.ready))return;
+    setToolState(previous=>workbenchEngine.activate(previous,workbenchScope,id,tools));
+    if(scroll)focusField('tool-workbench','start');
   };
   const locateCheckField = (field:string) => {
     if (field==='map') goToCurrentMap();
@@ -440,9 +517,14 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
           ...(observationsDirty && {observations})}
         : {version:lab?.version,observations};
       const next:Lab = saved ?? (await api(`${path}/${action}`,{method:action==='observations'?'PUT':'POST',body})).lab;
-      if (action==='run') setRunRequestId(null);
+      if (action==='run') {
+        setRunRequestId(null);
+        const scope=replayEngine.identity(replayContext,next);
+        if(scope&&next.result?.id)setConfirmedRun({scope,sequence:++runSequence.current,id:next.result.id});
+      }
       unconfirmedSubmission.current=null;
       setLab(next);
+      setReplayHistory(previous=>replayEngine.capture(previous,next,replayContext));
       savedObservations.current = {...blank(),...next.observations};
       setObservations(savedObservations.current);
       setChecked(action!=='run');
@@ -473,6 +555,104 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
     return false;
   };
   const mapReady = !!lab?.result && !changed;
+  const placementFrame=mapReady?replayFrames.at(-1):undefined;
+  const sampleAvailable=!!placementFrame&&sampleCatalog.positions.length>0;
+  const sampleComparison:ModelSampleComparison|null=useMemo(()=>sampleAvailable&&currentSample.enabled?
+    modelSampleEngine.compare(placementFrame,sampleCatalog,landmarks):null,[sampleAvailable,currentSample.enabled,placementFrame,sampleCatalog,landmarks]);
+  const domainVisible=!!sampleComparison?.domain&&domainScope===sampleScope;
+  const setDomainVisible=(enabled:boolean)=>setDomainScope(enabled&&sampleComparison?.domain?sampleScope:null);
+  useEffect(()=>{setDomainScope(prev=>prev===sampleScope&&sampleAvailable&&currentSample.enabled&&sampleComparison?.domain?prev:null);},
+    [sampleScope,sampleAvailable,currentSample.enabled,sampleComparison?.domain]);
+  const closeSample=()=>{
+    setDomainScope(null);
+    setSampleState(prev=>samplingEngine.setOpen(prev,sampleScope,sampleCatalog,false));
+    document.getElementById(fieldId('map-section'))?.focus({preventScroll:true});
+  };
+  const toggleSample=()=>{if(sampleAvailable){
+    if(currentSample.enabled)closeSample();
+    else setSampleState(prev=>samplingEngine.setOpen(prev,sampleScope,sampleCatalog,true));
+  }};
+  const selectSamplePosition=(id:string)=>setSampleState(prev=>samplingEngine.selectPosition(prev,sampleScope,sampleCatalog,id));
+  useEffect(()=>{
+    if(sampleFocus<=handledSampleFocus.current||layer!=='gas'||!sampleAvailable||!currentSample.enabled)return;
+    const frame=requestAnimationFrame(()=>{
+      const target=document.getElementById(`${fieldPrefix}-sample-overlay`);
+      if(!target)return;
+      handledSampleFocus.current=sampleFocus;
+      target.focus({preventScroll:true});target.scrollIntoView({block:'start'});
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[sampleFocus,layer,sampleAvailable,currentSample.enabled,fieldPrefix]);
+  const onSampleMarker=(id:string)=>{selectSamplePosition(id);setSampleFocus(n=>n+1);};
+  const openSampleEvidence=()=>{
+    if(!sampleAvailable||layer!=='gas')return;
+    const request:SampleRequest|null=samplingEngine.request(currentSample,sampleScope,sampleCatalog,++sampleSequence.current);
+    if(!request)return;
+    setEvidencePointId('');setSampleRequest(request);openTool('monitoring');
+  };
+  const canLocateSample=(entry:MonitoringEntry)=>sampleAvailable&&!!samplingEngine.resolve(sampleCatalog,samplingEngine.reference(entry));
+  const locateSample=(entry:MonitoringEntry)=>{
+    if(!canLocateSample(entry))return;
+    setSampleState(prev=>samplingEngine.locate(prev,sampleScope,sampleCatalog,samplingEngine.reference(entry)));
+    setLayer('gas');setSampleFocus(n=>n+1);
+  };
+  const handleSampleRequest=useCallback((sequence:number)=>setSampleRequest(prev=>prev?.sequence===sequence?null:prev),[]);
+  useEffect(()=>{setSampleRequest(prev=>prev&&(prev.scope!==sampleScope||!sampleAvailable)?null:prev);},[sampleScope,sampleAvailable]);
+  const placementCatalog:PlacementCatalog|null=useMemo(()=>placementFrame?placementEngine.catalog({
+    scenario,frame:placementFrame,landmarks,records:monitoring,baselines:monitoringBaselines,referencePoints
+  }):null,[placementFrame,scenario,landmarks,monitoring,monitoringBaselines,referencePoints]);
+  const strategyData:StrategyData|null=useMemo(()=>placementCatalog?strategyEngine.series(replayFrames,placementCatalog,
+    placementEngine.view(placementState,placementScope,placementCatalog)):null,[replayFrames,placementCatalog,placementState,placementScope]);
+  useEffect(()=>setStrategyState(previous=>strategyEngine.reconcile(previous,placementScope,strategyData)),[placementScope,strategyData]);
+  const resourceCatalog:ResourceCatalog|null=useMemo(()=>placementFrame?resourceEngine.catalog({scenario,frame:placementFrame,
+    resources,landmarks,placementCatalog,targetIds:[monitoringAnswer.landmarkId,...placementEngine.view(placementState,placementScope,placementCatalog)
+      .flatMap((row:{point:{id:string}|null})=>row.point?[row.point.id]:[])]}):null,
+    [placementFrame,scenario,resources,landmarks,placementCatalog,placementState,placementScope,monitoringAnswer.landmarkId]);
+  useEffect(()=>setResourceState(previous=>resourceEngine.reconcile(previous,placementScope,resourceCatalog)),[placementScope,resourceCatalog]);
+  const resourceComparisonAvailable=!!resourceCatalog&&(resources.length>0||resourceEngine.hasDraft(resourceState,placementScope));
+  const openResourceComparison=()=>{
+    if(!resourceComparisonAvailable)return;
+    setResourceState(previous=>resourceEngine.setOpen(previous,placementScope,true));
+    focusField('resource-comparison','start');
+  };
+  const changeResourceAnswer=(next:ResourceAnswer)=>{
+    if(next.reason!==resourceAnswer.reason)setResourceReasonNeedsReview(false);
+    else if(next.id!==resourceAnswer.id)setResourceReasonNeedsReview(Boolean(resourceAnswer.reason.trim()));
+    update({resource:next});
+  };
+  const adoptResource=(key:'A'|'B',token:string)=>{
+    const selected:ResourceEvidence|null=resourceEngine.resolve(resourceState,placementScope,resourceCatalog,key,token,
+      mapReady&&!writingDisabled&&resources.length>0);
+    if(!selected||!resources.some(item=>item.id===selected.id))return;
+    if(resourceAnswer.id!==selected.id)changeResourceAnswer({...resourceAnswer,id:selected.id});
+    focusField('resource');
+  };
+  const placementAvailable=!!placementCatalog&&(placementCatalog.items.length>0||placementEngine.current(placementState,placementScope).items.length>0||strategyEngine.current(strategyState,placementScope).entries.length>0);
+  const openPlacement=()=>{
+    if(!placementAvailable)return;
+    setPlacementState(previous=>placementEngine.setOpen(previous,placementScope,true));
+    focusField('placement','start');
+  };
+  const changeMonitoringAnswer=(next:MonitoringAnswer)=>{
+    if(next.reason!==monitoringAnswer.reason)setMonitoringReasonNeedsReview(false);
+    else if(next.landmarkId!==monitoringAnswer.landmarkId)setMonitoringReasonNeedsReview(Boolean(monitoringAnswer.reason.trim()));
+    if(next.analysis!==monitoringAnswer.analysis)setMonitoringAnalysisNeedsReview(false);
+    else if(next.measurementId!==monitoringAnswer.measurementId||next.baselineId!==monitoringAnswer.baselineId)
+      setMonitoringAnalysisNeedsReview(Boolean(monitoringAnswer.analysis.trim()));
+    update({monitoring:next});
+  };
+  const chooseTableRecord=(item:ObservationEvidence)=>{
+    if(!mapReady||writingDisabled)return;
+    changeMonitoringAnswer({...monitoringAnswer,measurementId:item.id,baselineId:undefined});
+    focusField(matchingBaselines(item,monitoringBaselines).length?'monitoring-baseline':'monitoring-analysis');
+  };
+  const applyToolSelection=(measurementId:string,baselineId?:string,recordVersion?:number,preferBaseline=false)=>{
+    if(!mapReady||writingDisabled)return;
+    const selection=workbenchEngine.resolveSelection(monitoring,monitoringBaselines,measurementId,baselineId,recordVersion);
+    if(!selection)return;
+    changeMonitoringAnswer({...monitoringAnswer,measurementId:selection.measurementId,baselineId:selection.baselineId});
+    focusField(preferBaseline&&matchingBaselines(selection.record,monitoringBaselines).length?'monitoring-baseline':'monitoring-analysis');
+  };
   const canSaveBeforeExit = !locked && mapReady && !parametersDirty && observationsDirty && !runRequestId && !unconfirmedSubmission.current;
   const completeExit = () => {
     setExitAction(null);
@@ -514,27 +694,31 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   ] as const;
   const canJudge = !writingDisabled && layer==='gas';
   const proposedPoint = landmarks.find(item=>item.id===monitoringAnswer.landmarkId);
-  const recordsAtPoint = (landmark:Landmark) => {
-    const [lon,lat] = landmark.geometry.coordinates;
-    return monitoring.filter(item=>{
-      if (item.point!==landmark.properties.name) return false;
-      const reference = referencePoints.find(reference=>reference.id===item.pointId);
-      const sampleLon = item.lon ?? reference?.lon;
-      const sampleLat = item.lat ?? reference?.lat;
-      return sampleLon!=null && sampleLat!=null && Math.abs(sampleLon-lon)<=0.00001 && Math.abs(sampleLat-lat)<=0.00001;
-    });
-  };
+  const recordsAtPoint = (landmark:Landmark) => monitoring.filter(item=>
+    monitoringLocation.matchingLandmark(monitoringAnalysis.normalize(item,'current'),landmarks)?.id===landmark.id);
   const pointRecordCount = point ? recordsAtPoint(point).length : 0;
   const evidencePoint = landmarks.find(item=>item.id===evidencePointId);
   const openPointEvidence = (id:string) => {
+    setSampleRequest(null);
     setEvidencePointId(id);
     const table = document.getElementById(fieldId('monitoring-records')) as HTMLDetailsElement|null;
     if (table) table.open=true;
-    focusField('monitoring-records-toggle');
+    openTool('monitoring');
   };
   const showMonitoringForm = (id:string) => {
-    if (monitoringAnswer.landmarkId!==id) update({monitoring:{...monitoringAnswer,landmarkId:id}});
+    if(!mapReady||writingDisabled||!monitoring.length||!landmarks.some(item=>item.id===id))return;
+    if (monitoringAnswer.landmarkId!==id) changeMonitoringAnswer({...monitoringAnswer,landmarkId:id});
     focusField('monitoring');
+  };
+  const addPlacementPoint=(id:string)=>{
+    if(!placementCatalog?.items.some(item=>item.id===id))return;
+    setPlacementState(previous=>placementEngine.add(previous,placementScope,placementCatalog,id));
+    focusField('placement','start');
+  };
+  const adoptPlacementPoint=(id:string)=>{
+    const selected:Landmark|null=placementEngine.resolve(placementState,placementScope,placementCatalog,id,
+      mapReady&&!writingDisabled&&monitoring.length>0);
+    if(selected)showMonitoringForm(selected.id);
   };
   const mapControls = <div className={styles.readMap} ref={mapAnswers} tabIndex={-1} role="group" aria-label={river?'断面判读':'地标判读'}>
     <div className={styles.mapAnswerFields}>
@@ -560,10 +744,13 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
     {point && monitoring.length>0 && <div>
       {pointRecordCount>0 ? <Button size="small" onClick={()=>openPointEvidence(point.id)}>
         查看此点监测记录（{pointRecordCount}）
-      </Button> : <span className={styles.caption}>本阶段没有与此点匹配的监测记录。</span>}
+      </Button> : <span className={styles.caption}>本阶段没有原始坐标与此参照匹配的监测记录。</span>}
     </div>}
     {point && canJudge && monitoring.length>0 && <Button size="small" onClick={()=>showMonitoringForm(point.id)}>
       {proposedPoint?.id===point.id?'查看此点的布点建议':proposedPoint?'改用此点作为拟布点':'用此点填写布点建议'}
+    </Button>}
+    {point&&layer==='gas'&&placementCatalog?.items.some(item=>item.id===point.id)&&<Button size="small" onClick={()=>addPlacementPoint(point.id)}>
+      加入自主布点备选
     </Button>}
     {observations.landmarks.length>0 && <ul className={styles.answers}>{observations.landmarks.map(answer=>{
       const item = landmarks.find(point=>point.id===answer.id);
@@ -610,7 +797,12 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
         </div>;
       })}
     </nav>
-    {!eventClosed && !detail.closed && <Space wrap className={styles.phaseRefresh}>
+    <Space wrap className={styles.phaseRefresh}>
+      <Button size="small" onClick={()=>{
+        const id=workbenchEngine.recommended(toolState,workbenchScope,tools) as ToolId|null;
+        if(id)openTool(id);
+      }}>进入专业实训工具台</Button>
+      {!eventClosed && !detail.closed && <>
       <Button size="small" aria-disabled={phaseList.loading || busy}
         onClick={()=>{
           if (phaseList.loading || busy) return;
@@ -620,7 +812,8 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
       {(phaseRefreshRequested || phaseList.error) && <span className={styles.caption} role="status">
         {phaseList.loading?'正在查询开放阶段…':phaseList.error?'未能查询开放阶段，请重试。':'开放阶段已更新。'}
       </span>}
-    </Space>}
+      </>}
+    </Space>
     {lab?.feedback && <section id={fieldId('feedback')} tabIndex={-1} aria-label="教师反馈" className={styles.stepTarget}>
       <Alert className={styles.notice} type={returned?'warning':'info'} showIcon
       message={returned?'教师已退回，请按反馈修改':lab.status==='submitted'?'上次退回反馈':`教师反馈${lab.score===null?'':` · ${lab.score} 分`}`}
@@ -709,6 +902,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
           setError(null);
           focusField('parameters','start');
         }}>恢复当前结果的参数</Button>}{lab?.status && <Tag>{statusNames[lab.status]}</Tag>}</Space>
+        {replayFrames.length>0&&<div className={styles.notice}><Button size="small" onClick={()=>openTool('controlled')}>进入控制变量实验与预测核对</Button></div>}
         {error?.duringRun && <Alert className={styles.notice} type="error" showIcon message={error.message}/>}
         {changed && <p className={styles.caption}>重新运行会保存已填写的笔记和引用。请依据新地图重做判读，再核对结论。</p>}
       </>}
@@ -716,29 +910,111 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
     {mapReady && <Card title={river?'在河道示意图上判读断面':'在地图上判读假设地标'}
       role="region" aria-label="地图判读" id={fieldId('map-section')} tabIndex={-1} className={`${styles.card} ${styles.stepTarget}`}>
       <ResultMaps key={lab!.result!.id} api={api} user={user} detail={{...detail,lab}} onLandmark={pickFromMap}
-        onLayer={setLayer} activeLayer={layer} selectedId={pointId} afterMap={mapControls} onProfileLandmark={pick} camera={mapCamera}/>
+        onLayer={setLayer} activeLayer={layer} selectedId={pointId} afterMap={mapControls} onProfileLandmark={pick} camera={mapCamera}
+        sampling={sampleAvailable?{enabled:currentSample.enabled,positions:sampleCatalog.positions,selectedId:currentSample.position,onToggle:toggleSample,onMarker:onSampleMarker,
+          domain:sampleComparison?.domain??undefined,showDomain:domainVisible}:undefined}
+        samplingPanel={sampleAvailable&&currentSample.enabled?<StudentSamplingOverlay id={fieldId('sample-overlay')} catalog={sampleCatalog}
+          scope={sampleScope} state={currentSample} phaseName={phaseNames[config.phase]} version={config.version} onPosition={selectSamplePosition}
+          onRecord={ref=>setSampleState(prev=>samplingEngine.selectRecord(prev,sampleScope,sampleCatalog,ref))}
+          onExplore={openSampleEvidence} onClose={closeSample}
+          comparison={sampleComparison?<StudentModelSampleComparison key={sampleScope} data={sampleComparison} selected={currentSample.record}
+            domainVisible={domainVisible} onDomain={setDomainVisible} onLocate={locateSample}/>:undefined}/>:undefined}/>
+      {placementFrame&&placementCatalog&&placementAvailable&&<MonitoringPlacement
+        id={fieldId('placement')} key={placementScope} scope={placementScope} state={placementState} catalog={placementCatalog}
+        scenario={scenario} frame={placementFrame} records={monitoring} baselines={monitoringBaselines}
+        phaseName={phaseNames[config.phase]} version={config.version} selectedId={pointId} formalId={monitoringAnswer.landmarkId}
+        onSelect={pick} onState={setPlacementState} onLocate={id=>{pick(id);goToCurrentMap();}}
+        onEvidence={monitoring.length?openPointEvidence:undefined}
+        strategyData={strategyData} strategyState={strategyState} onStrategyState={setStrategyState} canRunStrategy={!writingDisabled}
+        onAdopt={mapReady&&!writingDisabled&&monitoring.length>0?adoptPlacementPoint:undefined}/>}
+      {resourceComparisonAvailable&&<Button className={styles.notice} onClick={openResourceComparison}>比较应急资源组合</Button>}
       {resources.length>0 && canReadResources && <Button className={styles.notice} target="_blank" rel="opener"
         href={classroomBasePath+roleHref('student',{...labContext,module:'resources'})}>查看本阶段应急资源（新标签页）</Button>}
     </Card>}
-    {mapReady && resources.length>0 && <Card title="应急资源建议" className={styles.card}>
-      <details>
+    {mapReady && (resources.length>0||resourceComparisonAvailable) && <Card title="应急资源建议" className={styles.card}>
+      {resources.length>0&&<details>
         <summary>比较教师指定的资源</summary>
         <ResourceEvidenceTable resources={resources} centre={scenario} onLandmark={pickFromMap}/>
-      </details>
-      <div className={`${styles.writeup} ${styles.stepTarget}`} id={fieldId('resource')} tabIndex={-1} role="group" aria-label="资源建议">
+      </details>}
+      {resourceComparisonAvailable&&placementFrame&&resourceCatalog&&<ResourceComparison key={placementScope}
+        id={fieldId('resource-comparison')} scope={placementScope} state={resourceState} catalog={resourceCatalog}
+        scenario={scenario} frame={placementFrame} records={monitoring} baselines={monitoringBaselines} formalId={resourceAnswer.id}
+        onState={setResourceState} onLocate={id=>{pick(id);goToCurrentMap();}}
+        onEvidence={monitoring.length?openPointEvidence:undefined}
+        onAdopt={!writingDisabled&&resources.length>0?adoptResource:undefined}/>}
+      {resources.length>0&&<div className={`${styles.writeup} ${styles.stepTarget}`} id={fieldId('resource')} tabIndex={-1} role="group" aria-label="资源建议">
         <label className={styles.field}><span>建议使用的资源</span>
           <Select aria-label="建议使用的资源" value={resourceAnswer.id||undefined} disabled={writingDisabled} allowClear
             options={resources.map(item=>({value:item.id,label:`${item.name} · ${item.available} ${item.unit}`}))}
-            placeholder="从本阶段资源中选择" onChange={id=>update({resource:{...resourceAnswer,id:id||''}})}/>
+            placeholder="从本阶段资源中选择" onChange={id=>changeResourceAnswer({...resourceAnswer,id:id||''})}/>
         </label>
+        {!writingDisabled&&resourceReasonNeedsReview&&<p className={styles.caption} role="status" id={fieldId('resource-reason-review')}>建议资源已改变。原说明保留，请结合所选资源重新核对。</p>}
         <label className={styles.field}><span>资源建议说明（至少10字）</span>
-          <Input.TextArea aria-label="资源建议说明" value={resourceAnswer.reason} readOnly={writingDisabled} rows={3}
+          <Input.TextArea aria-label="资源建议说明" aria-describedby={!writingDisabled&&resourceReasonNeedsReview?fieldId('resource-reason-review'):undefined} value={resourceAnswer.reason} readOnly={writingDisabled} rows={3}
             maxLength={5000} placeholder="结合本次地图、资源位置与数量写出理由，并说明还需核查什么。"
-            onChange={event=>update({resource:{...resourceAnswer,reason:event.target.value}})}/>
+            onChange={event=>changeResourceAnswer({...resourceAnswer,reason:event.target.value})}/>
         </label>
-      </div>
+      </div>}
     </Card>}
     <PhaseComparison entries={entries} currentId={config.id} lab={lab} busy={busy} onStage={onStage}/>
+    <StudentPhaseReview key={JSON.stringify([user.id,config.eventId,scenario.id])} api={api} user={user}
+      context={{studentId:user.id,eventId:config.eventId,scenarioId:scenario.id}} entries={entries} currentId={config.id}
+      currentDetail={{...detail,lab}} phaseList={phaseList} busy={busy} dirty={!!dirty}
+      onStage={id=>onStage(id,'map')}/>
+    <StudentToolWorkbench key={workbenchScope} id={fieldId('tool-workbench')} scope={workbenchScope} state={toolState} tools={tools}
+      onSelect={id=>openTool(id,false)} onClose={()=>setToolState(previous=>workbenchEngine.close(previous,workbenchScope))}
+      panels={{
+        monitoring:<div>
+          {evidencePoint&&<Space wrap className={styles.notice}><Tag>已筛选：{evidencePoint.properties.name}</Tag>
+            {mapReady&&<Button size="small" onClick={()=>{pick(evidencePoint.id);goToCurrentMap();}}>返回地图查看此点</Button>}
+            <Button size="small" onClick={()=>setEvidencePointId('')}>显示本阶段全部记录</Button>
+          </Space>}
+          <MonitoringExplorer key={JSON.stringify([workbenchScope,evidencePoint?.id??'all'])}
+            records={evidencePoint?recordsAtPoint(evidencePoint):monitoring} baselines={monitoringBaselines} landmarks={landmarks}
+            onLocateLandmark={mapReady?id=>{pick(id);goToCurrentMap();}:undefined}
+            phaseName={phaseNames[config.phase]} version={config.version} referenceRecords={monitoring}
+            sampleNavigation={{scope:sampleScope,request:sampleAvailable&&sampleRequest?.scope===sampleScope?sampleRequest:null,onHandled:handleSampleRequest,canLocate:canLocateSample,onLocate:locateSample}}
+            onUse={mapReady&&!writingDisabled?(measurementId,baselineId)=>applyToolSelection(measurementId,baselineId):undefined}/>
+        </div>,
+        reader:<MonitoringReader embedded records={monitoring} baselines={monitoringBaselines} points={referencePoints}
+          phaseName={phaseNames[config.phase]} version={config.version}
+          onUse={mapReady&&!writingDisabled?(measurementId,recordVersion)=>applyToolSelection(measurementId,undefined,recordVersion,true):undefined}/>,
+        replay:<DiffusionReplay key={replayScope??'empty'} embedded active={activeTool==='replay'}
+          frames={replayFrames} scenario={scenario} landmarks={landmarks} fields={fields}
+          pending={changed} canTime={!locked&&fields.some(field=>field.key===replayEngine.timeKey(config.config.model)&&field.editable)}
+          records={monitoring} baselines={monitoringBaselines} phaseName={phaseNames[config.phase]} version={config.version}
+          onLocateLandmark={mapReady?id=>{pick(id);goToCurrentMap();}:undefined}/>,
+        controlled:<ControlledWorkspace key={replayScope??'empty'} active={activeTool==='controlled'}
+          frames={replayFrames} scenario={scenario} landmarks={landmarks} fields={fields}
+          draft={values} readOnly={locked} busy={writingDisabled} onLocate={key=>focusField(`parameter-${key}`)}
+          investigationScope={replayScope??undefined} confirmedRun={confirmedRun} onRunLocate={()=>focusField('run','start')}
+          records={monitoring} baselines={monitoringBaselines} phaseName={phaseNames[config.phase]} version={config.version}
+          onLocateLandmark={mapReady?id=>{pick(id);goToCurrentMap();}:undefined}
+          onOrganize={lab?(baseline,candidate)=>{
+            const refs=evidenceBoardEngine.refsForCalculations(baseline,candidate);
+            if(refs){
+              setBoardRequest({scope:boardScope,sequence:++boardSequence.current,refs});
+              openTool('board',false);
+            }
+          }:undefined}/>,
+        recap:<StudentEvidenceReview key={boardScope} embedded
+          api={api} scenario={scenario} phaseName={phaseNames[config.phase]} version={config.version} caseVersion={caseVersion} plan={plan}
+          records={monitoring} baselines={monitoringBaselines} frames={replayFrames} landmarks={landmarks} pending={changed}
+          demo={demoCase} demoPath={demoCase&&canReadCases?`${base}/${encodeURIComponent(config.id)}/demo?${new URLSearchParams({eventId:config.eventId})}`:null}
+          demoLink={demoCase&&canReadCases?classroomBasePath+roleHref('student',{module:'cases',demo:demoCase.id,event:config.eventId,experiment:config.id}):null}
+          onOrganize={lab?(record,frame)=>{
+            const refs=evidenceBoardEngine.refsForPair(record,frame);
+            if(refs){
+              setBoardRequest({scope:boardScope,sequence:++boardSequence.current,refs});
+              openTool('board',false);
+            }
+          }:undefined}/>,
+        board:<StudentEvidenceBoard key={boardScope} embedded scope={boardScope} request={boardRequest} phaseName={phaseNames[config.phase]}
+          version={config.version} caseVersion={caseVersion} plan={plan} fields={fields} readings={readings}
+          records={monitoring} baselines={monitoringBaselines} frames={replayFrames} pending={changed} locked={locked}
+          onLocate={writeupReady&&!writingDisabled?target=>focusField(target):undefined}/>
+      }}/>
+
     {mapReady && (referencePoints.length>0 || monitoring.length>0) && <Card title="布点建议与监测数据分析" className={styles.card}>
       <ReferencePoints points={referencePoints}/>
       <Space wrap className={styles.notice}>
@@ -756,10 +1032,14 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
         <MonitoringAnswerForm points={landmarks} examples={monitoring} baselines={monitoringBaselines}
           phase={config.phase} version={config.version} answer={monitoringAnswer} disabled={writingDisabled}
           recordsId={fieldId('monitoring-records')} recordsToggleId={fieldId('monitoring-records-toggle')}
+          analysisId={fieldId('monitoring-analysis')} baselineId={fieldId('monitoring-baseline')}
+          analysisNeedsReview={monitoringAnalysisNeedsReview} reasonNeedsReview={monitoringReasonNeedsReview}
+          reasonId={fieldId('monitoring-reason')} onSelectFromTable={chooseTableRecord}
+          onOpenPlacement={placementAvailable?openPlacement:undefined}
+          onOpenTool={id=>openTool(id)}
           filter={evidencePoint && {name:evidencePoint.properties.name,records:recordsAtPoint(evidencePoint),
-            clear:()=>{setEvidencePointId('');focusField('monitoring-records-toggle');},
-            locate:()=>{pick(evidencePoint.id);goToCurrentMap();}}}
-          onChange={monitoring=>update({monitoring})} onLocate={proposedPoint?()=>{
+            clear:()=>setEvidencePointId(''),locate:()=>{pick(evidencePoint.id);goToCurrentMap();}}}
+          onChange={changeMonitoringAnswer} onLocate={proposedPoint?()=>{
             pick(proposedPoint.id);
             goToCurrentMap();
           }:undefined}/>
@@ -830,73 +1110,67 @@ function ReferencePoints({points}:{points:ReferencePoint[]}) {
   </details>;
 }
 
-function MonitoringAnswerForm({points,examples,baselines,phase,version,answer,disabled,onChange,onLocate,recordsId,recordsToggleId,filter}:{
+function MonitoringAnswerForm({points,examples,baselines,phase,version,answer,disabled,onChange,onLocate,
+  recordsId,recordsToggleId,analysisId,baselineId,analysisNeedsReview,reasonId,reasonNeedsReview,onOpenPlacement,onSelectFromTable,onOpenTool,filter}:{
   points:Landmark[],examples:ObservationEvidence[],baselines:MonitoringBaseline[],phase:Phase,version:number,
   answer:MonitoringAnswer,disabled:boolean,onChange:(answer:MonitoringAnswer)=>void,onLocate?:()=>void,
-  recordsId:string,recordsToggleId:string,filter?:{name:string,records:ObservationEvidence[],clear:()=>void,locate:()=>void}
+  recordsId:string,recordsToggleId:string,analysisId:string,baselineId:string,analysisNeedsReview:boolean,reasonId:string,reasonNeedsReview:boolean,onOpenPlacement?:()=>void,
+  onSelectFromTable:(item:ObservationEvidence)=>void,onOpenTool:(id:'monitoring'|'reader')=>void,
+  filter?:{name:string,records:ObservationEvidence[],clear:()=>void,locate:()=>void}
 }) {
   const record = examples.find(item=>item.id===answer.measurementId);
   const matches = matchingBaselines(record,baselines);
   const baseline = matches.find(item=>item.id===answer.baselineId);
-  const id = useId();
-  const [analysisNeedsReview,setAnalysisNeedsReview] = useState(false);
-  const chooseRecord = (measurementId:string) => {
-    setAnalysisNeedsReview(Boolean(answer.analysis.trim()));
-    onChange({...answer,measurementId,baselineId:undefined});
-  };
-  const selectFromTable = (item:ObservationEvidence) => {
-    chooseRecord(item.id);
-    const nextField = matchingBaselines(item,baselines).length ? 'baseline' : 'analysis';
-    const target = document.getElementById(`${id}-${nextField}`);
-    target?.focus({preventScroll:true});
-    target?.scrollIntoView({block:'center'});
-  };
+  const chooseRecord = (measurementId:string) => onChange({...answer,measurementId,baselineId:undefined});
   return <div className={styles.writeup}>
     <label className={styles.field}><span>拟布点地标</span>
       <Select aria-label="拟布点地标" value={answer.landmarkId||undefined} disabled={disabled} options={points.map(item=>({value:item.id,label:item.properties.name}))}
         onChange={landmarkId=>onChange({...answer,landmarkId})}/>
     </label>
-    {onLocate && <div><Button size="small" onClick={onLocate}>在本次地图查看拟布点</Button></div>}
+    <Space wrap>{onLocate&&<Button size="small" onClick={onLocate}>在本次地图查看拟布点</Button>}
+      {onOpenPlacement&&<Button size="small" onClick={onOpenPlacement}>返回自主布点比较</Button>}</Space>
     <details id={recordsId}>
       <summary id={recordsToggleId} className={styles.stepTarget}>{filter ? `${filter.name} · 本阶段监测记录`
         : disabled ? '查看本阶段监测记录' : '查看并选用本阶段监测记录'}</summary>
-      {filter && <Space wrap className={styles.notice}>
-        <Button size="small" onClick={filter.locate}>返回地图查看此点</Button>
-        <Button size="small" onClick={filter.clear}>显示本阶段全部记录</Button>
-      </Space>}
       <MonitoringEvidenceTable records={filter?.records ?? examples} phaseName={phaseNames[phase]} version={version}
-        selection={disabled ? undefined : {id:answer.measurementId,choose:selectFromTable}}/>
+        selection={disabled ? undefined : {id:answer.measurementId,choose:onSelectFromTable}}/>
     </details>
+    {filter && <Space wrap className={styles.notice}><Tag>已筛选：{filter.name}</Tag>
+      <Button size="small" onClick={filter.locate}>返回地图查看此点</Button>
+      <Button size="small" onClick={filter.clear}>显示本阶段全部记录</Button>
+    </Space>}
+    <Space wrap>
+      <Button size="small" onClick={()=>onOpenTool('monitoring')}>打开采样点位与时间图</Button>
+      <Button size="small" onClick={()=>onOpenTool('reader')}>打开虚拟监测读数练习</Button>
+    </Space>
     <label className={styles.field}><span>选用的监测记录</span>
       <Select aria-label="选用的监测记录" value={answer.measurementId||undefined} disabled={disabled} options={examples.map(item=>({value:item.id,label:evidenceLabel(item)}))}
         onChange={chooseRecord}/>
     </label>
-    {baselines.length>0 && <div id={`${id}-baseline`} tabIndex={-1} role="group" aria-label="选择较早记录" className={styles.stepTarget}>
+    {baselines.length>0 && <div id={baselineId} tabIndex={-1} role="group" aria-label="选择较早记录" className={styles.stepTarget}>
       <label className={styles.field}><span>较早阶段的对照记录</span>
         <Select aria-label="较早阶段的对照记录" allowClear value={baseline?.id} disabled={disabled||!matches.length}
           placeholder={record?'选择本点位较早记录':'先选用一条本阶段记录'}
           notFoundContent="该点位没有同项目同单位的较早记录"
           options={matches.map(item=>({value:item.id,label:baselineLabel(item)}))}
-          onChange={baselineId=>{
-            setAnalysisNeedsReview(Boolean(answer.analysis.trim()));
-            onChange({...answer,baselineId});
-          }}/>
+          onChange={baselineId=>onChange({...answer,baselineId})}/>
         {record && !matches.length && <span className={styles.caption}>此记录无可配对的历史样例，可改选另一条本阶段记录。</span>}
       </label>
     </div>}
+    {!disabled&&reasonNeedsReview&&<p className={styles.caption} role="status" id={reasonId+'-review'}>
+      拟布点地标已变更，请核对原布点理由是否仍适用。已有理由与监测引用不会自动替换。
+    </p>}
     <label className={styles.field}><span>布点理由（至少10字）</span>
-      <Input.TextArea aria-label="布点理由" rows={3} maxLength={5000} readOnly={disabled} value={answer.reason} onChange={e=>onChange({...answer,reason:e.target.value})}/>
+      <Input.TextArea id={reasonId} aria-label="布点理由" aria-describedby={!disabled&&reasonNeedsReview?reasonId+'-review':undefined}
+        rows={3} maxLength={5000} readOnly={disabled} value={answer.reason} onChange={e=>onChange({...answer,reason:e.target.value})}/>
     </label>
-    {!disabled && analysisNeedsReview && <p className={styles.caption} role="status" id={`${id}-analysis-review`}>
+    {!disabled && analysisNeedsReview && <p className={styles.caption} role="status" id={`${analysisId}-review`}>
       选用的记录已变更，请核对原数据解读是否仍适用。
     </p>}
     <label className={styles.field}><span>监测数据解读（至少10字）</span>
-      <Input.TextArea id={`${id}-analysis`} className={styles.stepTarget} aria-label="监测数据解读" rows={3} maxLength={5000}
-        aria-describedby={!disabled && analysisNeedsReview?`${id}-analysis-review`:undefined}
-        readOnly={disabled} value={answer.analysis} onChange={event=>{
-          setAnalysisNeedsReview(false);
-          onChange({...answer,analysis:event.target.value});
-        }}/>
+      <Input.TextArea id={analysisId} className={styles.stepTarget} aria-label="监测数据解读" rows={3} maxLength={5000}
+        aria-describedby={!disabled && analysisNeedsReview?`${analysisId}-review`:undefined}
+        readOnly={disabled} value={answer.analysis} onChange={event=>onChange({...answer,analysis:event.target.value})}/>
     </label>
     {record && <div>
       <MonitoringEvidenceTable records={baseline?[record,baseline]:[record]} phaseName={phaseNames[phase]} version={version}/>
@@ -1559,7 +1833,7 @@ Pick<Props,'api'|'user'|'onChange'|'onExitGuardChange'> & {
 }
 
 function OpenStudentExperiment({configId,...props}:StudentExperimentContext & {configId:string}) {
-  const detail = useLoad(props.api,`${base}/${configId}`);
+  const detail = useLoad(props.api,`${base}/${configId}`,0,{keepPreviousData:false});
   return <Loaded state={detail}>{(data:Detail)=><StudentExperiment {...props} detail={data}/>}</Loaded>;
 }
 
@@ -1679,7 +1953,7 @@ export default function StudentDiffusionLab({api,user,e,experimentId,revision,on
     {teacher && eventId && available.data && <TeacherExperiment key={eventId} api={api} user={user} eventId={eventId}
       cases={available.data.cases} configs={configs} eventClosed={events.find(event=>event.id===eventId)?.stage==='closed'}
       onChange={onChange} onChanged={available.reload} onExitGuardChange={onExitGuardChange}/>}
-    {!teacher && configId && <OpenStudentExperiment key={configId} configId={configId} api={api} user={user}
+    {!teacher && configId && <OpenStudentExperiment key={JSON.stringify([user.id,configId])} configId={configId} api={api} user={user}
       entries={configs.filter(item=>item.scenarioId===selectedConfig?.scenarioId)}
       phaseList={available} eventClosed={events.find(event=>event.id===eventId)?.stage==='closed'}
       onStage={(id,focus='navigation')=>{requestedStage.current={id,focus};go(eventId,id);}} takeStageFocus={takeStageFocus}
