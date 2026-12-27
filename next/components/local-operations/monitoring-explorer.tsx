@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type {SampleRequest} from './student-sampling-overlay';
 import { Alert, Button, Select } from 'antd';
 import { LineChartOutlined } from '@ant-design/icons';
 import type { ObservationEvidence, MonitoringBaseline } from './lab-monitoring-reference';
@@ -10,6 +11,7 @@ import s from '../../styles/monitoring-explorer.module.css';
 
 const engine=require('../../../local/monitoring-explorer.cjs');
 const spatial=require('../../../local/monitoring-location.cjs');
+const samplingEngine=require('../../../local/student-sampling-overlay.cjs');
 export type Entry={key:string;id:string;version:number;kind:'current'|'baseline';pointId:string|null;point:string;parameter:string;unit:string;value:number;measuredAt:string;time:number;source:string;phase:'initial'|'middle'|'late'|null;configVersion:number|null;lon:number|null;lat:number|null};
 export type Series={id:string;point:string;pointId:string|null;parameter:string;unit:string;entries:Entry[];current:number};
 type Projection={series:Series[];excluded:number};
@@ -28,7 +30,7 @@ function RecordDetail({entry,currentPhase,version}:{entry:Entry;currentPhase:str
     <dl><dt>采样时间</dt><dd>{stamp(entry.measuredAt)}</dd><dt>记录版本</dt><dd>v{entry.version}</dd><dt>记录坐标</dt><dd>{entry.lon==null||entry.lat==null?'未记录':entry.lon.toFixed(4)+'，'+entry.lat.toFixed(4)}</dd><dt>数据来源</dt><dd>{entry.source}</dd></dl></div>;
 }
 
-export default function MonitoringExplorer({records,baselines,phaseName,version,onUse,landmarks,onLocateLandmark,referenceRecords=records}:{records:ObservationEvidence[];baselines:MonitoringBaseline[];phaseName:string;version:number;onUse?:(recordId:string,baselineId?:string)=>void;landmarks?:Landmark[];onLocateLandmark?:(id:string)=>void;referenceRecords?:ObservationEvidence[]}){
+export default function MonitoringExplorer({records,baselines,phaseName,version,onUse,landmarks,onLocateLandmark,referenceRecords=records,sampleNavigation}:{records:ObservationEvidence[];baselines:MonitoringBaseline[];phaseName:string;version:number;onUse?:(recordId:string,baselineId?:string)=>void;landmarks?:Landmark[];onLocateLandmark?:(id:string)=>void;referenceRecords?:ObservationEvidence[];sampleNavigation?:{scope:string;request:SampleRequest|null;onHandled:(sequence:number)=>void;canLocate:(entry:Entry)=>boolean;onLocate:(entry:Entry)=>void}}){
   const projection:Projection=useMemo(()=>engine.buildSeries(records,baselines),[records,baselines]);
   const [seriesId,setSeriesId]=useState<string>(),[currentId,setCurrentId]=useState<string>(),[baselineId,setBaselineId]=useState<string>();
   const [focusId,setFocusId]=useState<string>();
@@ -53,13 +55,31 @@ export default function MonitoringExplorer({records,baselines,phaseName,version,
     setNotice(selection.unpaired?'当前所选较早记录没有可直接配对的本阶段记录；仅查看该记录。':
       selection.baselineKey&&selection.currentKey!==current?.key?'已切换至可与该较早记录配对的本阶段采样记录。':'');
   };
+  const handledRequest=useRef<{scope:string;sequence:number}|null>(null);
+  useEffect(()=>{
+    const req=sampleNavigation?.request;
+    if(!req||handledRequest.current?.scope===req.scope&&handledRequest.current.sequence===req.sequence)return;
+    handledRequest.current={scope:req.scope,sequence:req.sequence};
+    const entry=samplingEngine.resolveRequest(sampleNavigation.scope,samplingEngine.catalog(referenceRecords),projection.series,req);
+    const selection=entry?spatial.selectRecord(projection.series,entry.key,undefined):null;
+    if(selection){
+      setSeriesId(selection.seriesId);setCurrentId(selection.currentKey);setBaselineId(undefined);setFocusId(selection.focusKey);
+      setNotice('已定位所选原始采样记录；仅浏览，未更改正式引用。');
+      locationRef.current?.focus({preventScroll:true});locationRef.current?.scrollIntoView({block:'start'});
+      sampleNavigation.onHandled(req.sequence);
+      return;
+    }
+    setNotice('原采样记录已不可用或不在当前列表内，请重新选择。');
+    sampleNavigation.onHandled(req.sequence);
+  },[sampleNavigation,referenceRecords,projection]);
   return <section className={s.explorer} aria-label="监测数据交互判读">
     <div className={s.head}><LineChartOutlined/><div><h3>监测数据交互判读</h3><p>按同一监测点、项目和单位查看已开放记录。在点位图或时间图选择记录，核对采样位置、数值差异与来源。</p></div></div>
     {projection.excluded>0&&<Alert type="warning" message={`${projection.excluded} 条记录存在格式、质控或重复身份冲突，未纳入图表。原始资料仍可在记录表中核查。`}/>}
-    {!group||!current||!chart?<p className={s.empty}>本阶段暂无可绘制的有效监测记录。不会补造样例或估计采样值。</p>:<>
+    {!group||!current||!chart?<><p className={s.empty}>本阶段暂无可绘制的有效监测记录。不会补造样例或估计采样值。</p>{notice&&<Alert type="info" message={notice}/>}</>:<>
       <div ref={locationRef} tabIndex={-1} aria-label="原始采样点位图">
         <MonitoringLocationMap series={projection.series} focusKey={focusKey} currentKey={current.key} baselineKey={baseline?.key}
-          onSelect={chooseMapRecord} landmarks={landmarks} onLocateLandmark={onLocateLandmark}/>
+          onSelect={chooseMapRecord} landmarks={landmarks} onLocateLandmark={onLocateLandmark}
+          onLocateSample={sampleNavigation?.onLocate} canLocateSample={sampleNavigation?.canLocate}/>
       </div>
       <label className={s.seriesLabel}>监测序列<Select showSearch optionFilterProp="label" aria-label="选择监测点项目及单位" value={group.id}
         options={projection.series.map(item=>({value:item.id,label:`${item.point} · ${item.parameter}（${item.unit}）${item.pointId?' · 点位 '+item.pointId:' · 未记录点位标识'}`}))} onChange={chooseSeries}/></label>

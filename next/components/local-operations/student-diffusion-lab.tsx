@@ -12,7 +12,8 @@ import ClassroomStudentRoster, { studentRosterPath } from './classroom-student-r
 import { MonitoringDifference, MonitoringEvidenceTable, baselineLabel, evidenceLabel, matchingBaselines,
   type MonitoringBaseline, type ObservationEvidence, type ReferencePoint } from './lab-monitoring-reference';
 import styles from '../../styles/student-diffusion-lab.module.css';
-import MonitoringExplorer from './monitoring-explorer';
+import MonitoringExplorer,{type Entry as MonitoringEntry} from './monitoring-explorer';
+import StudentSamplingOverlay,{type SampleCatalog,type SampleState,type SampleRequest,type SampleOverlay} from './student-sampling-overlay';
 import MonitoringReader from './monitoring-reader';
 import StudentEvidenceReview from './student-evidence-review';
 import StudentEvidenceBoard, { type EvidenceBoardRequest } from './student-evidence-board';
@@ -32,6 +33,7 @@ const monitoringAnalysis=require('../../../local/monitoring-explorer.cjs');
 const monitoringLocation=require('../../../local/monitoring-location.cjs');
 const replayEngine=require('../../../local/diffusion-replay.cjs');
 const evidenceBoardEngine=require('../../../local/student-evidence-board.cjs');
+const samplingEngine=require('../../../local/student-sampling-overlay.cjs');
 
 const base = '/ops/teaching/diffusion';
 const phaseNames = {initial:'事故初期',middle:'事故中期',late:'事故后期'};
@@ -218,9 +220,10 @@ function RunComparison({lab,result,previous,fields}:{
   </>;
 }
 
-function ResultMaps({ api,user,detail,onLandmark,onLayer,selectedId,activeLayer,afterMap,onProfileLandmark,frameRef,camera }:Pick<Props,'api'|'user'> & {
+function ResultMaps({ api,user,detail,onLandmark,onLayer,selectedId,activeLayer,afterMap,onProfileLandmark,frameRef,camera,sampling,samplingPanel }:Pick<Props,'api'|'user'> & {
   detail:Detail,onLandmark:(id:string)=>void,onLayer?:(id:string)=>void,selectedId:string,activeLayer?:string,afterMap?:ReactNode,
-  onProfileLandmark?:(id:string)=>void,frameRef?:Ref<HTMLDivElement>,camera?:DiffusionMapCamera
+  onProfileLandmark?:(id:string)=>void,frameRef?:Ref<HTMLDivElement>,camera?:DiffusionMapCamera,
+  sampling?:SampleOverlay,samplingPanel?:ReactNode
 }) {
   const {lab,config,landmarks} = detail;
   if (!lab?.result) return null;
@@ -240,7 +243,8 @@ function ResultMaps({ api,user,detail,onLandmark,onLayer,selectedId,activeLayer,
           companion={'companion' in item?item.companion:undefined} selectedId={selectedId}
           compareProfile={item.key==='gas'} afterMap={item.key===activeLayer?afterMap:undefined} onProfileLandmark={onProfileLandmark}
           camera={item.key==='gas'||item.key==='previous'?camera:undefined} cameraActive={item.key===activeLayer}
-          frameRef={item.key===activeLayer?frameRef:undefined}/>
+          frameRef={item.key===activeLayer?frameRef:undefined}
+          sampling={item.key==='gas'?sampling:undefined} samplingPanel={item.key==='gas'?samplingPanel:undefined}/>
       </>
     }))}/>
   </>;
@@ -316,6 +320,12 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   const [lab,setLab] = useState(detail.lab);
   const workbenchScope=JSON.stringify([user.id,config.eventId,config.id,config.phase,config.version,scenario.id,config.config.model]);
   const boardScope=JSON.stringify([workbenchScope,lab?.id??null]);
+  const sampleScope=JSON.stringify([boardScope,lab?.result?.id??null]);
+  const [sampleState,setSampleState]=useState<SampleState>(()=>samplingEngine.fresh(sampleScope));
+  const [sampleRequest,setSampleRequest]=useState<SampleRequest|null>(null);
+  const sampleSequence=useRef(0);
+  const [sampleFocus,setSampleFocus]=useState(0);
+  const handledSampleFocus=useRef(0);
   const [toolState,setToolState]=useState<WorkbenchState>(()=>workbenchEngine.fresh(workbenchScope));
   const activeTool:ToolId|null=workbenchEngine.current(toolState,workbenchScope).active;
   const [monitoringAnalysisNeedsReview,setMonitoringAnalysisNeedsReview]=useState(false);
@@ -420,6 +430,9 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   const canReadCases = pageAllowed(user,'cases') && apiAllowed(user,'cases.read','GET','/ops/cases') &&
     apiAllowed(user,'teaching-diffusion.read','GET',`${base}/${config.id}/demo`);
   const { referencePoints=[],monitoring=[],monitoringBaselines=[],readings=[],resources=[],demoCase } = config.config;
+  const sampleCatalog:SampleCatalog=useMemo(()=>samplingEngine.catalog(monitoring),[monitoring]);
+  const currentSample:SampleState=samplingEngine.current(sampleState,sampleScope,sampleCatalog);
+  useEffect(()=>setSampleState(prev=>samplingEngine.current(prev,sampleScope,sampleCatalog)),[sampleScope,sampleCatalog]);
   const tools:ToolAvailability[]=workbenchEngine.availability({recordCount:monitoring.length,frameCount:replayFrames.length,hasLab:!!lab});
   const labContext = {event:config.eventId,returnLab:config.eventId,experiment:config.id};
   const canReadRecords = pageAllowed(user,'records') && apiAllowed(user,'records.read','GET','/ops/records');
@@ -540,6 +553,41 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   };
   const mapReady = !!lab?.result && !changed;
   const placementFrame=mapReady?replayFrames.at(-1):undefined;
+  const sampleAvailable=!!placementFrame&&sampleCatalog.positions.length>0;
+  const closeSample=()=>{
+    setSampleState(prev=>samplingEngine.setOpen(prev,sampleScope,sampleCatalog,false));
+    document.getElementById(fieldId('map-section'))?.focus({preventScroll:true});
+  };
+  const toggleSample=()=>{if(sampleAvailable){
+    if(currentSample.enabled)closeSample();
+    else setSampleState(prev=>samplingEngine.setOpen(prev,sampleScope,sampleCatalog,true));
+  }};
+  const selectSamplePosition=(id:string)=>setSampleState(prev=>samplingEngine.selectPosition(prev,sampleScope,sampleCatalog,id));
+  useEffect(()=>{
+    if(sampleFocus<=handledSampleFocus.current||layer!=='gas'||!sampleAvailable||!currentSample.enabled)return;
+    const frame=requestAnimationFrame(()=>{
+      const target=document.getElementById(`${fieldPrefix}-sample-overlay`);
+      if(!target)return;
+      handledSampleFocus.current=sampleFocus;
+      target.focus({preventScroll:true});target.scrollIntoView({block:'start'});
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[sampleFocus,layer,sampleAvailable,currentSample.enabled,fieldPrefix]);
+  const onSampleMarker=(id:string)=>{selectSamplePosition(id);setSampleFocus(n=>n+1);};
+  const openSampleEvidence=()=>{
+    if(!sampleAvailable||layer!=='gas')return;
+    const request:SampleRequest|null=samplingEngine.request(currentSample,sampleScope,sampleCatalog,++sampleSequence.current);
+    if(!request)return;
+    setEvidencePointId('');setSampleRequest(request);openTool('monitoring');
+  };
+  const canLocateSample=(entry:MonitoringEntry)=>sampleAvailable&&!!samplingEngine.resolve(sampleCatalog,samplingEngine.reference(entry));
+  const locateSample=(entry:MonitoringEntry)=>{
+    if(!canLocateSample(entry))return;
+    setSampleState(prev=>samplingEngine.locate(prev,sampleScope,sampleCatalog,samplingEngine.reference(entry)));
+    setLayer('gas');setSampleFocus(n=>n+1);
+  };
+  const handleSampleRequest=useCallback((sequence:number)=>setSampleRequest(prev=>prev?.sequence===sequence?null:prev),[]);
+  useEffect(()=>{setSampleRequest(prev=>prev&&(prev.scope!==sampleScope||!sampleAvailable)?null:prev);},[sampleScope,sampleAvailable]);
   const placementCatalog:PlacementCatalog|null=useMemo(()=>placementFrame?placementEngine.catalog({
     scenario,frame:placementFrame,landmarks,records:monitoring,baselines:monitoringBaselines,referencePoints
   }):null,[placementFrame,scenario,landmarks,monitoring,monitoringBaselines,referencePoints]);
@@ -641,6 +689,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   const pointRecordCount = point ? recordsAtPoint(point).length : 0;
   const evidencePoint = landmarks.find(item=>item.id===evidencePointId);
   const openPointEvidence = (id:string) => {
+    setSampleRequest(null);
     setEvidencePointId(id);
     const table = document.getElementById(fieldId('monitoring-records')) as HTMLDetailsElement|null;
     if (table) table.open=true;
@@ -851,7 +900,12 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
     {mapReady && <Card title={river?'在河道示意图上判读断面':'在地图上判读假设地标'}
       role="region" aria-label="地图判读" id={fieldId('map-section')} tabIndex={-1} className={`${styles.card} ${styles.stepTarget}`}>
       <ResultMaps key={lab!.result!.id} api={api} user={user} detail={{...detail,lab}} onLandmark={pickFromMap}
-        onLayer={setLayer} activeLayer={layer} selectedId={pointId} afterMap={mapControls} onProfileLandmark={pick} camera={mapCamera}/>
+        onLayer={setLayer} activeLayer={layer} selectedId={pointId} afterMap={mapControls} onProfileLandmark={pick} camera={mapCamera}
+        sampling={sampleAvailable?{enabled:currentSample.enabled,positions:sampleCatalog.positions,selectedId:currentSample.position,onToggle:toggleSample,onMarker:onSampleMarker}:undefined}
+        samplingPanel={sampleAvailable&&currentSample.enabled?<StudentSamplingOverlay id={fieldId('sample-overlay')} catalog={sampleCatalog}
+          scope={sampleScope} state={currentSample} phaseName={phaseNames[config.phase]} version={config.version} onPosition={selectSamplePosition}
+          onRecord={ref=>setSampleState(prev=>samplingEngine.selectRecord(prev,sampleScope,sampleCatalog,ref))}
+          onExplore={openSampleEvidence} onClose={closeSample}/>:undefined}/>
       {placementFrame&&placementCatalog&&placementAvailable&&<MonitoringPlacement
         id={fieldId('placement')} key={placementScope} scope={placementScope} state={placementState} catalog={placementCatalog}
         scenario={scenario} frame={placementFrame} records={monitoring} baselines={monitoringBaselines}
@@ -906,6 +960,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
             records={evidencePoint?recordsAtPoint(evidencePoint):monitoring} baselines={monitoringBaselines} landmarks={landmarks}
             onLocateLandmark={mapReady?id=>{pick(id);goToCurrentMap();}:undefined}
             phaseName={phaseNames[config.phase]} version={config.version} referenceRecords={monitoring}
+            sampleNavigation={{scope:sampleScope,request:sampleAvailable&&sampleRequest?.scope===sampleScope?sampleRequest:null,onHandled:handleSampleRequest,canLocate:canLocateSample,onLocate:locateSample}}
             onUse={mapReady&&!writingDisabled?(measurementId,baselineId)=>applyToolSelection(measurementId,baselineId):undefined}/>
         </div>,
         reader:<MonitoringReader embedded records={monitoring} baselines={monitoringBaselines} points={referencePoints}

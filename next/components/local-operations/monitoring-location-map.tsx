@@ -19,9 +19,9 @@ const stage=(entry:Entry)=>entry.kind==='current'?'本阶段':entry.phase?phases
 const locationLabel=(p:Location)=>`点位 ${p.number} · ${[...new Set(p.records.map(r=>r.point))].join(' / ')} · ${coords(p.lon,p.lat)}（${p.records.length} 条）`;
 const recordLabel=(entry:Entry)=>`${stage(entry)} · ${entry.point} · ${entry.parameter} · ${value(entry.value)} ${entry.unit} · ${stamp(entry.measuredAt)} · v${entry.version}`;
 
-export default function MonitoringLocationMap({series,focusKey,currentKey,baselineKey,onSelect,landmarks,onLocateLandmark}:{
+export default function MonitoringLocationMap({series,focusKey,currentKey,baselineKey,onSelect,landmarks,onLocateLandmark,onLocateSample,canLocateSample}:{
   series:Series[];focusKey?:string;currentKey?:string;baselineKey?:string;onSelect:(key:string)=>void;
-  landmarks?:Landmark[];onLocateLandmark?:(id:string)=>void
+  landmarks?:Landmark[];onLocateLandmark?:(id:string)=>void;onLocateSample?:(entry:Entry)=>void;canLocateSample?:(entry:Entry)=>boolean
 }){
   const map:Projection=useMemo(()=>engine.locationMap(series),[series]);
   const location=map.locations.find(p=>p.records.some(r=>r.key===focusKey));
@@ -67,6 +67,7 @@ export default function MonitoringLocationMap({series,focusKey,currentKey,baseli
           </button>)}
         </div>
         {active&&<div className={s.source} role="status"><strong>当前查看</strong><span>{recordLabel(active)}</span><span>来源：{active.source}</span></div>}
+        {active&&onLocateSample&&canLocateSample?.(active)&&<Button size="small" onClick={()=>onLocateSample(active)}>在本次计算图定位原采样坐标</Button>}
         {landmark&&<Button size="small" onClick={()=>onLocateLandmark!(landmark.id)}>在本次扩散图查看同名参照</Button>}
         {landmark&&<p className={s.note}>同名且记录坐标匹配的唯一模型参照；只定位，不填写拟布点或地标判读。</p>}
       </div>
