@@ -20,14 +20,14 @@ type Row=Point&{cells:Cell[]};
 type TableData={frames:Frame[];rows:Row[]};
 type PlanView=Plan&{members:Row[];counts:{id:string;values:Record<Relation,number>}[]};
 type View={plans:Record<PlanKey,PlanView>;shared:Row[];onlyA:Row[];onlyB:Row[]};
-type Props={scope:string;state:SamplingPlanState;data:SamplingPlanData|null;onState:(update:(previous:SamplingPlanState)=>SamplingPlanState)=>void;
+type Props={id?:string;onReturn?:()=>void;scope:string;state:SamplingPlanState;data:SamplingPlanData|null;onState:(update:(previous:SamplingPlanState)=>SamplingPlanState)=>void;
   fields:{key:string;label:string;unit:string}[];onLocate:(id:string)=>void};
 const statuses:Relation[]=engine.STATUSES;
 const frameName=(frame:{index:number;current?:boolean})=>frame.current?'本次保存计算':`历史 · 保留序号 ${frame.index}`;
 const same=(a:Ref,b:Ref)=>a.id===b.id&&a.token===b.token;
 const names=(rows:Row[])=>rows.length?rows.map(p=>p.number+' · '+p.name).join('、'):'无';
 const isMember=(plan:Plan,row:Row)=>plan.refs.some(ref=>same(ref,row));
-export default function StudentSamplingPlanComparison({scope,state,data,onState,fields,onLocate}:Props){
+export default function StudentSamplingPlanComparison({id,onReturn,scope,state,data,onState,fields,onLocate}:Props){
   const page:SamplingPlanState=engine.reconcile(state,scope,data);
   const table:TableData|null=useMemo(()=>page.open?engine.matrix(data,page.runRefs):null,[page.open,data,page.runRefs]);
   const view:View=engine.describe(page,scope,data,table);
@@ -38,10 +38,10 @@ export default function StudentSamplingPlanComparison({scope,state,data,onState,
   };
   const chosenIds=new Set(page.runRefs.map(ref=>ref.id));
   const both=!!view.plans.A.members.length&&!!view.plans.B.members.length;
-  return <section className={s.panel} aria-label="采样方案 A B 对照">
+  return <section id={id} tabIndex={-1} className={s.panel} aria-label="采样方案 A B 对照">
     <header className={s.head}><div><h4>采样方案 A/B 对照</h4><p>组合已加入的课堂备选，在不同保存计算下核对位置关系。</p></div>
-      <Button size="small" aria-expanded={page.open} onClick={()=>onState(previous=>engine.setOpen(previous,scope,data,!page.open))}>
-        {page.open?'收起方案对照':'打开方案对照'}</Button></header>
+      <Space wrap>{onReturn&&<Button size="small" onClick={onReturn}>返回探索路线</Button>}<Button size="small" aria-expanded={page.open} onClick={()=>onState(previous=>engine.setOpen(previous,scope,data,!page.open))}>
+        {page.open?'收起方案对照':'打开方案对照'}</Button></Space></header>
     {page.open&&<>
       <p className={s.note}>两方案可独立选择相同或不同备选。只对原课堂参照的坐标和原计算范围进行核对；没有采样站、浓度预测、覆盖率或最优方案评分。</p>
       {!data?<p className={s.empty} role="status">暂无可核对的当前计算，个人方案笔记保留，请返回原实验核对保存结果。</p>:<>

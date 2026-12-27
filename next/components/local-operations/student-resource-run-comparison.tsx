@@ -19,7 +19,7 @@ type Row={id:string;token:string;resource:ResourceEvidence;position:[number,numb
 type Frame={frame:ReplayFrame;index:number;current:boolean;changes:Difference[];summary:ModelSampleComparison['summary'];kind:ModelSampleComparison['kind'];mapReady:boolean};
 type View={frames:Frame[];rows:Row[];target:{id:string;point:Landmark;cells:Cell[]}|null;targetMissing:boolean;selectedId:string;active:'A'|'B';
   projection:ComponentProps<typeof ReplayMap>['projection'];overview:{changed:number;unavailable:number}};
-type Props={scope:string;state:ResourceRunState;data:ResourceRunData|null;catalog:ResourceCatalog;resourceState:ResourceComparisonState;
+type Props={id?:string;onReturn?:()=>void;scope:string;state:ResourceRunState;data:ResourceRunData|null;catalog:ResourceCatalog;resourceState:ResourceComparisonState;
   scenario:Scenario;fields:{key:string;label:string;unit:string}[];onState:(update:(previous:ResourceRunState)=>ResourceRunState)=>void;onPick:(token:string)=>void};
 const frameName=(row:{index:number;current?:boolean})=>row.current?'本次保存计算':`历史 · 保留序号 ${row.index}`;
 const amount=(trial:Trial,unit:string)=>trial.status==='blank'?'未填写':trial.status!=='valid'?'待修正':String((trial.milli??0)/1000)+' '+unit;
@@ -27,7 +27,7 @@ const PAGE_SIZE=6;
 type Mode='all'|'changed'|'unavailable';
 const modes:{id:Mode;name:string}[]=[{id:'all',name:'全部资源'},{id:'changed',name:'空间类别有变化'},{id:'unavailable',name:'含无法核对'}];
 
-export default function StudentResourceRunComparison({scope,state,data,catalog,resourceState,scenario,fields,onState,onPick}:Props){
+export default function StudentResourceRunComparison({id,onReturn,scope,state,data,catalog,resourceState,scenario,fields,onState,onPick}:Props){
   const page:ResourceRunState=engine.reconcile(state,scope,data);
   const [mode,setMode]=useState<Mode>('all'),[query,setQuery]=useState(''),[number,setNumber]=useState(1);
   const view:View|null=useMemo(()=>page.open?engine.build(data,page.runRefs,catalog,resourceState,scope,scenario):null,
@@ -46,9 +46,9 @@ export default function StudentResourceRunComparison({scope,state,data,catalog,r
     {value.change==='unavailable'&&<span className={s.muted}>无法比较变化</span>}
     <small>{value.reason}</small>{value.distance!==undefined&&<small>原断面距离 {String(value.distance)} m</small>}
   </>;
-  return <section className={s.panel} aria-label="应急资源与多次扩散计算联动">
+  return <section id={id} tabIndex={-1} className={s.panel} aria-label="应急资源与多次扩散计算联动">
     <header className={s.head}><div><h4>资源位置与多次扩散计算</h4><p>复用当前 A/B 试选，观察资源原坐标及当前监测参照在不同保存结果中的关系。</p></div>
-      <Button size="small" aria-expanded={page.open} onClick={()=>onState(previous=>engine.setOpen(previous,scope,data,!page.open))}>{page.open?'收起联动观察':'打开联动观察'}</Button></header>
+      <Space wrap>{onReturn&&<Button size="small" onClick={onReturn}>返回探索路线</Button>}<Button size="small" aria-expanded={page.open} onClick={()=>onState(previous=>engine.setOpen(previous,scope,data,!page.open))}>{page.open?'收起联动观察':'打开联动观察'}</Button></Space></header>
     {page.open&&<>
       <p className={s.note}>只比较当前阶段发布资料的原位置与历史计算几何，不代表历史库存、实际污染浓度、资源受损或现场部署。原方案用量和正式建议保持不变。</p>
       {!data?<p className={s.empty} role="status">暂无可核对的当前保存计算；请返回原扩散实验核对结果。</p>:<>

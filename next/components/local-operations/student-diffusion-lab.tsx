@@ -29,6 +29,8 @@ import StudentSamplingPlanComparison,{type SamplingPlanData,type SamplingPlanSta
 import ResourceComparison,{type ResourceComparisonState,type ResourceCatalog} from './resource-comparison';
 import StudentResourceRunComparison,{type ResourceRunData,type ResourceRunState} from './student-resource-run-comparison';
 import StudentPhaseReview from './student-phase-review';
+import StudentExplorationRoute,{type ExplorationView,type RouteAction} from './student-exploration-route';
+const routeEngine=require('../../../local/student-exploration-route.cjs');
 const placementEngine=require('../../../local/student-monitoring-placement.cjs');
 const strategyEngine=require('../../../local/student-monitoring-strategy.cjs');
 const planEngine=require('../../../local/student-sampling-plan-comparison.cjs');
@@ -334,6 +336,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   const sampleSequence=useRef(0);
   const [sampleFocus,setSampleFocus]=useState(0);
   const handledSampleFocus=useRef(0);
+  const [routeFocus,setRouteFocus]=useState<{scope:string;field:string}|null>(null);
   const [toolState,setToolState]=useState<WorkbenchState>(()=>workbenchEngine.fresh(workbenchScope));
   const activeTool:ToolId|null=workbenchEngine.current(toolState,workbenchScope).active;
   const [monitoringAnalysisNeedsReview,setMonitoringAnalysisNeedsReview]=useState(false);
@@ -443,7 +446,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   const sampleCatalog:SampleCatalog=useMemo(()=>samplingEngine.catalog(monitoring),[monitoring]);
   const currentSample:SampleState=samplingEngine.current(sampleState,sampleScope,sampleCatalog);
   useEffect(()=>setSampleState(prev=>samplingEngine.current(prev,sampleScope,sampleCatalog)),[sampleScope,sampleCatalog]);
-  const tools:ToolAvailability[]=workbenchEngine.availability({recordCount:monitoring.length,frameCount:replayFrames.length,hasLab:!!lab});
+  const tools:ToolAvailability[]=useMemo(()=>workbenchEngine.availability({recordCount:monitoring.length,frameCount:replayFrames.length,hasLab:!!lab}),[monitoring.length,replayFrames.length,!!lab]);
   const labContext = {event:config.eventId,returnLab:config.eventId,experiment:config.id};
   const canReadRecords = pageAllowed(user,'records') && apiAllowed(user,'records.read','GET','/ops/records');
   const canReadResources = pageAllowed(user,'resources') && apiAllowed(user,'teaching-diffusion.read','GET',`${base}/${config.id}/resources`);
@@ -651,6 +654,60 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
     setPlacementState(previous=>placementEngine.setOpen(previous,placementScope,true));
     focusField('placement','start');
   };
+  const routeInput=useMemo(()=>({frames:replayFrames,currentId:lab?.result?.id,mapReady,hasLab:!!lab,tools,
+    sampleAvailable,sampleCatalog,sampleState:currentSample,sampleScope,placementScope,placementCatalog,placementState,
+    placementAvailable,planData,planState,resourceCatalog,resourceState,resourceAvailable:resourceComparisonAvailable}),
+    [replayFrames,lab?.result?.id,mapReady,!!lab,tools,sampleAvailable,sampleCatalog,currentSample,sampleScope,placementScope,placementCatalog,
+      placementState,placementAvailable,planData,planState,resourceCatalog,resourceState,resourceComparisonAvailable]);
+  const routeView:ExplorationView=useMemo(()=>routeEngine.build(routeInput),[routeInput]);
+  const returnToRoute=()=>focusField('exploration-route','start');
+  const queueRouteFocus=(field:string)=>setRouteFocus({scope:boardScope,field});
+  // Focus only after React opens the original panel, within this experiment.
+  useEffect(()=>{
+    if(!routeFocus)return;
+    if(routeFocus.scope!==boardScope){setRouteFocus(null);return;}
+    const handle=requestAnimationFrame(()=>{
+      const target=document.getElementById(fieldPrefix+'-'+routeFocus.field);
+      if(target&&!target.closest('[hidden]')){
+        target.focus({preventScroll:true});target.scrollIntoView({block:'start'});
+      }
+      setRouteFocus(previous=>previous===routeFocus?null:previous);
+    });
+    return ()=>cancelAnimationFrame(handle);
+  },[routeFocus,boardScope,fieldPrefix]);
+  const organizeRoutePair=()=>{
+    const refs=routeEngine.handoff(routeInput);
+    if(!refs)return;
+    setBoardRequest({scope:boardScope,sequence:++boardSequence.current,refs});
+    openTool('board',false);
+  };
+  const onRouteAction=(id:RouteAction)=>{
+    if(!routeEngine.resolveAction(routeView,id))return;
+    switch(id){
+      case 'parameters':queueRouteFocus('parameters');return;
+      case 'map':setLayer('gas');queueRouteFocus('map-section');return;
+      case 'sample':
+        setSampleState(previous=>samplingEngine.setOpen(previous,sampleScope,sampleCatalog,true));
+        setLayer('gas');queueRouteFocus('sample-overlay');return;
+      case 'monitoring':{
+        const request:SampleRequest|null=routeEngine.monitoringRequest(routeInput,++sampleSequence.current);
+        setEvidencePointId('');setSampleRequest(request);openTool('monitoring',false);queueRouteFocus('tool-workbench-monitoring');return;
+      }
+      case 'placement':
+      case 'plan':
+        setPlacementState(previous=>placementEngine.setOpen(previous,placementScope,true));
+        if(id==='plan')setPlanState(previous=>planEngine.setOpen(previous,placementScope,planData,true));
+        queueRouteFocus(id==='plan'?'sampling-plan':'placement');return;
+      case 'resource':
+      case 'resource-run':
+        setResourceState(previous=>resourceEngine.setOpen(previous,placementScope,true));
+        if(id==='resource-run')setResourceRunState(previous=>resourceRunEngine.setOpen(previous,placementScope,resourceRunData,true));
+        queueRouteFocus(id==='resource-run'?'resource-run':'resource-comparison');return;
+      case 'pair':organizeRoutePair();return;
+      case 'replay':case 'controlled':case 'recap':case 'board':
+        openTool(id,false);queueRouteFocus('tool-workbench-'+id);return;
+    }
+  };
   const changeMonitoringAnswer=(next:MonitoringAnswer)=>{
     if(next.reason!==monitoringAnswer.reason)setMonitoringReasonNeedsReview(false);
     else if(next.landmarkId!==monitoringAnswer.landmarkId)setMonitoringReasonNeedsReview(Boolean(monitoringAnswer.reason.trim()));
@@ -832,6 +889,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
       </span>}
       </>}
     </Space>
+    <StudentExplorationRoute key={boardScope} id={fieldId('exploration-route')} view={routeView} onAction={onRouteAction}/>
     {lab?.feedback && <section id={fieldId('feedback')} tabIndex={-1} aria-label="教师反馈" className={styles.stepTarget}>
       <Alert className={styles.notice} type={returned?'warning':'info'} showIcon
       message={returned?'教师已退回，请按反馈修改':lab.status==='submitted'?'上次退回反馈':`教师反馈${lab.score===null?'':` · ${lab.score} 分`}`}
@@ -877,7 +935,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
             ? classroomBasePath+roleHref('student',{...labContext,module:'records',kind:reading.kind,record:reading.id}) : undefined}/>)}
       </div>}
     </Card>
-    <Card title={lab?.input.legacy && locked?undefined:`确认参数 · ${config.config.model || '本地高斯烟羽'}`}
+    <Card extra={<Button size="small" onClick={returnToRoute}>返回探索路线</Button>} title={lab?.input.legacy && locked?undefined:`确认参数 · ${config.config.model || '本地高斯烟羽'}`}
       role="region" aria-label="确认参数" id={fieldId('parameters')} tabIndex={-1} className={`${styles.card} ${styles.stepTarget}`}>
       {lab?.input.legacy && locked ? <ArchivedParameters lab={lab}/> : <>
         {puff&&<p className={styles.caption}>用虚构惰性示踪物练习瞬时释放。改变经过时间可观察烟团移动，扩散尺度由当前参数给定。</p>}
@@ -925,7 +983,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
         {changed && <p className={styles.caption}>重新运行会保存已填写的笔记和引用。请依据新地图重做判读，再核对结论。</p>}
       </>}
     </Card>
-    {mapReady && <Card title={river?'在河道示意图上判读断面':'在地图上判读假设地标'}
+    {mapReady && <Card extra={<Button size="small" onClick={returnToRoute}>返回探索路线</Button>} title={river?'在河道示意图上判读断面':'在地图上判读假设地标'}
       role="region" aria-label="地图判读" id={fieldId('map-section')} tabIndex={-1} className={`${styles.card} ${styles.stepTarget}`}>
       <ResultMaps key={lab!.result!.id} api={api} user={user} detail={{...detail,lab}} onLandmark={pickFromMap}
         onLayer={setLayer} activeLayer={layer} selectedId={pointId} afterMap={mapControls} onProfileLandmark={pick} camera={mapCamera}
@@ -934,19 +992,20 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
         samplingPanel={sampleAvailable&&currentSample.enabled?<StudentSamplingOverlay id={fieldId('sample-overlay')} catalog={sampleCatalog}
           scope={sampleScope} state={currentSample} phaseName={phaseNames[config.phase]} version={config.version} onPosition={selectSamplePosition}
           onRecord={ref=>setSampleState(prev=>samplingEngine.selectRecord(prev,sampleScope,sampleCatalog,ref))}
-          onExplore={openSampleEvidence} onClose={closeSample}
+          onExplore={openSampleEvidence} onClose={closeSample} onReturn={returnToRoute}
+          onOrganize={routeEngine.resolveAction(routeView,'pair')?organizeRoutePair:undefined}
           comparison={sampleComparison?<><StudentModelSampleComparison key={sampleScope} data={sampleComparison} selected={currentSample.record}
             domainVisible={domainVisible} onDomain={setDomainVisible} onLocate={locateSample}/>
             <StudentSampleRunComparison key={sampleScope+'-runs'} frames={replayFrames} currentId={lab!.result!.id} catalog={sampleCatalog}
               selected={currentSample.record} scenario={scenario} landmarks={landmarks} fields={fields} locked={locked}/></>:undefined}/>:undefined}/>
       {placementFrame&&placementCatalog&&placementAvailable&&<MonitoringPlacement
-        id={fieldId('placement')} key={placementScope} scope={placementScope} state={placementState} catalog={placementCatalog}
+        id={fieldId('placement')} onReturn={returnToRoute} key={placementScope} scope={placementScope} state={placementState} catalog={placementCatalog}
         scenario={scenario} frame={placementFrame} records={monitoring} baselines={monitoringBaselines}
         phaseName={phaseNames[config.phase]} version={config.version} selectedId={pointId} formalId={monitoringAnswer.landmarkId}
         onSelect={pick} onState={setPlacementState} onLocate={id=>{pick(id);goToCurrentMap();}}
         onEvidence={monitoring.length?openPointEvidence:undefined}
         strategyData={strategyData} strategyState={strategyState} onStrategyState={setStrategyState} canRunStrategy={!writingDisabled}
-        planComparison={<StudentSamplingPlanComparison scope={placementScope} state={planState} data={planData} onState={setPlanState}
+        planComparison={<StudentSamplingPlanComparison id={fieldId('sampling-plan')} onReturn={returnToRoute} scope={placementScope} state={planState} data={planData} onState={setPlanState}
           fields={fields} onLocate={id=>{pick(id);goToCurrentMap();}}/>}
         onAdopt={mapReady&&!writingDisabled&&monitoring.length>0?adoptPlacementPoint:undefined}/>}
       {resourceComparisonAvailable&&<Button className={styles.notice} onClick={openResourceComparison}>比较应急资源组合</Button>}
@@ -959,11 +1018,11 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
         <ResourceEvidenceTable resources={resources} centre={scenario} onLandmark={pickFromMap}/>
       </details>}
       {resourceComparisonAvailable&&placementFrame&&resourceCatalog&&<ResourceComparison key={placementScope}
-        id={fieldId('resource-comparison')} scope={placementScope} state={resourceState} catalog={resourceCatalog}
+        id={fieldId('resource-comparison')} onReturn={returnToRoute} scope={placementScope} state={resourceState} catalog={resourceCatalog}
         scenario={scenario} frame={placementFrame} records={monitoring} baselines={monitoringBaselines} formalId={resourceAnswer.id}
         onState={setResourceState} onLocate={id=>{pick(id);goToCurrentMap();}}
         onEvidence={monitoring.length?openPointEvidence:undefined}
-        runComparison={<StudentResourceRunComparison scope={placementScope} state={resourceRunState} data={resourceRunData} catalog={resourceCatalog}
+        runComparison={<StudentResourceRunComparison id={fieldId('resource-run')} onReturn={returnToRoute} scope={placementScope} state={resourceRunState} data={resourceRunData} catalog={resourceCatalog}
           resourceState={resourceState} scenario={scenario} fields={fields} onState={setResourceRunState}
           onPick={token=>setResourceState(previous=>resourceEngine.selectResource(previous,placementScope,resourceCatalog,token))}/>}
         onAdopt={!writingDisabled&&resources.length>0?adoptResource:undefined}/>}
@@ -987,7 +1046,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
       currentDetail={{...detail,lab}} phaseList={phaseList} busy={busy} dirty={!!dirty}
       onStage={id=>onStage(id,'map')}/>
     <StudentToolWorkbench key={workbenchScope} id={fieldId('tool-workbench')} scope={workbenchScope} state={toolState} tools={tools}
-      onSelect={id=>openTool(id,false)} onClose={()=>setToolState(previous=>workbenchEngine.close(previous,workbenchScope))}
+      onSelect={id=>openTool(id,false)} onReturn={returnToRoute} onClose={()=>setToolState(previous=>workbenchEngine.close(previous,workbenchScope))}
       panels={{
         monitoring:<div>
           {evidencePoint&&<Space wrap className={styles.notice}><Tag>已筛选：{evidencePoint.properties.name}</Tag>

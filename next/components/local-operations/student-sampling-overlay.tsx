@@ -31,9 +31,9 @@ export function SamplingMarks({positions,selectedId,project,onSelect}:{positions
     })}
   </g>;
 }
-export default function StudentSamplingOverlay({id,catalog,state,scope,phaseName,version,onPosition,onRecord,onExplore,onClose,comparison}:{
+export default function StudentSamplingOverlay({id,catalog,state,scope,phaseName,version,onPosition,onRecord,onExplore,onClose,onReturn,onOrganize,comparison}:{
   id:string;catalog:SampleCatalog;state:SampleState;scope:string;phaseName:string;version:number;
-  onPosition:(id:string)=>void;onRecord:(ref:SampleRef)=>void;onExplore:()=>void;onClose:()=>void;comparison?:ReactNode;
+  onPosition:(id:string)=>void;onRecord:(ref:SampleRef)=>void;onExplore:()=>void;onClose:()=>void;onReturn?:()=>void;onOrganize?:()=>void;comparison?:ReactNode;
 }){
   const selected:SampleState=engine.current(state,scope,catalog);
   if(!selected.enabled)return null;
@@ -41,7 +41,7 @@ export default function StudentSamplingOverlay({id,catalog,state,scope,phaseName
   const entry:Entry|null=engine.resolve(catalog,selected.record);
   return <section id={id} tabIndex={-1} className={s.panel} aria-label="原始采样坐标观察">
     <header className={s.header}><div><h4>原始采样坐标观察</h4><p className={s.note}>{phaseName} · 配置 v{version} · {catalog.positions.length} 个原始坐标 · {catalog.entries.length} 条可定位记录</p></div>
-      <Button size="small" onClick={onClose}>关闭观察层</Button></header>
+      <Space wrap>{onReturn&&<Button size="small" onClick={onReturn}>返回探索路线</Button>}<Button size="small" onClick={onClose}>关闭观察层</Button></Space></header>
     <div className={s.legend}><span><i className={s.sampleKey}/>编号方形：原始采样坐标</span><span><i className={s.landmarkKey}/>圆点：原课堂参照</span></div>
     <p className={s.note}>只在当前个人已保存的计算图层上显示本阶段已开放的原采样经纬度，全部有效位置共用观察视野。方形编号不表示风险；采样时刻与模型计算时间独立，不从图层重合推断点位浓度或实际污染影响。</p>
     {(catalog.excluded>0||catalog.unlocated>0)&&<p className={s.note}>未纳入观察层：{catalog.excluded} 条无效或身份重复记录，{catalog.unlocated} 条无有效原始坐标记录。仍可在原记录表查阅。</p>}
@@ -58,7 +58,7 @@ export default function StudentSamplingOverlay({id,catalog,state,scope,phaseName
       <div><Tag color="cyan">本阶段原始教学记录</Tag><strong>{entry.point} · {entry.parameter}</strong><b>{String(entry.value)} {entry.unit}</b></div>
       <dl><dt>采样时间</dt><dd>{entry.measuredAt}</dd><dt>原始记录</dt><dd>{entry.id} · v{entry.version}</dd>
         <dt>稳定点位标识</dt><dd>{entry.pointId??'未记录'}</dd><dt>原始坐标</dt><dd>{entry.lon}°，{entry.lat}°</dd><dt>数据来源</dt><dd>{entry.source}</dd></dl>
-      <Space wrap><Button type="primary" onClick={onExplore}>在采样点位与时间图查看此记录</Button></Space>
+      <Space wrap><Button type="primary" onClick={onExplore}>在采样点位与时间图查看此记录</Button>{onOrganize&&<Button onClick={onOrganize}>将此原记录与本次计算加入证据板</Button>}</Space>
     </div>}
     {comparison}
     <p className={s.note}>选中原始采样记录仅用于浏览，不选择假设地标、填写正式拟布点、引用记录或修改实验结论。关闭观察层恢复此前地图方式。</p>

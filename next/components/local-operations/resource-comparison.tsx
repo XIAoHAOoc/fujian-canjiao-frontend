@@ -31,12 +31,12 @@ const distance=(relation:Relation|null)=>relation?(relation.distance/1000).toLoc
 const relative=(row:Row)=>row.status==='invalid'?'请输入非负数，最多三位小数。':row.status==='excess'?'超过发布时可用量。':
   row.status==='blank'?'未填写':row.milli===0?'明确不选用':'假设剩余 '+quantity(row.remaining)+' '+row.resource.unit;
 
-export default function ResourceComparison({id,scope,state,catalog,scenario,frame,records,baselines,formalId,onState,onLocate,onEvidence,onAdopt,runComparison}:{
+export default function ResourceComparison({id,scope,state,catalog,scenario,frame,records,baselines,formalId,onState,onLocate,onEvidence,onAdopt,runComparison,onReturn}:{
   id:string;scope:string;state:ResourceComparisonState;catalog:ResourceCatalog;scenario:Scenario;frame:ReplayFrame;
   records:ObservationEvidence[];baselines:MonitoringBaseline[];formalId:string;
   onState:(update:(previous:ResourceComparisonState)=>ResourceComparisonState)=>void;
   onLocate:(id:string)=>void;onEvidence?:(id:string)=>void;onAdopt?:(plan:PlanKey,token:string)=>void;
-  runComparison?:ReactNode;
+  runComparison?:ReactNode;onReturn?:()=>void;
 }){
   const page:ResourceComparisonState=engine.current(state,scope),v:View=engine.view(page,scope,catalog);
   const active=v.plans[page.active],selected=v.selected;
@@ -49,9 +49,9 @@ export default function ResourceComparison({id,scope,state,catalog,scenario,fram
   return <section id={id} tabIndex={-1} className={s.panel} aria-label="自主资源组合比较">
     <div className={s.heading}><div><h3>自主资源组合比较</h3>
       <p>{v.plans.A.positiveCount||v.plans.B.positiveCount?`方案 A：${v.plans.A.positiveCount} 项 · 方案 B：${v.plans.B.positiveCount} 项（已填正用量）`:'使用本阶段发布的资源，比较两种自己的课堂设想。'}</p></div>
-      <Button size="small" type={page.open?'default':'primary'} aria-expanded={page.open} onClick={()=>onState(previous=>engine.setOpen(previous,scope,!page.open))}>
+      <Space wrap>{onReturn&&<Button size="small" onClick={onReturn}>返回探索路线</Button>}<Button size="small" type={page.open?'default':'primary'} aria-expanded={page.open} onClick={()=>onState(previous=>engine.setOpen(previous,scope,!page.open))}>
         {page.open?'收起资源比较':'打开资源比较'}
-      </Button>
+      </Button></Space>
     </div>
     {page.open&&<>
       <p className={s.note}>A、B 是互相独立的假设方案，使用同一份发布时可用量，不相互扣减，不改真实库存。输入量仅作课堂数量比较，不代表资源需求、适用性、处置效果或安全部署。</p>

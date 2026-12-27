@@ -56,13 +56,13 @@ function PlacementFacts({point,phaseName,version,river}:{point:Point;phaseName:s
 }
 
 export default function MonitoringPlacement({id,scope,state,catalog,scenario,frame,records,baselines,phaseName,version,
-  selectedId,formalId,onSelect,onState,onLocate,onEvidence,onAdopt,strategyData,strategyState,onStrategyState,canRunStrategy=false,planComparison}:{
+  selectedId,formalId,onSelect,onState,onLocate,onEvidence,onAdopt,strategyData,strategyState,onStrategyState,canRunStrategy=false,planComparison,onReturn}:{
   id:string;scope:string;state:PlacementState;catalog:PlacementCatalog;scenario:Scenario;frame:ReplayFrame;
   records:ObservationEvidence[];baselines:MonitoringBaseline[];phaseName:string;version:number;
   selectedId:string;formalId:string;onSelect:(id:string)=>void;onState:(update:(previous:PlacementState)=>PlacementState)=>void;
   onLocate:(id:string)=>void;onEvidence?:(id:string)=>void;onAdopt?:(id:string)=>void;
   strategyData?:StrategyData|null;strategyState?:StrategyState;canRunStrategy?:boolean;onStrategyState?:(update:(previous:StrategyState)=>StrategyState)=>void;
-  planComparison?:ReactNode;
+  planComparison?:ReactNode;onReturn?:()=>void;
 }){
   const page:PlacementState=engine.current(state,scope),rows:Row[]=engine.view(page,scope,catalog);
   const selected=catalog.items.find(item=>item.id===selectedId);
@@ -75,9 +75,9 @@ export default function MonitoringPlacement({id,scope,state,catalog,scenario,fra
   return <section id={id} tabIndex={-1} className={s.panel} aria-label="自主布点比较">
     <div className={s.header}>
       <div><h3>自主布点比较</h3><p>{rows.length?('已暂存 '+rows.length+' 个备选位置。'):'选择原地图中的课堂参照点，比较位置和已有证据。'}</p></div>
-      <Button size="small" type={page.open?'default':'primary'} aria-expanded={page.open} onClick={()=>onState(previous=>engine.setOpen(previous,scope,!page.open))}>
+      <Space wrap>{onReturn&&<Button size="small" onClick={onReturn}>返回探索路线</Button>}<Button size="small" type={page.open?'default':'primary'} aria-expanded={page.open} onClick={()=>onState(previous=>engine.setOpen(previous,scope,!page.open))}>
         {page.open?'收起布点比较':'打开布点比较'}
-      </Button>
+      </Button></Space>
     </div>
     {page.open&&<>
       <p className={s.note}>最多暂存 {engine.MAX_POINTS} 个原有地标。备选不是新增监测站；观察和笔记仅本页保留，不替你填写正式布点理由。</p>
