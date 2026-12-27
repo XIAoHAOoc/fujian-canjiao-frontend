@@ -14,6 +14,7 @@ import { MonitoringDifference, MonitoringEvidenceTable, baselineLabel, evidenceL
 import styles from '../../styles/student-diffusion-lab.module.css';
 import MonitoringExplorer,{type Entry as MonitoringEntry} from './monitoring-explorer';
 import StudentSamplingOverlay,{type SampleCatalog,type SampleState,type SampleRequest,type SampleOverlay} from './student-sampling-overlay';
+import StudentModelSampleComparison,{type ModelSampleComparison} from './student-model-sample-comparison';
 import MonitoringReader from './monitoring-reader';
 import StudentEvidenceReview from './student-evidence-review';
 import StudentEvidenceBoard, { type EvidenceBoardRequest } from './student-evidence-board';
@@ -34,6 +35,7 @@ const monitoringLocation=require('../../../local/monitoring-location.cjs');
 const replayEngine=require('../../../local/diffusion-replay.cjs');
 const evidenceBoardEngine=require('../../../local/student-evidence-board.cjs');
 const samplingEngine=require('../../../local/student-sampling-overlay.cjs');
+const modelSampleEngine=require('../../../local/student-model-sample-comparison.cjs');
 
 const base = '/ops/teaching/diffusion';
 const phaseNames = {initial:'事故初期',middle:'事故中期',late:'事故后期'};
@@ -322,6 +324,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   const boardScope=JSON.stringify([workbenchScope,lab?.id??null]);
   const sampleScope=JSON.stringify([boardScope,lab?.result?.id??null]);
   const [sampleState,setSampleState]=useState<SampleState>(()=>samplingEngine.fresh(sampleScope));
+  const [domainScope,setDomainScope]=useState<string|null>(null);
   const [sampleRequest,setSampleRequest]=useState<SampleRequest|null>(null);
   const sampleSequence=useRef(0);
   const [sampleFocus,setSampleFocus]=useState(0);
@@ -554,7 +557,14 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   const mapReady = !!lab?.result && !changed;
   const placementFrame=mapReady?replayFrames.at(-1):undefined;
   const sampleAvailable=!!placementFrame&&sampleCatalog.positions.length>0;
+  const sampleComparison:ModelSampleComparison|null=useMemo(()=>sampleAvailable&&currentSample.enabled?
+    modelSampleEngine.compare(placementFrame,sampleCatalog,landmarks):null,[sampleAvailable,currentSample.enabled,placementFrame,sampleCatalog,landmarks]);
+  const domainVisible=!!sampleComparison?.domain&&domainScope===sampleScope;
+  const setDomainVisible=(enabled:boolean)=>setDomainScope(enabled&&sampleComparison?.domain?sampleScope:null);
+  useEffect(()=>{setDomainScope(prev=>prev===sampleScope&&sampleAvailable&&currentSample.enabled&&sampleComparison?.domain?prev:null);},
+    [sampleScope,sampleAvailable,currentSample.enabled,sampleComparison?.domain]);
   const closeSample=()=>{
+    setDomainScope(null);
     setSampleState(prev=>samplingEngine.setOpen(prev,sampleScope,sampleCatalog,false));
     document.getElementById(fieldId('map-section'))?.focus({preventScroll:true});
   };
@@ -901,11 +911,14 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
       role="region" aria-label="地图判读" id={fieldId('map-section')} tabIndex={-1} className={`${styles.card} ${styles.stepTarget}`}>
       <ResultMaps key={lab!.result!.id} api={api} user={user} detail={{...detail,lab}} onLandmark={pickFromMap}
         onLayer={setLayer} activeLayer={layer} selectedId={pointId} afterMap={mapControls} onProfileLandmark={pick} camera={mapCamera}
-        sampling={sampleAvailable?{enabled:currentSample.enabled,positions:sampleCatalog.positions,selectedId:currentSample.position,onToggle:toggleSample,onMarker:onSampleMarker}:undefined}
+        sampling={sampleAvailable?{enabled:currentSample.enabled,positions:sampleCatalog.positions,selectedId:currentSample.position,onToggle:toggleSample,onMarker:onSampleMarker,
+          domain:sampleComparison?.domain??undefined,showDomain:domainVisible}:undefined}
         samplingPanel={sampleAvailable&&currentSample.enabled?<StudentSamplingOverlay id={fieldId('sample-overlay')} catalog={sampleCatalog}
           scope={sampleScope} state={currentSample} phaseName={phaseNames[config.phase]} version={config.version} onPosition={selectSamplePosition}
           onRecord={ref=>setSampleState(prev=>samplingEngine.selectRecord(prev,sampleScope,sampleCatalog,ref))}
-          onExplore={openSampleEvidence} onClose={closeSample}/>:undefined}/>
+          onExplore={openSampleEvidence} onClose={closeSample}
+          comparison={sampleComparison?<StudentModelSampleComparison key={sampleScope} data={sampleComparison} selected={currentSample.record}
+            domainVisible={domainVisible} onDomain={setDomainVisible} onLocate={locateSample}/>:undefined}/>:undefined}/>
       {placementFrame&&placementCatalog&&placementAvailable&&<MonitoringPlacement
         id={fieldId('placement')} key={placementScope} scope={placementScope} state={placementState} catalog={placementCatalog}
         scenario={scenario} frame={placementFrame} records={monitoring} baselines={monitoringBaselines}

@@ -1,4 +1,5 @@
 import {Button,Select,Space,Tag} from 'antd';
+import type {ReactNode} from 'react';
 import type {Entry} from './monitoring-explorer';
 import s from '../../styles/student-sampling-overlay.module.css';
 
@@ -10,6 +11,7 @@ export type SampleCatalog={positions:SamplePosition[];entries:Entry[];excluded:n
 export type SampleState={scope:string;enabled:boolean;position:string|null;record:SampleRef|null};
 export type SampleOverlay={
   enabled:boolean;positions:SamplePosition[];selectedId:string|null;onToggle:()=>void;onMarker:(id:string)=>void;
+  domain?:[number,number][];showDomain?:boolean;
 };
 const recordLabel=(entry:Entry)=>entry.point+' · '+entry.parameter+' · '+String(entry.value)+' '+entry.unit+' · '+entry.measuredAt+' · '+entry.id+' v'+entry.version;
 
@@ -29,9 +31,9 @@ export function SamplingMarks({positions,selectedId,project,onSelect}:{positions
     })}
   </g>;
 }
-export default function StudentSamplingOverlay({id,catalog,state,scope,phaseName,version,onPosition,onRecord,onExplore,onClose}:{
+export default function StudentSamplingOverlay({id,catalog,state,scope,phaseName,version,onPosition,onRecord,onExplore,onClose,comparison}:{
   id:string;catalog:SampleCatalog;state:SampleState;scope:string;phaseName:string;version:number;
-  onPosition:(id:string)=>void;onRecord:(ref:SampleRef)=>void;onExplore:()=>void;onClose:()=>void;
+  onPosition:(id:string)=>void;onRecord:(ref:SampleRef)=>void;onExplore:()=>void;onClose:()=>void;comparison?:ReactNode;
 }){
   const selected:SampleState=engine.current(state,scope,catalog);
   if(!selected.enabled)return null;
@@ -58,6 +60,7 @@ export default function StudentSamplingOverlay({id,catalog,state,scope,phaseName
         <dt>稳定点位标识</dt><dd>{entry.pointId??'未记录'}</dd><dt>原始坐标</dt><dd>{entry.lon}°，{entry.lat}°</dd><dt>数据来源</dt><dd>{entry.source}</dd></dl>
       <Space wrap><Button type="primary" onClick={onExplore}>在采样点位与时间图查看此记录</Button></Space>
     </div>}
+    {comparison}
     <p className={s.note}>选中原始采样记录仅用于浏览，不选择假设地标、填写正式拟布点、引用记录或修改实验结论。关闭观察层恢复此前地图方式。</p>
   </section>;
 }

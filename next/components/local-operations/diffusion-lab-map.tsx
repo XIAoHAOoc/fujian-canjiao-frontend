@@ -39,7 +39,7 @@ function OfflineLabMap({ scenario, result, landmarks, onLandmark, companion, sel
   const { point, paths } = useMemo(() => {
     const w = 900, h = 450, lonScale = Math.cos(scenario.lat * Math.PI / 180);
     const all = [source, ...landmarks.map(p=>p.geometry.coordinates),
-      ...(sampling?.enabled?sampling.positions.map(p=>p.coordinate):[]),
+      ...(sampling?.enabled?[...sampling.positions.map(p=>p.coordinate),...(sampling.domain??[])]:[]),
       ...[result,companion].flatMap(run=>run?[...run.features.flatMap(f=>vertices(f.geometry)), ...(run.windLine || [])]:[])];
     const xs = all.map(p=>p[0]), ys = all.map(p=>p[1]);
     const west = Math.min(...xs), east = Math.max(...xs), south = Math.min(...ys), north = Math.max(...ys);
@@ -54,7 +54,7 @@ function OfflineLabMap({ scenario, result, landmarks, onLandmark, companion, sel
       return { area:polygons.flatMap(polygon=>polygon.map(ring=>segment(ring)+' Z')).join(' '), color:properties.style?.fillColor };
     });
     return {point,paths};
-  }, [scenario.lon,scenario.lat,result,landmarks,companion,sampling?.enabled,sampling?.positions]);
+  }, [scenario.lon,scenario.lat,result,landmarks,companion,sampling?.enabled,sampling?.positions,sampling?.domain]);
   const [x,y] = point(source);
   return <svg className={styles.coordinateMap} viewBox="0 0 900 450" aria-label={result.river?'青湾河沿河判读图':'扩散实验离线坐标图'}>
     <defs>
@@ -65,6 +65,8 @@ function OfflineLabMap({ scenario, result, landmarks, onLandmark, companion, sel
     {paths.map((path,i) => path.line ? <path key={i} d={path.line} fill="none" stroke={path.lineColor||'#ffd866'}
       strokeWidth={path.lineWidth||2} strokeLinejoin="round"/> :
       path.dot && <circle key={i} cx={path.dot[0]} cy={path.dot[1]} r="5" fill={path.lineColor||'#ffd866'}/>)}
+    {sampling?.enabled&&sampling.showDomain&&sampling.domain&&<polyline points={sampling.domain.map(p=>point(p).join(',')).join(' ')}
+      stroke="#62e5c7" strokeWidth="2.5" strokeDasharray="9 6" fill="none" aria-label="原计算网格边界"/>}
     {result.windLine?.length===2 && <><polyline points={result.windLine.map(p=>point(p).join(',')).join(' ')} stroke="#63eafa" strokeWidth="2.5" strokeDasharray="7 5" fill="none"/>
       <text x={point(result.windLine[1])[0]} y={point(result.windLine[1])[1]-10} className={styles.mapLabel}>下风向</text></>}
     <circle cx={x} cy={y} r="8" fill="#ff6556" stroke="#fff" strokeWidth="2"/>
