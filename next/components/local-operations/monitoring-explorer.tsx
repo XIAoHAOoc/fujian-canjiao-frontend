@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {focusExperimentTarget} from './student-experiment-navigation';
 import type {SampleRequest} from './student-sampling-overlay';
 import { Alert, Button, Select } from 'antd';
 import { LineChartOutlined } from '@ant-design/icons';
@@ -30,7 +31,7 @@ function RecordDetail({entry,currentPhase,version}:{entry:Entry;currentPhase:str
     <dl><dt>采样时间</dt><dd>{stamp(entry.measuredAt)}</dd><dt>记录版本</dt><dd>v{entry.version}</dd><dt>记录坐标</dt><dd>{entry.lon==null||entry.lat==null?'未记录':entry.lon.toFixed(4)+'，'+entry.lat.toFixed(4)}</dd><dt>数据来源</dt><dd>{entry.source}</dd></dl></div>;
 }
 
-export default function MonitoringExplorer({records,baselines,phaseName,version,onUse,landmarks,onLocateLandmark,referenceRecords=records,sampleNavigation}:{records:ObservationEvidence[];baselines:MonitoringBaseline[];phaseName:string;version:number;onUse?:(recordId:string,baselineId?:string)=>void;landmarks?:Landmark[];onLocateLandmark?:(id:string)=>void;referenceRecords?:ObservationEvidence[];sampleNavigation?:{scope:string;request:SampleRequest|null;onHandled:(sequence:number)=>void;canLocate:(entry:Entry)=>boolean;onLocate:(entry:Entry)=>void}}){
+export default function MonitoringExplorer({records,baselines,phaseName,version,onUse,landmarks,onLocateLandmark,referenceRecords=records,sampleNavigation}:{records:ObservationEvidence[];baselines:MonitoringBaseline[];phaseName:string;version:number;onUse?:(recordId:string,baselineId?:string)=>void;landmarks?:Landmark[];onLocateLandmark?:(id:string)=>void;referenceRecords?:ObservationEvidence[];sampleNavigation?:{scope:string;request:SampleRequest|null;onHandled:(sequence:number,located:boolean)=>void;canLocate:(entry:Entry)=>boolean;onLocate:(entry:Entry)=>void}}){
   const projection:Projection=useMemo(()=>engine.buildSeries(records,baselines),[records,baselines]);
   const [seriesId,setSeriesId]=useState<string>(),[currentId,setCurrentId]=useState<string>(),[baselineId,setBaselineId]=useState<string>();
   const [focusId,setFocusId]=useState<string>();
@@ -56,22 +57,35 @@ export default function MonitoringExplorer({records,baselines,phaseName,version,
       selection.baselineKey&&selection.currentKey!==current?.key?'已切换至可与该较早记录配对的本阶段采样记录。':'');
   };
   const handledRequest=useRef<{scope:string;sequence:number}|null>(null);
+  const [pendingLocation,setPendingLocation]=useState<{scope:string;sequence:number;key:string;seriesId:string}|null>(null);
   useEffect(()=>{
     const req=sampleNavigation?.request;
-    if(!req||handledRequest.current?.scope===req.scope&&handledRequest.current.sequence===req.sequence)return;
+    if(!req){setPendingLocation(previous=>previous?null:previous);return;}
+    if(handledRequest.current?.scope===req.scope&&handledRequest.current.sequence===req.sequence)return;
     handledRequest.current={scope:req.scope,sequence:req.sequence};
     const entry=samplingEngine.resolveRequest(sampleNavigation.scope,samplingEngine.catalog(referenceRecords),projection.series,req);
     const selection=entry?spatial.selectRecord(projection.series,entry.key,undefined):null;
-    if(selection){
+    if(entry&&selection){
       setSeriesId(selection.seriesId);setCurrentId(selection.currentKey);setBaselineId(undefined);setFocusId(selection.focusKey);
-      setNotice('已定位所选原始采样记录；仅浏览，未更改正式引用。');
-      locationRef.current?.focus({preventScroll:true});locationRef.current?.scrollIntoView({block:'start'});
-      sampleNavigation.onHandled(req.sequence);
+      setPendingLocation({scope:req.scope,sequence:req.sequence,key:entry.key,seriesId:selection.seriesId});setNotice('');
       return;
     }
-    setNotice('原采样记录已不可用或不在当前列表内，请重新选择。');
-    sampleNavigation.onHandled(req.sequence);
+    setPendingLocation(null);setNotice('原采样记录已不可用或不在当前列表内，请重新选择。');
+    sampleNavigation.onHandled(req.sequence,false);
   },[sampleNavigation,referenceRecords,projection]);
+  useEffect(()=>{
+    const req=sampleNavigation?.request;
+    if(!pendingLocation)return;
+    if(!req||req.scope!==pendingLocation.scope||req.sequence!==pendingLocation.sequence){setPendingLocation(null);return;}
+    const handle=requestAnimationFrame(()=>{
+      const entry=samplingEngine.resolveRequest(sampleNavigation.scope,samplingEngine.catalog(referenceRecords),projection.series,req);
+      const located=!!entry&&entry.key===pendingLocation.key&&group?.id===pendingLocation.seriesId&&current?.key===pendingLocation.key&&focusKey===pendingLocation.key&&focusExperimentTarget(locationRef.current);
+      setPendingLocation(null);
+      setNotice(located?'已定位所选原始采样记录；仅浏览，未更改正式引用。':'未能定位所选原采样记录，请重新选择。');
+      sampleNavigation.onHandled(req.sequence,located);
+    });
+    return ()=>cancelAnimationFrame(handle);
+  },[pendingLocation,sampleNavigation,referenceRecords,projection,group?.id,current?.key,focusKey]);
   return <section className={s.explorer} aria-label="监测数据交互判读">
     <div className={s.head}><LineChartOutlined/><div><h3>监测数据交互判读</h3><p>按同一监测点、项目和单位查看已开放记录。在点位图或时间图选择记录，核对采样位置、数值差异与来源。</p></div></div>
     {projection.excluded>0&&<Alert type="warning" message={`${projection.excluded} 条记录存在格式、质控或重复身份冲突，未纳入图表。原始资料仍可在记录表中核查。`}/>}

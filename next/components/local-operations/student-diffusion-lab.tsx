@@ -30,6 +30,8 @@ import ResourceComparison,{type ResourceComparisonState,type ResourceCatalog} fr
 import StudentResourceRunComparison,{type ResourceRunData,type ResourceRunState} from './student-resource-run-comparison';
 import StudentPhaseReview from './student-phase-review';
 import StudentExplorationRoute,{type ExplorationView,type RouteAction} from './student-exploration-route';
+import StudentExperimentNavigation,{type NavigationState,type NavigationAction,useExperimentNavigationFocus,useExperimentNavOffset} from './student-experiment-navigation';
+const navEngine=require('../../../local/student-exploration-navigation.cjs');
 const routeEngine=require('../../../local/student-exploration-route.cjs');
 const placementEngine=require('../../../local/student-monitoring-placement.cjs');
 const strategyEngine=require('../../../local/student-monitoring-strategy.cjs');
@@ -336,7 +338,9 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
   const sampleSequence=useRef(0);
   const [sampleFocus,setSampleFocus]=useState(0);
   const handledSampleFocus=useRef(0);
-  const [routeFocus,setRouteFocus]=useState<{scope:string;field:string}|null>(null);
+  const [navigation,setNavigation]=useState<NavigationState>(()=>navEngine.fresh(boardScope));
+  const experimentRef=useRef<HTMLDivElement>(null),navRef=useRef<HTMLDivElement>(null);
+  useEffect(()=>setNavigation(previous=>navEngine.current(previous,boardScope)),[boardScope]);
   const [toolState,setToolState]=useState<WorkbenchState>(()=>workbenchEngine.fresh(workbenchScope));
   const activeTool:ToolId|null=workbenchEngine.current(toolState,workbenchScope).active;
   const [monitoringAnalysisNeedsReview,setMonitoringAnalysisNeedsReview]=useState(false);
@@ -481,8 +485,10 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
     target?.focus({preventScroll:true});
     target?.scrollIntoView({block});
   };
+  const cancelNavigation=()=>{setNavigation(previous=>navEngine.cancel(previous,boardScope));setSampleRequest(null);};
   const openTool = (id:ToolId,scroll=true) => {
     if(!tools.some(tool=>tool.id===id&&tool.ready))return;
+    cancelNavigation();
     setToolState(previous=>workbenchEngine.activate(previous,workbenchScope,id,tools));
     if(scroll)focusField('tool-workbench','start');
   };
@@ -598,7 +604,8 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
     if(!sampleAvailable||layer!=='gas')return;
     const request:SampleRequest|null=samplingEngine.request(currentSample,sampleScope,sampleCatalog,++sampleSequence.current);
     if(!request)return;
-    setEvidencePointId('');setSampleRequest(request);openTool('monitoring');
+    openTool('monitoring',false);setEvidencePointId('');setSampleRequest(request);
+    startNavigation('monitoring',request.sequence);
   };
   const canLocateSample=(entry:MonitoringEntry)=>sampleAvailable&&!!samplingEngine.resolve(sampleCatalog,samplingEngine.reference(entry));
   const locateSample=(entry:MonitoringEntry)=>{
@@ -606,7 +613,6 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
     setSampleState(prev=>samplingEngine.locate(prev,sampleScope,sampleCatalog,samplingEngine.reference(entry)));
     setLayer('gas');setSampleFocus(n=>n+1);
   };
-  const handleSampleRequest=useCallback((sequence:number)=>setSampleRequest(prev=>prev?.sequence===sequence?null:prev),[]);
   useEffect(()=>{setSampleRequest(prev=>prev&&(prev.scope!==sampleScope||!sampleAvailable)?null:prev);},[sampleScope,sampleAvailable]);
   const placementCatalog:PlacementCatalog|null=useMemo(()=>placementFrame?placementEngine.catalog({
     scenario,frame:placementFrame,landmarks,records:monitoring,baselines:monitoringBaselines,referencePoints
@@ -660,52 +666,50 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
     [replayFrames,lab?.result?.id,mapReady,!!lab,tools,sampleAvailable,sampleCatalog,currentSample,sampleScope,placementScope,placementCatalog,
       placementState,placementAvailable,planData,planState,resourceCatalog,resourceState,resourceComparisonAvailable]);
   const routeView:ExplorationView=useMemo(()=>routeEngine.build(routeInput),[routeInput]);
-  const returnToRoute=()=>focusField('exploration-route','start');
-  const queueRouteFocus=(field:string)=>setRouteFocus({scope:boardScope,field});
-  // Focus only after React opens the original panel, within this experiment.
-  useEffect(()=>{
-    if(!routeFocus)return;
-    if(routeFocus.scope!==boardScope){setRouteFocus(null);return;}
-    const handle=requestAnimationFrame(()=>{
-      const target=document.getElementById(fieldPrefix+'-'+routeFocus.field);
-      if(target&&!target.closest('[hidden]')){
-        target.focus({preventScroll:true});target.scrollIntoView({block:'start'});
-      }
-      setRouteFocus(previous=>previous===routeFocus?null:previous);
-    });
-    return ()=>cancelAnimationFrame(handle);
-  },[routeFocus,boardScope,fieldPrefix]);
+  const navPage:NavigationState=navEngine.current(navigation,boardScope);
+  const recent=navEngine.recent(navigation,boardScope,routeView);
+  useEffect(()=>{setSampleRequest(previous=>previous&&navPage.request?.sampleSequence!==previous.sequence?null:previous);},[navPage.request]);
+  useExperimentNavigationFocus({state:navigation,scope:boardScope,view:routeView,fieldPrefix,onState:setNavigation});
+  useExperimentNavOffset(experimentRef,navRef);
+  const startNavigation=(id:NavigationAction,sequence:number|null=null)=>setNavigation(previous=>navEngine.begin(previous,boardScope,routeView,id,sequence));
+  const handleSampleRequest=useCallback((sequence:number,located:boolean)=>{
+    setSampleRequest(prev=>prev?.sequence===sequence?null:prev);
+    setNavigation(prev=>navEngine.finishSample(prev,boardScope,sequence,located,routeView));
+  },[boardScope,routeView]);
+  const returnToRoute=()=>{setSampleRequest(null);startNavigation('route');};
   const organizeRoutePair=()=>{
     const refs=routeEngine.handoff(routeInput);
     if(!refs)return;
     setBoardRequest({scope:boardScope,sequence:++boardSequence.current,refs});
     openTool('board',false);
   };
-  const onRouteAction=(id:RouteAction)=>{
+  const onRouteAction=(id:RouteAction|'route')=>{
+    if(id==='route'){returnToRoute();return;}
     if(!routeEngine.resolveAction(routeView,id))return;
+    if(id!=='monitoring')setSampleRequest(null);
     switch(id){
-      case 'parameters':queueRouteFocus('parameters');return;
-      case 'map':setLayer('gas');queueRouteFocus('map-section');return;
+      case 'parameters':startNavigation(id);return;
+      case 'map':setLayer('gas');startNavigation(id);return;
       case 'sample':
         setSampleState(previous=>samplingEngine.setOpen(previous,sampleScope,sampleCatalog,true));
-        setLayer('gas');queueRouteFocus('sample-overlay');return;
+        setLayer('gas');startNavigation(id);return;
       case 'monitoring':{
         const request:SampleRequest|null=routeEngine.monitoringRequest(routeInput,++sampleSequence.current);
-        setEvidencePointId('');setSampleRequest(request);openTool('monitoring',false);queueRouteFocus('tool-workbench-monitoring');return;
+        openTool('monitoring',false);setEvidencePointId('');setSampleRequest(request);startNavigation(id,request?.sequence??null);return;
       }
       case 'placement':
       case 'plan':
         setPlacementState(previous=>placementEngine.setOpen(previous,placementScope,true));
         if(id==='plan')setPlanState(previous=>planEngine.setOpen(previous,placementScope,planData,true));
-        queueRouteFocus(id==='plan'?'sampling-plan':'placement');return;
+        startNavigation(id);return;
       case 'resource':
       case 'resource-run':
         setResourceState(previous=>resourceEngine.setOpen(previous,placementScope,true));
         if(id==='resource-run')setResourceRunState(previous=>resourceRunEngine.setOpen(previous,placementScope,resourceRunData,true));
-        queueRouteFocus(id==='resource-run'?'resource-run':'resource-comparison');return;
+        startNavigation(id);return;
       case 'pair':organizeRoutePair();return;
-      case 'replay':case 'controlled':case 'recap':case 'board':
-        openTool(id,false);queueRouteFocus('tool-workbench-'+id);return;
+      case 'replay':case 'controlled':case 'reader':case 'recap':case 'board':
+        openTool(id,false);startNavigation(id);return;
     }
   };
   const changeMonitoringAnswer=(next:MonitoringAnswer)=>{
@@ -834,7 +838,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
       </li>;
     })}</ul>}
   </div>;
-  return <>
+  return <div ref={experimentRef} className={styles.studentExperiment}>
     <Modal title="实验有未保存的修改" open={!!exitAction} maskClosable={false} closable={!busy} keyboard={!busy}
       onCancel={()=>{if (!busy) setExitAction(null);}}
       footer={<Space wrap>
@@ -853,10 +857,8 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
         : '保存草稿后，可以在待办中继续本阶段。'}</p>
       {exitSaveFailed && <Alert type="error" showIcon message={error?.message || '草稿保存失败，请重试或继续填写。'}/>}
     </Modal>
-    <nav className={styles.steps} aria-label="实验步骤">
-      {steps.map(([title,target],index)=><button key={title} type="button" aria-label={`跳到${title}`} disabled={!target}
-        aria-current={progress===index?'step':undefined} onClick={()=>{if (target) focusField(target,'start');}}>{title}</button>)}
-    </nav>
+    <StudentExperimentNavigation steps={steps} progress={progress} view={routeView} recent={recent} notice={navPage.notice} navRef={navRef}
+      onStep={field=>{cancelNavigation();focusField(field,'start');}} onAction={onRouteAction}/>
     <nav ref={phaseNavigation} className={`${styles.phaseNavigation} ${styles.stepTarget}`}
       tabIndex={-1} aria-label="同一案例的实验阶段">
       {(Object.entries(phaseNames) as [Phase,string][]).map(([phase,name])=>{
@@ -889,7 +891,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
       </span>}
       </>}
     </Space>
-    <StudentExplorationRoute key={boardScope} id={fieldId('exploration-route')} view={routeView} onAction={onRouteAction}/>
+    <StudentExplorationRoute key={boardScope} id={fieldId('exploration-route')} view={routeView} recent={recent} onAction={onRouteAction}/>
     {lab?.feedback && <section id={fieldId('feedback')} tabIndex={-1} aria-label="教师反馈" className={styles.stepTarget}>
       <Alert className={styles.notice} type={returned?'warning':'info'} showIcon
       message={returned?'教师已退回，请按反馈修改':lab.status==='submitted'?'上次退回反馈':`教师反馈${lab.score===null?'':` · ${lab.score} 分`}`}
@@ -1046,7 +1048,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
       currentDetail={{...detail,lab}} phaseList={phaseList} busy={busy} dirty={!!dirty}
       onStage={id=>onStage(id,'map')}/>
     <StudentToolWorkbench key={workbenchScope} id={fieldId('tool-workbench')} scope={workbenchScope} state={toolState} tools={tools}
-      onSelect={id=>openTool(id,false)} onReturn={returnToRoute} onClose={()=>setToolState(previous=>workbenchEngine.close(previous,workbenchScope))}
+      onSelect={id=>openTool(id,false)} onReturn={returnToRoute} onClose={()=>{cancelNavigation();setToolState(previous=>workbenchEngine.close(previous,workbenchScope));}}
       panels={{
         monitoring:<div>
           {evidencePoint&&<Space wrap className={styles.notice}><Tag>已筛选：{evidencePoint.properties.name}</Tag>
@@ -1057,7 +1059,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
             records={evidencePoint?recordsAtPoint(evidencePoint):monitoring} baselines={monitoringBaselines} landmarks={landmarks}
             onLocateLandmark={mapReady?id=>{pick(id);goToCurrentMap();}:undefined}
             phaseName={phaseNames[config.phase]} version={config.version} referenceRecords={monitoring}
-            sampleNavigation={{scope:sampleScope,request:sampleAvailable&&sampleRequest?.scope===sampleScope?sampleRequest:null,onHandled:handleSampleRequest,canLocate:canLocateSample,onLocate:locateSample}}
+            sampleNavigation={{scope:sampleScope,request:activeTool==='monitoring'&&sampleAvailable&&sampleRequest?.scope===sampleScope?sampleRequest:null,onHandled:handleSampleRequest,canLocate:canLocateSample,onLocate:locateSample}}
             onUse={mapReady&&!writingDisabled?(measurementId,baselineId)=>applyToolSelection(measurementId,baselineId):undefined}/>
         </div>,
         reader:<MonitoringReader embedded records={monitoring} baselines={monitoringBaselines} points={referencePoints}
@@ -1180,7 +1182,7 @@ function StudentExperiment({api,user,detail,entries,onStage,phaseList,eventClose
       {finished && nextStage && <Button type="primary" onClick={()=>onStage(nextStage.id)}>进入{phaseNames[nextStage.phase]}</Button>}
       {notice && <p className={styles.notice} role="status">{notice}</p>}
     </Card>}
-  </>;
+  </div>;
 }
 
 function ReferencePoints({points}:{points:ReferencePoint[]}) {

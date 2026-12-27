@@ -63,7 +63,7 @@ function build(input){
       actions:[action('parameters','确认参数',true),action('replay','计算快照回放',available(input,'replay')),action('controlled','控制变量实验',available(input,'controlled')),action('map','本次原地图',!!frame)]},
     {id:'sample',label:'核对监测',detail:selected?selected.entry.point+' · '+selected.entry.parameter+' · '+String(selected.entry.value)+' '+selected.entry.unit:
       sampleReady?input.sampleCatalog.positions.length+' 个可定位原坐标 · 尚未选中单条记录':available(input,'monitoring')?'可浏览现有监测资料；暂无可定位当前计算':'本阶段暂无监测记录',
-      actions:[action('sample','原采样坐标观察',sampleReady),action('monitoring',selected?'查看所选记录的时间图':'采样点位与时间图',available(input,'monitoring'))]},
+      actions:[action('sample','原采样坐标观察',sampleReady),action('monitoring',selected?'查看所选记录的时间图':'采样点位与时间图',available(input,'monitoring')),action('reader','虚拟监测读数练习',available(input,'reader'))]},
     {id:'placement',label:'探索采样布局',detail:placementReady?validPoints+' 个有效课堂备选'+(planCounts?' · A '+planCounts.A+' / B '+planCounts.B+' 个候选':''):'待有效当前计算与课堂备选资料',
       actions:[action('placement','自主布点',placementReady),action('plan','采样 A/B 对照',placementReady)]},
     {id:'resource',label:'比较应急资源',detail:resourceCounts?'有效正用量：A '+resourceCounts.A+' / B '+resourceCounts.B+' 项资源':'待有效当前计算与本阶段资源资料',

@@ -12,19 +12,25 @@
   margin-bottom: 22px;
 }
 .header p, .caption { color: #47626d; margin: 8px 0; }
-.card, .steps { margin-bottom: 16px; }
-.steps {
+.card, .experimentNav { margin-bottom: 16px; }
+.studentExperiment { min-width: 0; --experiment-nav-offset: 64px; }
+.experimentNav {
   position: sticky;
   top: 0;
   z-index: 3;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 5px;
   padding: 6px;
   border: 1px solid #d8e6eb;
   border-radius: 7px;
   background: #f8fbfc;
 }
+.navRow { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 6px; }
+.steps { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 5px; min-width: 0; }
+.exploreTrigger { min-height: 36px; white-space: nowrap; }
+.navNotice { padding: 4px 5px 0; color: #99471c; font-size: 12px; overflow-wrap: anywhere; }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.exploreMenu :global(.ant-dropdown-menu) { max-height: min(60vh,380px); max-width: min(90vw,340px); overflow-y: auto; }
+.exploreMenu :global(.ant-dropdown-menu-title-content) { white-space: normal; overflow-wrap: anywhere; }
+.studentExperiment [tabindex="-1"], .studentExperiment .stepTarget, .studentExperiment :where(input,textarea,button)[id] { scroll-margin-top: var(--experiment-nav-offset); }
 .steps button {
   min-height: 36px;
   padding: 4px;
@@ -64,7 +70,8 @@
 .phaseRefresh { margin-bottom: 12px; }
 .stepTarget { scroll-margin-top: 64px; }
 @media (max-width: 680px) {
-  .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .steps { display: flex; overflow-x: auto; scrollbar-width: thin; }
+  .steps button { flex: 0 0 auto; white-space: nowrap; }
   .stepTarget { scroll-margin-top: 105px; }
 }
 .eventSelect { min-width: min(300px, 67vw); }
